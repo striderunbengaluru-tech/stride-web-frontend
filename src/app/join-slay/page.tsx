@@ -12,7 +12,7 @@ import { SlayJoin } from '@/components/slay/slay-join'
 import { SlayMarquee } from '@/components/slay/slay-marquee'
 import { SlayTeam } from '@/components/slay/slay-team'
 import { SlayTicker } from '@/components/slay/slay-ticker'
-import { SLAY_FAQ, SLAY_INTRO, SLAY_UMBRELLA_LINE } from '@/content/slay'
+import { SLAY_APPLICATIONS_OPEN, SLAY_FAQ, SLAY_INTRO, SLAY_UMBRELLA_LINE } from '@/content/slay'
 import { SLAY_LOGOS, SLAY_OG_IMAGE } from '@/content/slay-photos'
 import { breadcrumbNode, faqPageNode, graph, organizationId } from '@/lib/json-ld'
 import { PRODUCTION_SITE_URL } from '@/lib/site-url'
@@ -86,7 +86,7 @@ export default function JoinSlayPage() {
         <SlayDeck />
         <SlayTeam />
         <SlayFaq />
-        <SlayJoin />
+        {SLAY_APPLICATIONS_OPEN && <SlayJoin />}
       </main>
       <SlayFooter />
     </>

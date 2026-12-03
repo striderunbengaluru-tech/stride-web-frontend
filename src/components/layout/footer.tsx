@@ -4,6 +4,8 @@ import { InstagramIcon, StravaIcon } from '@/components/ui/brand-icons'
 import { NavLoadingLink } from './nav-loading-link'
 import { FooterAccountColumn } from './footer-account-column'
 import { FooterAnalyticsToggle } from './footer-analytics-toggle'
+import { SLAY_UMBRELLA_LINE } from '@/content/slay'
+import { SLAY_LOGOS } from '@/content/slay-photos'
 
 // Every public page worth discovering. `/originals` was removed deliberately and
 // will return when it is ready; nothing here should link to a route that does
@@ -18,6 +20,7 @@ const EXPLORE_LINKS = [
   { title: 'Blog',          href: '/blog' },
   { title: 'Team',          href: '/team' },
   { title: 'Partnerships',  href: '/partnerships' },
+  { title: 'Slay Run Club', href: '/join-slay' },
   { title: 'Developers',    href: '/developers' },
 ]
 
@@ -54,32 +57,47 @@ function Column({ title, links }: ColumnProps) {
   )
 }
 
+const STRIDE_LOGO = { src: '/assets/images/stride-logo-color-transparent.webp', width: 339, height: 128 }
+
 // Sync server component — the auth-dependent Account column is a client
 // island (FooterAccountColumn) so the footer never forces dynamic rendering.
 export default function Footer() {
   return (
     <footer className='px-4 pb-8 pt-4 md:pb-14 md:pt-6'>
-      <div className='mx-auto max-w-6xl rounded-2xl bg-white/5 border border-white/10 px-6 py-10 sm:px-10 sm:py-12 md:px-14 md:py-14'>
+      <div className='mx-auto max-w-6xl overflow-hidden rounded-2xl bg-white/5 border border-white/10'>
 
         {/* ── Top ── brand block + link columns ── */}
-        <div className='flex flex-col gap-10 md:flex-row md:items-start md:justify-between md:gap-16'>
+        <div className='flex flex-col gap-10 px-6 pt-10 sm:px-10 sm:pt-12 md:flex-row md:items-start md:justify-between md:gap-16 md:px-14 md:pt-14'>
 
-          {/* Brand */}
+          {/* Brand — Stride × Slay lockup, sister-community line, socials */}
           <div className='flex flex-col gap-5 md:max-w-xs'>
-            <Link href='/' aria-label='Stride Run Club home' className='block w-fit'>
-              <Image
-                src='https://ienotcjldormdxrzukpk.supabase.co/storage/v1/object/public/stride-assets/images/logos/stride-logo-color-transparent.png'
-                alt='Stride Run Club'
-                width={120}
-                height={40}
-                className='object-contain'
-              />
-            </Link>
+            <div className='flex items-center gap-4'>
+              <Link href='/' aria-label='Stride Run Club home' className='block shrink-0'>
+                <Image
+                  src={STRIDE_LOGO.src}
+                  alt=''
+                  width={STRIDE_LOGO.width}
+                  height={STRIDE_LOGO.height}
+                  sizes='112px'
+                  className='h-10 w-auto object-contain'
+                />
+              </Link>
+              <span aria-hidden className='font-figtree text-2xl font-light text-white/40'>×</span>
+              <Link href='/join-slay' aria-label='Slay Run Club' className='block shrink-0'>
+                <Image
+                  src={SLAY_LOGOS.wordmarkLime.src}
+                  alt=''
+                  width={SLAY_LOGOS.wordmarkLime.width}
+                  height={SLAY_LOGOS.wordmarkLime.height}
+                  sizes='112px'
+                  className='h-12 w-auto object-contain'
+                />
+              </Link>
+            </div>
             <p className='text-white/70 text-sm leading-relaxed font-figtree'>
-              Bengaluru&apos;s running community for every pace. Events, group runs, and training.
+              {SLAY_UMBRELLA_LINE}
             </p>
-            {/* Social — visible on every screen size, grouped with brand */}
-            <div className='flex items-center gap-5 pt-1'>
+            <div className='flex items-center gap-5'>
               <Link
                 href={INSTAGRAM_URL}
                 target='_blank'
@@ -99,24 +117,6 @@ export default function Footer() {
                 <StravaIcon className='size-5' />
               </Link>
             </div>
-            {/* Secure-payments trust badge — external asset from Razorpay's CDN */}
-            <a
-              href='https://razorpay.com/'
-              target='_blank'
-              rel='noopener noreferrer'
-              aria-label='Payments secured by Razorpay'
-              className='inline-block w-fit pt-1'
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                referrerPolicy='origin'
-                src='https://badges.razorpay.com/badge-light.png'
-                alt='Razorpay | Payment Gateway | Neobank'
-                loading='lazy'
-                fetchPriority='low'
-                className='h-11.25 w-28.25'
-              />
-            </a>
           </div>
 
           {/* ── Link columns ── 1 col mobile, 3 col tablet+ ── */}
@@ -127,18 +127,38 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* ── Bottom bar — tagline + copyright + analytics choice ── */}
-        <div className='mt-12 pt-8 border-t border-white/10 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-4'>
+        {/* ── Bottom bar — copyright + analytics choice + payments badge ── */}
+        <div className='mx-6 mt-12 pt-6 border-t border-white/10 flex flex-col gap-4 sm:mx-10 sm:flex-row sm:items-center sm:justify-between md:mx-14'>
           <div className='flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-6'>
             <p className='text-white/70 text-xs font-figtree'>
               &copy; {new Date().getFullYear()} Stride Run Club, Bengaluru
             </p>
             <FooterAnalyticsToggle />
           </div>
-          <p className='font-libre font-bold text-stride-yellow-accent text-xl tracking-tight'>
-            Move as One.
-          </p>
+          {/* Secure-payments trust badge — external asset from Razorpay's CDN */}
+          <a
+            href='https://razorpay.com/'
+            target='_blank'
+            rel='noopener noreferrer'
+            aria-label='Payments secured by Razorpay'
+            className='inline-block w-fit'
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              referrerPolicy='origin'
+              src='https://badges.razorpay.com/badge-light.png'
+              alt='Razorpay | Payment Gateway | Neobank'
+              loading='lazy'
+              fetchPriority='low'
+              className='h-11.25 w-28.25'
+            />
+          </a>
         </div>
+
+        {/* ── Closing wordmark — oversized tagline that bleeds off the card's bottom edge ── */}
+        <p className='mt-6 -mb-[0.14em] select-none whitespace-nowrap text-center font-libre font-bold leading-none tracking-tight text-[clamp(2.75rem,12.5vw,9.75rem)] bg-linear-to-b from-stride-yellow-accent to-stride-yellow-accent/10 bg-clip-text text-transparent'>
+          Move as One.
+        </p>
 
       </div>
     </footer>

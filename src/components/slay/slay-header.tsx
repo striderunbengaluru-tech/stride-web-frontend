@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import clsx from 'clsx'
+import { SLAY_APPLICATIONS_OPEN } from '@/content/slay'
 import { SLAY_LOGOS } from '@/content/slay-photos'
 
 /** Past this many pixels the bar gets a backdrop, so it stays legible over photos. */
@@ -36,12 +37,14 @@ export function SlayHeader() {
             className='h-9 w-auto sm:h-11'
           />
         </a>
-        <a
-          href='#join'
-          className='inline-flex min-h-11 items-center rounded-full bg-slay-lime px-5 font-slay text-base uppercase tracking-wide text-copy-black transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slay-lime'
-        >
-          Join now
-        </a>
+        {SLAY_APPLICATIONS_OPEN && (
+          <a
+            href='#join'
+            className='inline-flex min-h-11 items-center rounded-full bg-slay-lime px-5 font-slay text-base uppercase tracking-wide text-copy-black transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slay-lime'
+          >
+            Join now
+          </a>
+        )}
       </nav>
     </header>
   )
