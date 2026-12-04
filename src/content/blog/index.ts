@@ -1,4 +1,5 @@
 import { strideFoodPharmerRunContent } from './stride-food-pharmer-run'
+import { strideFootLockerRunContent } from './stride-foot-locker-run'
 import { strideKyroTerritoryRunContent } from './stride-kyro-territory-run'
 import { stridePokemonGoRunContent } from './stride-pokemon-go-run'
 
@@ -25,6 +26,30 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: 'stride-foot-locker-run',
+    title: 'How Stride Run Club Pulled Off Its Biggest Run Yet, With Foot Locker',
+    description:
+      'Stride Run Club\'s biggest run yet: 200 invited runners, 45 minutes of 600-metre loops inside the Phoenix Marketcity premises in Bengaluru with Foot Locker, then a plank challenge, food and a dance party in the store.',
+    publishedAt: '2026-12-04',
+    author: {
+      name: 'Sidharth Yadav',
+      role: 'Founder, Stride Run Club',
+      avatarUrl: 'https://ienotcjldormdxrzukpk.supabase.co/storage/v1/object/public/stride-assets/images/web-assets/sidharth-yadav-dp.png',
+      instagramUrl: 'https://www.instagram.com/the_sid_way/',
+    },
+    coverUrl: 'https://ienotcjldormdxrzukpk.supabase.co/storage/v1/object/public/stride-assets/images/blogs/blog-foot-locker-cover.webp',
+    ogImageUrl: 'https://ienotcjldormdxrzukpk.supabase.co/storage/v1/object/public/stride-assets/images/blogs/blog-foot-locker-og.webp',
+    tags: ['Community', 'Events', 'Collab'],
+    tldr: [
+      'Stride Run Club and Foot Locker hosted Run With Foot Locker at Phoenix Marketcity, Bengaluru, on Friday 27 November. It was the biggest run Stride has hosted.',
+      'Over 1,200 people asked to join the invite-only run. After several rounds of invites, 200 runners took part.',
+      'Runners got a Foot Locker band, T-shirt and a Yoga Bar protein bar at check-in, then warmed up in the mall atrium before running 600-metre loops of the Phoenix Marketcity premises for 45 minutes, with Fast&Up on hydration.',
+      'Relays and a cool-down followed. Back inside, plank challenge winners took home Foot Locker goodies, Ministry of Oats served the food, and the night ended with a dance party.',
+    ],
+    readingTimeMin: 5,
+    content: strideFootLockerRunContent,
+  },
+  {
     slug: 'stride-food-pharmer-run',
     title: 'Run With Food Pharmer',
     description:
@@ -36,7 +61,8 @@ export const BLOG_POSTS: BlogPost[] = [
       avatarUrl: 'https://ienotcjldormdxrzukpk.supabase.co/storage/v1/object/public/stride-assets/images/web-assets/sidharth-yadav-dp.png',
       instagramUrl: 'https://www.instagram.com/the_sid_way/',
     },
-    coverUrl: 'https://ienotcjldormdxrzukpk.supabase.co/storage/v1/object/public/stride-assets/images/events/run-with-food-pharmer-join-the-waitlist-msifweiy.webp',
+    coverUrl: 'https://ienotcjldormdxrzukpk.supabase.co/storage/v1/object/public/stride-assets/images/blogs/blog-food-pharmer-cover.webp',
+    ogImageUrl: 'https://ienotcjldormdxrzukpk.supabase.co/storage/v1/object/public/stride-assets/images/blogs/blog-food-pharmer-og.webp',
     tags: ['Community', 'Events', 'Collab'],
     tldr: [
       'Stride Run Club partnered with Only What\'s Needed, the company run by Revant Himatsingka, known online as Food Pharmer, on Saturday 8 August.',
