@@ -21,7 +21,6 @@ const EXPLORE_LINKS = [
   { title: 'Team',          href: '/team' },
   { title: 'Partnerships',  href: '/partnerships' },
   { title: 'Slay Run Club', href: '/join-slay' },
-  { title: 'Developers',    href: '/developers' },
 ]
 
 const LEGAL_LINKS = [

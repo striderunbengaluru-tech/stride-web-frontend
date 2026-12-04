@@ -280,7 +280,7 @@ export const SLAY_CONFETTI_COLORS = ['#E6358F', '#B6F33B', '#FFFFFF']
  * application form section and both "Join now" buttons that scroll to it. The
  * form code stays; flip this back to true to reopen applications.
  */
-export const SLAY_APPLICATIONS_OPEN = false
+export const SLAY_APPLICATIONS_OPEN = true
 
 export const SLAY_UMBRELLA_LINE =
   'Stride Run Club and Slay Run Club are sister communities.'
