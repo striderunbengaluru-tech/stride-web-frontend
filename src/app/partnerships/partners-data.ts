@@ -43,6 +43,8 @@ export const PARTNER_CATEGORIES: PartnerCategory[] = [
       },
       { id: 'lifejam', name: 'Life & Jam', logoUrl: `${SUPABASE_LOGOS}/lifenjam-logo.webp` },
       { id: 'dizzyduck', name: 'DizzyDuck', logoUrl: `${SUPABASE_LOGOS}/dizzy-duck-logo.webp` },
+      { id: 'footlocker', name: 'Foot Locker', logoUrl: `${SUPABASE_LOGOS}/foot-locker-logo.webp` },
+      { id: 'cava', name: 'Cava', logoUrl: `${SUPABASE_LOGOS}/cava-logo.webp` },
     ],
   },
   {
@@ -151,6 +153,18 @@ export const PARTNER_CATEGORIES: PartnerCategory[] = [
         logoUrl: `${SUPABASE_LOGOS}/amaha-health-logo.webp`,
       },
       { id: 'oppo', name: 'OPPO', logoUrl: `${SUPABASE_LOGOS}/oppo-logo.webp` },
+      { id: 'shokz', name: 'Shokz', logoUrl: `${SUPABASE_LOGOS}/shokz-logo.webp` },
+      { id: 'peakst8', name: 'Peakst8', logoUrl: `${SUPABASE_LOGOS}/peakst8-logo-dark.webp` },
+      {
+        id: 'pvrpictures',
+        name: 'PVR INOX Pictures',
+        logoUrl: `${SUPABASE_LOGOS}/pvr-inox-pictures-logo.webp`,
+      },
+      {
+        id: 'sangeetha',
+        name: 'Sangeetha Gadgets',
+        logoUrl: `${SUPABASE_LOGOS}/sangeetha-gadgets-logo-on-dark.webp`,
+      },
     ],
   },
 ];
