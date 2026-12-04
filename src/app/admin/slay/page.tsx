@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import clsx from 'clsx'
+import { CircleCheck, CircleX, Hourglass, type LucideIcon } from 'lucide-react'
 import { adminClient } from '@/lib/supabase/admin'
 import { requireFullAdmin } from '@/lib/auth/admin-access'
 import { SlayApprovalsClient, type SlayInviteRow } from '@/components/admin/slay-approvals-client'
@@ -13,6 +14,12 @@ const STATUS_LABELS: Record<InviteStatus, string> = {
   PENDING: 'Pending',
   APPROVED: 'Approved',
   REJECTED: 'Rejected',
+}
+
+const STATUS_ICONS: Record<InviteStatus, { icon: LucideIcon; className: string }> = {
+  PENDING: { icon: Hourglass, className: 'text-stride-yellow-accent' },
+  APPROVED: { icon: CircleCheck, className: 'text-emerald-300' },
+  REJECTED: { icon: CircleX, className: 'text-red-300' },
 }
 
 const PAGE_SIZE = 25
@@ -103,20 +110,26 @@ export default async function AdminSlayApprovalsPage({ searchParams }: PageProps
       </div>
 
       <div className='mb-6 grid grid-cols-3 gap-3'>
-        {STATUSES.map((s, i) => (
-          <Link
-            key={s}
-            href={href(s)}
-            aria-current={s === status ? 'page' : undefined}
-            className={clsx(
-              'min-h-11 rounded-2xl border p-4 transition-colors',
-              s === status ? 'border-stride-yellow-accent/60 bg-white/10' : 'border-white/10 bg-white/5 hover:border-stride-yellow-accent/50',
-            )}
-          >
-            <p className='text-xs text-white/40'>{STATUS_LABELS[s]}</p>
-            <p className='mt-1 text-2xl font-bold text-stride-yellow-accent'>{counts[i]}</p>
-          </Link>
-        ))}
+        {STATUSES.map((s, i) => {
+          const { icon: Icon, className: iconClass } = STATUS_ICONS[s]
+          return (
+            <Link
+              key={s}
+              href={href(s)}
+              aria-current={s === status ? 'page' : undefined}
+              className={clsx(
+                'min-h-11 rounded-2xl border p-4 transition-colors',
+                s === status ? 'border-stride-yellow-accent/60 bg-white/10' : 'border-white/10 bg-white/5 hover:border-stride-yellow-accent/50',
+              )}
+            >
+              <p className='flex items-center gap-1.5 text-xs text-white/40'>
+                <Icon className={clsx('size-4 shrink-0', iconClass)} aria-hidden />
+                {STATUS_LABELS[s]}
+              </p>
+              <p className='mt-1 text-2xl font-bold text-stride-yellow-accent'>{counts[i]}</p>
+            </Link>
+          )
+        })}
       </div>
 
       <SlayApprovalsClient rows={rows} status={status} />

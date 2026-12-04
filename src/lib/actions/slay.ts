@@ -35,6 +35,19 @@ export type SlayApplyState =
 
 /** Postgres unique_violation — this email or WhatsApp number has already applied. */
 const UNIQUE_VIOLATION = '23505'
+const DUPLICATE_EMAIL_MESSAGE = 'We only allow one application per email, and this email has already applied.'
+const DUPLICATE_EMAIL_FIELD_ERROR = 'This email has already applied.'
+
+/**
+ * Which unique index rejected the row. The email one is named
+ * slay_invites_email_key in the migration and its key is lower(email), so
+ * "email" appears in the message or the details; the WhatsApp index never
+ * mentions it. Matched loosely because the live table has drifted from the
+ * migration file before.
+ */
+function isDuplicateEmail(error: { message: string; details?: string | null }): boolean {
+  return `${error.message} ${error.details ?? ''}`.toLowerCase().includes('email')
+}
 
 /**
  * Stores one application in public.slay_invites (see
@@ -45,10 +58,12 @@ const UNIQUE_VIOLATION = '23505'
  * ever INSERTs a row built from the Zod-validated input above — it reads nothing
  * back, so the elevated client exposes no data to the public caller.
  *
- * A repeat application from the same email or WhatsApp number is a success,
- * not an error: the
- * applicant is already in the queue, and telling them otherwise would also tell
- * a stranger which emails have applied.
+ * One application per email, enforced by the unique index on lower(email):
+ * the insert itself is the existence check, so two simultaneous submissions
+ * cannot both get through. A repeat email is reported back to the applicant.
+ * That does tell whoever types an address whether it has applied; the per-visitor
+ * rate limit keeps that from being used to check emails in bulk. A repeat
+ * WhatsApp number under a new email is still taken quietly as a success.
  */
 /** True when the site-wide cap is reached. Reads a count only — never row data. */
 async function isFlooded(): Promise<boolean> {
@@ -61,7 +76,7 @@ async function isFlooded(): Promise<boolean> {
   return (count ?? 0) >= FLOOD_CAP.max
 }
 
-async function saveSlayApplication(application: SlayApplication): Promise<void> {
+async function saveSlayApplication(application: SlayApplication): Promise<'saved' | 'duplicate-email'> {
   const { error } = await adminClient.from('slay_invites').insert({
     full_name: application.fullName,
     email: application.email,
@@ -69,7 +84,9 @@ async function saveSlayApplication(application: SlayApplication): Promise<void> 
     instagram: application.instagram,
     reason: application.reason,
   })
-  if (error && error.code !== UNIQUE_VIOLATION) throw new Error(error.message)
+  if (!error) return 'saved'
+  if (error.code !== UNIQUE_VIOLATION) throw new Error(error.message)
+  return isDuplicateEmail(error) ? 'duplicate-email' : 'saved'
 }
 
 // Failures are returned rather than thrown — Next.js masks thrown server-action
@@ -119,7 +136,9 @@ export async function submitSlayApplicationAction(
         values,
       }
     }
-    await saveSlayApplication(parsed.data)
+    if ((await saveSlayApplication(parsed.data)) === 'duplicate-email') {
+      return { status: 'error', message: DUPLICATE_EMAIL_MESSAGE, fieldErrors: { email: DUPLICATE_EMAIL_FIELD_ERROR }, values }
+    }
   } catch (err) {
     // The error only — never the application, which is personal data.
     console.error('[slay] saving application failed:', err instanceof Error ? err.message : 'unknown error')

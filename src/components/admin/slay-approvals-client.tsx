@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, X } from 'lucide-react'
+import { Check, CircleCheck, CircleX, X } from 'lucide-react'
 import { InstagramIcon } from '@/components/ui/brand-icons'
 import { approveSlayInviteAction, rejectSlayInviteAction } from '@/lib/actions/admin-slay'
 import { formatDateTimeIST } from '@/lib/utils/ist'
@@ -46,7 +46,19 @@ function ApplicationCard({ row }: { row: SlayInviteRow }) {
     <li className='rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-md transition-colors hover:border-stride-yellow-accent/50'>
       <div className='flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between'>
         <div className='min-w-0 flex-1'>
-          <h2 className='text-lg font-semibold text-white'>{row.fullName}</h2>
+          <div className='flex flex-wrap items-center gap-2'>
+            <h2 className='text-lg font-semibold text-white'>{row.fullName}</h2>
+            {row.status === 'APPROVED' && (
+              <span className='inline-flex items-center gap-1 rounded-md border border-emerald-300/30 bg-emerald-300/10 px-2 py-0.5 text-xs font-medium text-emerald-300'>
+                <CircleCheck className='size-3.5' aria-hidden />Approved
+              </span>
+            )}
+            {row.status === 'REJECTED' && (
+              <span className='inline-flex items-center gap-1 rounded-md border border-red-300/30 bg-red-300/10 px-2 py-0.5 text-xs font-medium text-red-300'>
+                <CircleX className='size-3.5' aria-hidden />Rejected
+              </span>
+            )}
+          </div>
           <dl className='mt-2 grid gap-x-6 gap-y-1 text-sm text-white/70 sm:grid-cols-3'>
             <div className='min-w-0'>
               <dt className='sr-only'>Email</dt>
