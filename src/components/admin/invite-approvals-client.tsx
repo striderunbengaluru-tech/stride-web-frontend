@@ -4,17 +4,19 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, CircleCheck, CircleX, X } from 'lucide-react'
 import { InstagramIcon } from '@/components/ui/brand-icons'
-import { approveSlayInviteAction, rejectSlayInviteAction } from '@/lib/actions/admin-slay'
+import type { InviteReviewResult, InviteStatus } from '@/types/invite-review'
 import { formatDateTimeIST } from '@/lib/utils/ist'
 
-export type SlayInviteRow = {
+export type InviteRow = {
   id: string
   fullName: string
   email: string
-  whatsapp: string
+  /** 10-digit Indian mobile, no country code. */
+  phone: string
   instagram: string
-  reason: string
-  status: 'PENDING' | 'APPROVED' | 'REJECTED'
+  /** The applicant's free-text answer (Slay: why join; Stride: their goal). */
+  answer: string
+  status: InviteStatus
   createdAt: string
   reviewedAt: string | null
   reviewedBy: string | null
@@ -22,7 +24,11 @@ export type SlayInviteRow = {
 
 type Decision = 'approve' | 'reject'
 
-function ApplicationCard({ row }: { row: SlayInviteRow }) {
+type ReviewAction = (inviteId: string) => Promise<InviteReviewResult>
+
+type ReviewActions = { approveAction: ReviewAction; rejectAction: ReviewAction }
+
+function ApplicationCard({ row, approveAction, rejectAction }: { row: InviteRow } & ReviewActions) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [busy, setBusy] = useState<Decision | null>(null)
@@ -34,8 +40,8 @@ function ApplicationCard({ row }: { row: SlayInviteRow }) {
     setBusy(decision)
     startTransition(async () => {
       const result = decision === 'approve'
-        ? await approveSlayInviteAction(row.id)
-        : await rejectSlayInviteAction(row.id)
+        ? await approveAction(row.id)
+        : await rejectAction(row.id)
       if ('error' in result) setError(result.error)
       else router.refresh()
       setBusy(null)
@@ -69,8 +75,8 @@ function ApplicationCard({ row }: { row: SlayInviteRow }) {
             <div>
               <dt className='sr-only'>WhatsApp</dt>
               <dd>
-                <a href={`https://wa.me/91${row.whatsapp}`} target='_blank' rel='noopener noreferrer' className='hover:text-stride-yellow-accent'>
-                  +91 {row.whatsapp}
+                <a href={`https://wa.me/91${row.phone}`} target='_blank' rel='noopener noreferrer' className='hover:text-stride-yellow-accent'>
+                  +91 {row.phone}
                 </a>
               </dd>
             </div>
@@ -88,7 +94,7 @@ function ApplicationCard({ row }: { row: SlayInviteRow }) {
               </dd>
             </div>
           </dl>
-          <p className='mt-3 whitespace-pre-line text-sm leading-relaxed text-white/85'>{row.reason}</p>
+          <p className='mt-3 whitespace-pre-line text-sm leading-relaxed text-white/85'>{row.answer}</p>
           <p className='mt-3 text-xs text-white/40'>
             Applied {formatDateTimeIST(row.createdAt)}
             {row.reviewedAt && ` · ${row.status === 'APPROVED' ? 'Approved' : 'Rejected'} ${formatDateTimeIST(row.reviewedAt)}${row.reviewedBy ? ` by ${row.reviewedBy}` : ''}`}
@@ -123,19 +129,22 @@ function ApplicationCard({ row }: { row: SlayInviteRow }) {
   )
 }
 
-const EMPTY_COPY: Record<SlayInviteRow['status'], string> = {
-  PENDING: 'No applications waiting. New ones from the Slay page land here.',
+const EMPTY_COPY: Record<InviteStatus, string> = {
+  PENDING: 'No applications waiting. New ones land here.',
   APPROVED: 'No approved applications yet.',
   REJECTED: 'No rejected applications.',
 }
 
-export function SlayApprovalsClient({ rows, status }: { rows: SlayInviteRow[]; status: SlayInviteRow['status'] }) {
+type InviteApprovalsClientProps = ReviewActions & { rows: InviteRow[]; status: InviteStatus }
+
+/** The review queue shared by the Slay and Stride approval tabs; each passes its own server actions. */
+export function InviteApprovalsClient({ rows, status, approveAction, rejectAction }: InviteApprovalsClientProps) {
   if (rows.length === 0) {
     return <p className='rounded-2xl border border-white/10 bg-white/5 p-6 text-center text-white/60'>{EMPTY_COPY[status]}</p>
   }
   return (
     <ul className='flex flex-col gap-3'>
-      {rows.map((row) => <ApplicationCard key={row.id} row={row} />)}
+      {rows.map((row) => <ApplicationCard key={row.id} row={row} approveAction={approveAction} rejectAction={rejectAction} />)}
     </ul>
   )
 }

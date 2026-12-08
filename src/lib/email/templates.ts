@@ -599,6 +599,89 @@ export function footLockerApplicationUpdateEmail(params: { fullName: string | nu
   }
 }
 
+export type CommunityInviteApprovedEmailParams = {
+  fullName: string | null
+  /** The Stride WhatsApp community invite link. Private: only approved applicants get it. */
+  whatsappUrl: string
+}
+
+/**
+ * Sent once, when an admin approves a /join-whatsapp-community application in
+ * the Stride Approvals tab. Its one job is the WhatsApp link, so the invite
+ * panel and the button both point at it, above the fold. The rules repeat the
+ * ones the applicant agreed to on the form.
+ */
+export function communityInviteApprovedEmail(params: CommunityInviteApprovedEmailParams): EmailContent {
+  const { fullName, whatsappUrl } = params
+  const paragraph = (html: string, last = false) =>
+    `<p style="margin:0 0 ${last ? 0 : 14}px;font-family:${PAPER_FONT};font-size:16px;line-height:1.68;color:${PAPER_BODY};">${html}</p>`
+
+  const sheet = `${paperMasthead()}
+            <tr>
+              <td class="pad" align="center" style="${PAPER_PAD}padding-bottom:20px;text-align:center;">
+                <h1 class="h1" style="margin:0;font-family:${DISPLAY_FONT};font-weight:${DISPLAY_WEIGHT};font-size:35px;line-height:1.14;letter-spacing:-0.005em;color:${PAPER_INK};text-align:center;">You&#39;re in</h1>
+                <p style="margin:10px 0 0;font-family:${PAPER_FONT};font-size:17px;line-height:1.5;color:${PAPER_BODY};text-align:center;">Welcome to the Stride Run Club WhatsApp community</p>
+              </td>
+            </tr>
+            <tr>
+              <td class="pad" style="${PAPER_PAD}padding-bottom:24px;">
+                <p style="margin:0 0 14px;font-family:${PAPER_FONT};font-size:16px;line-height:1.65;color:${PAPER_INK};font-weight:600;">Hey ${firstName(fullName)},</p>
+                ${paragraph('Your application has been shortlisted. Every community run, experience and announcement is shared in our WhatsApp community first, so that&#39;s your next stop.')}
+                ${paragraph('Tap the button below to join.', true)}
+              </td>
+            </tr>
+            <tr>
+              <td class="pad" style="${PAPER_PAD}padding-bottom:16px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${YELLOW}" style="background:${YELLOW};border-radius:12px;">
+                  <tr>
+                    <td align="center" style="padding:24px 22px;text-align:center;">
+                      <div style="font-family:${PAPER_FONT};font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:${BLACK};">Your invite</div>
+                      <div style="margin:8px 0 0;font-family:${DISPLAY_FONT};font-weight:${DISPLAY_WEIGHT};font-size:28px;line-height:1.15;color:${BLACK};">The Stride WhatsApp community</div>
+                      <div style="margin:8px 0 0;font-family:${PAPER_FONT};font-size:13.5px;line-height:1.55;color:${BLACK};">Runs twice a week, experiences every month, and a crew that keeps you showing up.</div>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td class="pad" style="${PAPER_PAD}padding-bottom:10px;">
+                ${paperCta(whatsappUrl, 'Join the WhatsApp community')}
+              </td>
+            </tr>
+            <tr>
+              <td class="pad" align="center" style="${PAPER_PAD}padding-bottom:30px;text-align:center;font-family:${PAPER_FONT};font-size:12.5px;line-height:1.5;color:${PAPER_MUTED};">
+                This invite is just for you. Please don&#39;t share the link.
+              </td>
+            </tr>
+            <tr>
+              <td class="pad" style="${PAPER_PAD}padding-bottom:14px;">
+                <div style="font-family:${PAPER_FONT};font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:${PAPER_MUTED};">The community rules you agreed to</div>
+              </td>
+            </tr>
+            ${paperStepCard(
+              'circle-check-big',
+              'Keep it about running',
+              'Don&#39;t DM anyone from the community without their consent. Don&#39;t post external links without the admin&#39;s approval, don&#39;t sell goods or services, and keep posts about running and fitness.'
+            )}
+            ${paperStepCard(
+              'footprints',
+              'Breaking a rule means removal',
+              'Any violation of these rules means immediate removal from the community.'
+            )}
+            <tr><td style="height:18px;font-size:0;line-height:0;">&nbsp;</td></tr>
+            ${paperFooter()}`
+
+  const subject = "You're in! Join the Stride Run Club WhatsApp community"
+  return {
+    subject,
+    htmlContent: paperDocument({
+      title: escapeHtml(subject),
+      preheader: 'Your application is shortlisted. Here is your invite to the Stride WhatsApp community.',
+      sheet,
+    }),
+  }
+}
+
 /** An invite-only applicant has been approved — "You're selected for X". */
 export function selectedForEventEmail(params: TicketEmailParams): EmailContent {
   return registrationConfirmedEmail({ ...params, variant: 'selected' })

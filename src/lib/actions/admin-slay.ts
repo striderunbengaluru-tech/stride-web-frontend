@@ -6,6 +6,7 @@ import { adminClient } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/actions/require-admin'
 import { sendEmail } from '@/lib/email/brevo'
 import { slayInviteApprovedEmail } from '@/lib/email/templates'
+import type { InviteReviewResult } from '@/types/invite-review'
 
 const ADMIN_SLAY_PATH = '/admin/slay'
 
@@ -19,8 +20,6 @@ const WHATSAPP_INVITE_PREFIX = 'https://chat.whatsapp.com/'
 
 const inviteIdSchema = z.uuid()
 
-export type SlayReviewResult = { ok: true } | { error: string }
-
 /**
  * Approves a pending application and emails the WhatsApp community link.
  *
@@ -29,7 +28,7 @@ export type SlayReviewResult = { ok: true } | { error: string }
  * row goes back to PENDING and the admin is told — an APPROVED row must mean
  * the applicant actually has the link.
  */
-export async function approveSlayInviteAction(inviteId: string): Promise<SlayReviewResult> {
+export async function approveSlayInviteAction(inviteId: string): Promise<InviteReviewResult> {
   const { actorName } = await requireAdmin()
 
   const id = inviteIdSchema.safeParse(inviteId)
@@ -76,7 +75,7 @@ export async function approveSlayInviteAction(inviteId: string): Promise<SlayRev
 }
 
 /** Rejects a pending application. No email is sent. */
-export async function rejectSlayInviteAction(inviteId: string): Promise<SlayReviewResult> {
+export async function rejectSlayInviteAction(inviteId: string): Promise<InviteReviewResult> {
   const { actorName } = await requireAdmin()
 
   const id = inviteIdSchema.safeParse(inviteId)
