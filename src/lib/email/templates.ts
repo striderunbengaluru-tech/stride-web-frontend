@@ -605,79 +605,163 @@ export type CommunityInviteApprovedEmailParams = {
   whatsappUrl: string
 }
 
+// ── The community invite letter ─────────────────────────────────────────────
+// A purple hero with the invite, then a short letter from the founder.
+// Gmail and Outlook ignore web fonts, so every stack leads with what those
+// clients render: Georgia for the serif (Libre Baskerville, the site's heading
+// face, loads only in Apple Mail and falls back to a near-identical Georgia),
+// Helvetica/Arial for the body. Outlook on Windows ignores font stacks
+// entirely; the mso block re-states them.
+const LETTER_GROUND = '#F3F1EC'
+const LETTER_INK = '#16141A'
+const LETTER_BODY = '#3B3740'
+const LETTER_MUTED = '#8A8590'
+const LETTER_RULE = '#E6E2DB'
+const LETTER_TINT = '#F5F1F8' // pale purple panel behind the rules
+const LETTER_SERIF = "'Libre Baskerville', Georgia, 'Times New Roman', serif"
+const LETTER_SANS = "'Helvetica Neue', Helvetica, Arial, sans-serif"
+const LOGO_ON_DARK_URL = `${ICON_BASE}/stride-logo-on-dark.png` // yellow and white wordmark, 339x128
+
+const COMMUNITY_RULES_HTML = [
+  'Don&#39;t DM anyone from the community without their consent.',
+  'Don&#39;t post external links, running-related or otherwise, without the admin&#39;s approval.',
+  'Don&#39;t sell goods or services in the community.',
+  'Don&#39;t post content unrelated to running or fitness.',
+]
+
+function letterDocument(params: { title: string; preheader: string; body: string }): string {
+  return `<!DOCTYPE html>
+<html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="x-apple-disable-message-reformatting">
+    <meta name="color-scheme" content="light only">
+    <meta name="supported-color-schemes" content="light only">
+    <title>${params.title}</title>
+    <!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>
+    <style>td, p, a, li, div { font-family: Arial, sans-serif !important; } .serif, .serif a { font-family: Georgia, serif !important; }</style><![endif]-->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap">
+    <style>
+      body { margin:0; padding:0; width:100% !important; background:${LETTER_GROUND}; -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%; }
+      img { border:0; outline:none; text-decoration:none; -ms-interpolation-mode:bicubic; }
+      table { border-collapse:collapse; mso-table-lspace:0; mso-table-rspace:0; }
+      a { color:${PURPLE}; }
+      .col { width:600px; }
+      .pad { padding-left:56px; padding-right:56px; }
+      @media only screen and (max-width:620px) {
+        .col { width:100% !important; }
+        .pad { padding-left:26px !important; padding-right:26px !important; }
+        .h1 { font-size:31px !important; line-height:39px !important; }
+        .btn { display:block !important; padding-left:16px !important; padding-right:16px !important; }
+        .full { width:100% !important; height:auto !important; }
+      }
+    </style>
+  </head>
+  <body style="margin:0;padding:0;background:${LETTER_GROUND};">
+    <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;opacity:0;">${params.preheader}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${LETTER_GROUND}" style="background:${LETTER_GROUND};">
+      <tr>
+        <td align="center" style="padding:32px 10px 48px;">
+          <table role="presentation" class="col" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:600px;max-width:600px;background:#FFFFFF;border-radius:14px;overflow:hidden;">
+            ${params.body}
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`
+}
+
+/** Bulletproof yellow button: VML for Outlook on Windows, a padded link everywhere else. */
+function letterButton(href: string, label: string): string {
+  return `<!--[if mso]>
+                <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" href="${href}" style="height:54px;v-text-anchor:middle;width:320px;" arcsize="8%" stroke="f" fillcolor="${YELLOW}">
+                  <center style="color:${BLACK};font-family:Arial,sans-serif;font-size:16px;font-weight:bold;">${label}</center>
+                </v:roundrect>
+                <![endif]--><!--[if !mso]><!-->
+                <a href="${href}" target="_blank" class="btn" style="display:inline-block;background:${YELLOW};border-radius:6px;padding:18px 34px;font-family:${LETTER_SANS};font-size:16px;line-height:18px;font-weight:700;color:${BLACK};text-decoration:none;text-align:center;">${label}&nbsp;&nbsp;&rarr;</a>
+                <!--<![endif]-->`
+}
+
+function letterRuleRow(index: number, html: string, last: boolean): string {
+  return `
+                        <tr>
+                          <td valign="top" width="44" style="width:44px;padding:0 0 ${last ? 0 : 18}px;">
+                            <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+                              <td width="30" height="30" align="center" valign="middle" bgcolor="${PURPLE}" class="serif" style="width:30px;height:30px;background:${PURPLE};border-radius:15px;font-family:${LETTER_SERIF};font-size:14px;line-height:30px;font-weight:700;color:${YELLOW};text-align:center;">${index}</td>
+                            </tr></table>
+                          </td>
+                          <td valign="top" style="padding:4px 0 ${last ? 0 : 18}px;font-family:${LETTER_SANS};font-size:15px;line-height:23px;color:${LETTER_INK};">${html}</td>
+                        </tr>`
+}
+
 /**
  * Sent once, when an admin approves a /join-whatsapp-community application in
- * the Stride Approvals tab. Its one job is the WhatsApp link, so the invite
- * panel and the button both point at it, above the fold. The rules repeat the
- * ones the applicant agreed to on the form.
+ * the Stride Approvals tab. Its one job is the WhatsApp link: the button sits
+ * in the hero, above the fold, with the raw link lower down for clients that
+ * block buttons. The rules repeat the ones the applicant agreed to.
+ * No em dashes in member copy.
  */
 export function communityInviteApprovedEmail(params: CommunityInviteApprovedEmailParams): EmailContent {
   const { fullName, whatsappUrl } = params
   const paragraph = (html: string, last = false) =>
-    `<p style="margin:0 0 ${last ? 0 : 14}px;font-family:${PAPER_FONT};font-size:16px;line-height:1.68;color:${PAPER_BODY};">${html}</p>`
+    `<p style="margin:0 0 18px;margin-bottom:${last ? 0 : 18}px;font-family:${LETTER_SANS};font-size:16px;line-height:27px;color:${LETTER_BODY};">${html}</p>`
 
-  const sheet = `${paperMasthead()}
+  const body = `
             <tr>
-              <td class="pad" align="center" style="${PAPER_PAD}padding-bottom:20px;text-align:center;">
-                <h1 class="h1" style="margin:0;font-family:${DISPLAY_FONT};font-weight:${DISPLAY_WEIGHT};font-size:35px;line-height:1.14;letter-spacing:-0.005em;color:${PAPER_INK};text-align:center;">You&#39;re in</h1>
-                <p style="margin:10px 0 0;font-family:${PAPER_FONT};font-size:17px;line-height:1.5;color:${PAPER_BODY};text-align:center;">Welcome to the Stride Run Club WhatsApp community</p>
+              <td bgcolor="${PURPLE}" align="center" class="pad" style="background:${PURPLE};padding:44px 56px 46px;text-align:center;">
+                <a href="${HOME_URL}" target="_blank"><img src="${LOGO_ON_DARK_URL}" alt="Stride Run Club" width="124" style="display:inline-block;width:124px;height:auto;border:0;"></a>
+                <div style="height:40px;line-height:40px;font-size:0;">&nbsp;</div>
+                <p style="margin:0 0 14px;font-family:${LETTER_SANS};font-size:14px;line-height:20px;font-weight:700;color:${YELLOW};">You&#39;re in</p>
+                <h1 class="h1 serif" style="margin:0;font-family:${LETTER_SERIF};font-weight:400;font-size:38px;line-height:47px;letter-spacing:-0.01em;color:#FFFFFF;text-align:center;">Welcome to the Stride WhatsApp Community</h1>
+                <div style="height:30px;line-height:30px;font-size:0;">&nbsp;</div>
+                ${letterButton(whatsappUrl, 'Join the community')}
               </td>
             </tr>
             <tr>
-              <td class="pad" style="${PAPER_PAD}padding-bottom:24px;">
-                <p style="margin:0 0 14px;font-family:${PAPER_FONT};font-size:16px;line-height:1.65;color:${PAPER_INK};font-weight:600;">Hey ${firstName(fullName)},</p>
-                ${paragraph('Your application has been shortlisted. Every community run, experience and announcement is shared in our WhatsApp community first, so that&#39;s your next stop.')}
-                ${paragraph('Tap the button below to join.', true)}
+              <td class="pad" style="padding:44px 56px 0;">
+                ${paragraph(`Hi ${firstName(fullName)},`)}
+                ${paragraph('Thank you for telling us what you want from your running. We read every application, and we are glad to have you with us.')}
+                ${paragraph('Every run, experience and announcement is shared in our WhatsApp community first. Come say hi when you join, and we&#39;ll see you at your first run.', true)}
               </td>
             </tr>
             <tr>
-              <td class="pad" style="${PAPER_PAD}padding-bottom:16px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${YELLOW}" style="background:${YELLOW};border-radius:12px;">
+              <td class="pad" style="padding:40px 56px 0;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${LETTER_TINT}" style="background:${LETTER_TINT};border-radius:12px;">
                   <tr>
-                    <td align="center" style="padding:24px 22px;text-align:center;">
-                      <div style="font-family:${PAPER_FONT};font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:${BLACK};">Your invite</div>
-                      <div style="margin:8px 0 0;font-family:${DISPLAY_FONT};font-weight:${DISPLAY_WEIGHT};font-size:28px;line-height:1.15;color:${BLACK};">The Stride WhatsApp community</div>
-                      <div style="margin:8px 0 0;font-family:${PAPER_FONT};font-size:13.5px;line-height:1.55;color:${BLACK};">Runs twice a week, experiences every month, and a crew that keeps you showing up.</div>
+                    <td style="padding:32px 28px 30px;">
+                      <h2 class="serif" style="margin:0 0 24px;font-family:${LETTER_SERIF};font-weight:400;font-size:24px;line-height:32px;color:${LETTER_INK};text-align:center;">A few house rules</h2>
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${COMMUNITY_RULES_HTML.map((rule, i, all) => letterRuleRow(i + 1, rule, i === all.length - 1)).join('')}
+                      </table>
+                      <p style="margin:24px 0 0;padding-top:18px;border-top:1px solid #E3DAEA;font-family:${LETTER_SANS};font-size:14px;line-height:22px;font-weight:700;color:${PURPLE};text-align:center;">Violation of any rules will invite immediate removal<br>from the community.</p>
                     </td>
                   </tr>
                 </table>
               </td>
             </tr>
             <tr>
-              <td class="pad" style="${PAPER_PAD}padding-bottom:10px;">
-                ${paperCta(whatsappUrl, 'Join the WhatsApp community')}
+              <td align="center" class="pad" style="padding:44px 56px 0;text-align:center;">
+                <p style="margin:0 0 2px;font-family:${LETTER_SANS};font-size:15px;line-height:22px;color:${LETTER_BODY};text-align:center;">See you at the next run,</p>
+                <p class="serif" style="margin:0;font-family:${LETTER_SERIF};font-size:22px;line-height:32px;color:${LETTER_INK};text-align:center;">Sidharth</p>
+                <p style="margin:2px 0 0;font-family:${LETTER_SANS};font-size:13px;line-height:20px;color:${LETTER_MUTED};text-align:center;">Founder, Stride Run Club</p>
               </td>
             </tr>
             <tr>
-              <td class="pad" align="center" style="${PAPER_PAD}padding-bottom:30px;text-align:center;font-family:${PAPER_FONT};font-size:12.5px;line-height:1.5;color:${PAPER_MUTED};">
-                This invite is just for you. Please don&#39;t share the link.
+              <td class="pad" style="padding:30px 56px 30px;">
+                <p style="margin:0;font-family:${LETTER_SANS};font-size:12px;line-height:19px;color:${LETTER_MUTED};text-align:center;">Button not working? Open <a href="${whatsappUrl}" target="_blank" style="color:${PURPLE};text-decoration:underline;word-break:break-all;">${escapeHtml(whatsappUrl)}</a></p>
               </td>
             </tr>
-            <tr>
-              <td class="pad" style="${PAPER_PAD}padding-bottom:14px;">
-                <div style="font-family:${PAPER_FONT};font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:${PAPER_MUTED};">The community rules you agreed to</div>
-              </td>
-            </tr>
-            ${paperStepCard(
-              'circle-check-big',
-              'Keep it about running',
-              'Don&#39;t DM anyone from the community without their consent. Don&#39;t post external links without the admin&#39;s approval, don&#39;t sell goods or services, and keep posts about running and fitness.'
-            )}
-            ${paperStepCard(
-              'footprints',
-              'Breaking a rule means removal',
-              'Any violation of these rules means immediate removal from the community.'
-            )}
-            <tr><td style="height:18px;font-size:0;line-height:0;">&nbsp;</td></tr>
-            ${paperFooter()}`
+            ${paperFooter()}
+            <tr><td style="height:34px;font-size:0;line-height:0;">&nbsp;</td></tr>`
 
-  const subject = "You're in! Join the Stride Run Club WhatsApp community"
+  const subject = 'Welcome to the Stride Run Club community'
   return {
     subject,
-    htmlContent: paperDocument({
+    htmlContent: letterDocument({
       title: escapeHtml(subject),
-      preheader: 'Your application is shortlisted. Here is your invite to the Stride WhatsApp community.',
-      sheet,
+      preheader: 'You&#39;re in. Your application has been shortlisted, and here is your invite to our WhatsApp community.',
+      body,
     }),
   }
 }
