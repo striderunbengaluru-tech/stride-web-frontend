@@ -25,7 +25,12 @@ const BG_SLIDES: readonly HeroSlide[] = [
   { file: 'newsroom-1.webp', position: 'object-center' },
   { file: 'hero-16.webp', position: 'object-[54%_50%]' },
   { file: 'hero-22.webp', position: 'object-[21%_50%]' },
-  { file: 'hero-30.webp', position: 'object-[46%_100%]' },
+  {
+    file: 'hero-30.webp',
+    // Wide, short desktop windows crop more of the height, so the crop moves
+    // up there to keep the person in the cap below the navbar.
+    position: 'object-[46%_100%] [@media(min-aspect-ratio:16/9)]:object-[46%_70%]',
+  },
   {
     file: 'hero-39.webp',
     position: 'object-[46%_40%]',
