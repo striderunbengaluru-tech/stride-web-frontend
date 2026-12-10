@@ -19,19 +19,19 @@ type HeroSlide = {
 // Curated play order: the opener is the crowd shot, then the most impactful.
 const BG_SLIDES: readonly HeroSlide[] = [
   { file: 'hero-01.webp', position: 'object-center' },
-  { file: 'hero-02.webp', position: 'object-[78%_10%]' },
   { file: 'newsroom-1.webp', position: 'object-center' },
-  { file: 'hero-04.webp', position: 'object-[44%_85%]' },
-  { file: 'hero-05.webp', position: 'object-center' },
-  { file: 'hero-06.webp', position: 'object-[56%_30%]' },
+  { file: 'hero-16.webp', position: 'object-[54%_50%]' },
+  { file: 'hero-22.webp', position: 'object-[21%_63%]' },
+  { file: 'hero-18.webp', position: 'object-[64%_30%]' },
+  { file: 'hero-19.webp', position: 'object-[5%_45%]' },
   { file: 'hero-07.webp', position: 'object-[48%_50%]' },
-  { file: 'hero-08.webp', position: 'object-[87%_50%]' },
+  { file: 'hero-20.webp', position: 'object-[66%_48%]' },
   { file: 'hero-09.webp', position: 'object-[55%_20%]' },
   { file: 'hero-10.webp', position: 'object-[74%_36.5%]' },
-  { file: 'hero-11.webp', position: 'object-[5%_39%]' },
+  { file: 'hero-21.webp', position: 'object-[73%_22%]' },
   { file: 'hero-12.webp', position: 'object-center' },
-  { file: 'hero-13.webp', position: 'object-[44%_40%]' },
-  { file: 'hero-14.webp', position: 'object-[57.5%_0%]' },
+  { file: 'hero-23.webp', position: 'object-[49%_60%]' },
+  { file: 'hero-24.webp', position: 'object-[56%_50%]' },
   { file: 'hero-15.webp', position: 'object-[50%_45%]' },
 ];
 

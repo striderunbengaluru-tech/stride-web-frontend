@@ -18,10 +18,7 @@ export function HeroMemberCta({ hasUpcoming }: { hasUpcoming: boolean }) {
   if (!hasUpcoming && status !== 'signed-out') return null
 
   return (
-    <div
-      className='relative z-10 mt-10'
-      style={{ animation: 'hero-title-enter 1s cubic-bezier(0.22, 1, 0.36, 1) 0.55s both' }}
-    >
+    <div className='relative z-10 mt-10'>
       {hasUpcoming ? (
         <Link href='/events' className={ctaClass}>
           Join our next event

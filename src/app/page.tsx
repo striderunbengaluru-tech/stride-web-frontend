@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 import HeroSection from '@/components/home/hero-section';
 import { UpNextSection } from '@/components/home/up-next-section';
 import NewsroomSection from '@/components/home/newsroom-section';
@@ -113,8 +114,11 @@ export default function Home() {
     <main>
       <JsonLd data={schemaOrg} />
       <HeroSection />
-      {/* Renders nothing when there's no upcoming run */}
-      <UpNextSection />
+      {/* Renders nothing when there's no upcoming run. Its own boundary so
+          its data never holds back the hero's first paint. */}
+      <Suspense fallback={null}>
+        <UpNextSection />
+      </Suspense>
       <NewsroomSection />
       <SpotlightSection />
       <FaqSection />
