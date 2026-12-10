@@ -14,6 +14,9 @@ type HeroSlide = {
   // whose faces sit off-centre pin the crop so no face is cut at either shape.
   // Full literal class strings so Tailwind generates them.
   position: string;
+  // Optional desktop-only zoom (scale plus transform origin) for wide photos
+  // whose subject is small once the full width is on screen.
+  desktopZoom?: string;
 };
 
 // Curated play order: the opener is the crowd shot, then the most impactful.
@@ -21,14 +24,22 @@ const BG_SLIDES: readonly HeroSlide[] = [
   { file: 'hero-01.webp', position: 'object-center' },
   { file: 'newsroom-1.webp', position: 'object-center' },
   { file: 'hero-16.webp', position: 'object-[54%_50%]' },
-  { file: 'hero-22.webp', position: 'object-[21%_63%]' },
-  { file: 'hero-18.webp', position: 'object-[64%_30%]' },
+  { file: 'hero-22.webp', position: 'object-[21%_50%]' },
+  {
+    file: 'hero-18.webp',
+    position: 'object-[64%_0%]',
+    desktopZoom: 'lg:scale-[1.35] lg:origin-[80%_0%]',
+  },
   { file: 'hero-25.webp', position: 'object-[44%_20%]' },
-  { file: 'hero-07.webp', position: 'object-[48%_50%]' },
+  {
+    file: 'hero-29.webp',
+    position: 'object-[52%_60%]',
+    desktopZoom: 'lg:scale-[1.4] lg:origin-[60%_60%]',
+  },
   { file: 'hero-26.webp', position: 'object-[56%_55%]' },
   { file: 'hero-09.webp', position: 'object-[55%_20%]' },
-  { file: 'hero-10.webp', position: 'object-[74%_36.5%]' },
-  { file: 'hero-21.webp', position: 'object-[73%_22%]' },
+  { file: 'hero-27.webp', position: 'object-[48%_35%]' },
+  { file: 'hero-28.webp', position: 'object-[43%_20%]' },
   { file: 'hero-12.webp', position: 'object-center' },
   { file: 'hero-23.webp', position: 'object-[49%_60%]' },
   { file: 'hero-24.webp', position: 'object-[56%_50%]' },
@@ -188,29 +199,32 @@ export function HeroBgSlideshow() {
       />
 
       <AnimatePresence>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <motion.img
+        {/* The keyed wrapper fades and carries the slide's desktop zoom; the
+            image inside runs the Ken Burns zoom, so the two never fight. */}
+        <motion.div
           key={index}
-          src={BG_IMAGES[index]}
-          alt=''
-          aria-hidden='true'
-          ref={(img) => {
-            // Cached images can complete before onLoad is attached
-            if (img?.complete && img.naturalWidth > 0) markLoaded(img.src);
-          }}
-          onLoad={(e) => markLoaded(e.currentTarget.src)}
-          className={clsx('absolute inset-0 w-full h-full object-cover', BG_SLIDES[index].position)}
-          initial={{ opacity: 0, scale: 1 }}
-          animate={{
-            opacity: currentLoaded ? 1 : 0,
-            scale: currentLoaded && !reduceMotion ? ZOOM_SCALE : 1,
-          }}
+          className={clsx('absolute inset-0', BG_SLIDES[index].desktopZoom)}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: currentLoaded ? 1 : 0 }}
           exit={{ opacity: 0 }}
-          transition={{
-            opacity: { duration: FADE_S, ease: 'easeInOut' },
-            scale: { duration: ZOOM_DURATION_S, ease: 'linear' },
-          }}
-        />
+          transition={{ duration: FADE_S, ease: 'easeInOut' }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <motion.img
+            src={BG_IMAGES[index]}
+            alt=''
+            aria-hidden='true'
+            ref={(img) => {
+              // Cached images can complete before onLoad is attached
+              if (img?.complete && img.naturalWidth > 0) markLoaded(img.src);
+            }}
+            onLoad={(e) => markLoaded(e.currentTarget.src)}
+            className={clsx('absolute inset-0 w-full h-full object-cover', BG_SLIDES[index].position)}
+            initial={{ scale: 1 }}
+            animate={{ scale: currentLoaded && !reduceMotion ? ZOOM_SCALE : 1 }}
+            transition={{ duration: ZOOM_DURATION_S, ease: 'linear' }}
+          />
+        </motion.div>
       </AnimatePresence>
     </>
   );
