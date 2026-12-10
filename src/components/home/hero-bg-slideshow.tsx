@@ -31,23 +31,22 @@ const BG_SLIDES: readonly HeroSlide[] = [
     // up there to keep the person in the cap below the navbar.
     position: 'object-[46%_100%] [@media(min-aspect-ratio:16/9)]:object-[46%_70%]',
   },
-  {
-    file: 'hero-39.webp',
-    position: 'object-[46%_40%]',
-    desktopZoom: 'lg:scale-[1.4] lg:origin-[40%_40%]',
-  },
+  { file: 'hero-40.webp', position: 'object-center' },
   {
     file: 'hero-29.webp',
     position: 'object-[52%_60%]',
     desktopZoom: 'lg:scale-[1.4] lg:origin-[60%_60%]',
   },
-  { file: 'hero-37.webp', position: 'object-[43%_40%]' },
+  { file: 'hero-41.webp', position: 'object-[67%_0%]' },
   { file: 'hero-32.webp', position: 'object-[60%_50%]' },
   { file: 'hero-27.webp', position: 'object-[48%_35%]' },
   {
-    file: 'hero-35.webp',
-    position: 'object-[50%_80%]',
-    desktopZoom: 'lg:scale-[1.3] lg:origin-[50%_74%]',
+    file: 'hero-42.webp',
+    // Cropped from the top so the lead's head and Stride logo sit below the
+    // CTA; a small zoom on 16:10-ish desktops adds clear space under it.
+    position: 'object-[53%_0%]',
+    desktopZoom:
+      'lg:origin-[53%_0%] [@media(min-width:1024px)_and_(max-aspect-ratio:16/9)]:scale-[1.08]',
   },
   { file: 'hero-38.webp', position: 'object-[57%_0%]' },
   { file: 'hero-33.webp', position: 'object-center' },
