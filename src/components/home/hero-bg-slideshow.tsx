@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import clsx from 'clsx';
 
 const BG_BASE =
@@ -37,15 +37,21 @@ const BG_SLIDES: readonly HeroSlide[] = [
 
 const BG_IMAGES = BG_SLIDES.map((slide) => `${BG_BASE}/${slide.file}`);
 
+// Every slide stays on screen for this long. The timer for a slide starts
+// only once its photo has loaded, so a slow download never shortens a slide.
 const CYCLE_MS = 3000;
-// Hold the first slide before cycling starts — keeps the opening viewport
-// stable while the page loads (better LCP, no continuous repaint during
-// startup), then the slideshow kicks in.
-const CYCLE_START_DELAY_MS = 2000;
-// Only the first two slides load eagerly (between the start delay and the
-// first two 3s slots they cover the opening ~8s); the rest are fetched in the
-// background at low priority so they never compete with the page's first paint.
+const FADE_S = 0.7;
+// Slow Ken Burns zoom over each slide's time on screen.
+const ZOOM_SCALE = 1.05;
+const ZOOM_DURATION_S = CYCLE_MS / 1000 + FADE_S * 2;
+// Loading strategy (keeps the slideshow off the critical path):
+// - Slides 1 and 2 load eagerly with the page (slide 1 is the LCP image).
+// - Every other slide is fetched lazily, only after the page's load event,
+//   one at a time at low priority, and only BUFFER_AHEAD slides ahead of the
+//   one on screen. A visitor who leaves early never downloads all 15 photos,
+//   and the next slides are always already in cache when their turn comes.
 const EAGER_COUNT = 2;
+const BUFFER_AHEAD = 3;
 
 // Blur-up placeholder: a 24px-wide copy of hero-01.webp (the first slide)
 // inlined as a data URI (~184 bytes, renders instantly with zero network).
@@ -54,71 +60,109 @@ const EAGER_COUNT = 2;
 const HERO_LQIP =
   'data:image/webp;base64,UklGRrAAAABXRUJQVlA4IKQAAAAwBACdASoYABAAPtFUo0uoJKMhsAgBABoJZQC7AYx2yL/Q9ADimYn8BcAA/vMPjQX3g/l6uelqlm0WHBJ0R/c8AWNESPy6fuaec1m0iY8G6M13spq1bOT3uib6kNmvgmhvh0ra3c+vrkdtPoHDmTLfY2rrW+LdI7tJ5DpHiwSOcP6Xc1BKRgUOq747H3v7Tjbs1s34kE4TxBwy0AjiVTxipBIAAA==';
 
+function addToSet(src: string) {
+  return (prev: Set<string>) => {
+    if (prev.has(src)) return prev;
+    const next = new Set(prev);
+    next.add(src);
+    return next;
+  };
+}
+
 export function HeroBgSlideshow() {
   const [index, setIndex] = React.useState(0);
   // Slides fade in only once their bytes have arrived — until then the
   // blurred placeholder (or the previous slide) stays visible underneath.
   const [loadedSrcs, setLoadedSrcs] = React.useState<Set<string>>(() => new Set());
+  // Slides whose download failed are left out of the rotation instead of
+  // stalling it.
+  const [failedSrcs, setFailedSrcs] = React.useState<Set<string>>(() => new Set());
+  const [pageLoaded, setPageLoaded] = React.useState(false);
+  const [inFlightSrc, setInFlightSrc] = React.useState<string | null>(null);
 
-  const markLoaded = React.useCallback((src: string) => {
-    setLoadedSrcs((prev) => {
-      if (prev.has(src)) return prev;
-      const next = new Set(prev);
-      next.add(src);
-      return next;
-    });
-  }, []);
+  const markLoaded = React.useCallback((src: string) => setLoadedSrcs(addToSet(src)), []);
+  const markFailed = React.useCallback((src: string) => setFailedSrcs(addToSet(src)), []);
+
+  const reduceMotion = useReducedMotion();
+  const nextIndex = React.useMemo(() => {
+    for (let step = 1; step < BG_IMAGES.length; step++) {
+      const candidate = (index + step) % BG_IMAGES.length;
+      if (!failedSrcs.has(BG_IMAGES[candidate])) return candidate;
+    }
+    return index;
+  }, [index, failedSrcs]);
+  const currentLoaded = loadedSrcs.has(BG_IMAGES[index]);
+  const nextLoaded = loadedSrcs.has(BG_IMAGES[nextIndex]);
+  // The index whose full CYCLE_MS has elapsed; advancing waits on this AND on
+  // the next photo being loaded, so no slide is skipped or cut short.
+  const [elapsedIndex, setElapsedIndex] = React.useState<number | null>(null);
 
   React.useEffect(() => {
-    let interval: ReturnType<typeof setInterval> | undefined;
-    const startTimer = setTimeout(() => {
-      interval = setInterval(
-        () => setIndex((i) => (i + 1) % BG_IMAGES.length),
-        CYCLE_MS
-      );
-    }, CYCLE_START_DELAY_MS);
-    return () => {
-      clearTimeout(startTimer);
-      if (interval) clearInterval(interval);
-    };
+    if (!currentLoaded) return;
+    const timer = setTimeout(() => setElapsedIndex(index), CYCLE_MS);
+    return () => clearTimeout(timer);
+  }, [index, currentLoaded]);
+
+  React.useEffect(() => {
+    if (elapsedIndex === index && nextLoaded) setIndex(nextIndex);
+  }, [elapsedIndex, index, nextIndex, nextLoaded]);
+
+  React.useEffect(() => {
+    if (document.readyState === 'complete') {
+      setPageLoaded(true);
+      return;
+    }
+    const onLoad = () => setPageLoaded(true);
+    window.addEventListener('load', onLoad, { once: true });
+    return () => window.removeEventListener('load', onLoad);
   }, []);
 
-  // Background-preload the remaining slides sequentially, starting only after
-  // the page's load event. One at a time so each download gets the full
-  // connection — firing all of them in parallel starved slow connections and
-  // logged net::ERR_TIMED_OUT console errors. If a slide isn't ready when its
-  // turn comes, the crossfade simply holds the previous image (loadedSrcs gate).
+  // Rolling buffer: keep the next BUFFER_AHEAD slides downloaded, nearest
+  // first, one request at a time so each gets the full connection.
   React.useEffect(() => {
-    let cancelled = false;
-    const queue = BG_IMAGES.slice(EAGER_COUNT);
-
-    function loadNext(i: number) {
-      if (cancelled || i >= queue.length) return;
+    if (!pageLoaded || inFlightSrc) return;
+    for (let step = 1; step <= BUFFER_AHEAD; step++) {
+      const slide = (index + step) % BG_IMAGES.length;
+      const src = BG_IMAGES[slide];
+      // Eager slides are fetched by their <img> tags below
+      if (slide < EAGER_COUNT || loadedSrcs.has(src) || failedSrcs.has(src)) continue;
       const img = new window.Image();
       img.setAttribute('fetchpriority', 'low');
-      img.onload = () => loadNext(i + 1);
-      img.onerror = () => loadNext(i + 1);
-      img.src = queue[i];
+      img.onload = () => {
+        markLoaded(src);
+        setInFlightSrc(null);
+      };
+      img.onerror = () => {
+        markFailed(src);
+        setInFlightSrc(null);
+      };
+      img.src = src;
+      setInFlightSrc(src);
+      return;
     }
-
-    const start = () => loadNext(0);
-    if (document.readyState === 'complete') {
-      start();
-    } else {
-      window.addEventListener('load', start, { once: true });
-    }
-    return () => {
-      cancelled = true;
-      window.removeEventListener('load', start);
-    };
-  }, []);
+  }, [pageLoaded, inFlightSrc, index, loadedSrcs, failedSrcs, markLoaded, markFailed]);
 
   return (
     <>
-      {/* Eager preload — first two slides only */}
-      {BG_IMAGES.slice(0, EAGER_COUNT).map((src) => (
+      {/* Eager preload — first two slides only. Slide 1 is the LCP image (high
+          priority); slide 2 loads alongside at low priority so it never
+          competes with it. */}
+      {BG_IMAGES.slice(0, EAGER_COUNT).map((src, i) => (
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={src} src={src} alt='' className='hidden' aria-hidden='true' fetchPriority='high' />
+        <img
+          key={src}
+          src={src}
+          alt=''
+          className='hidden'
+          aria-hidden='true'
+          fetchPriority={i === 0 ? 'high' : 'low'}
+          ref={(img) => {
+            // Cached images can complete before onLoad is attached
+            if (img?.complete && img.naturalWidth > 0) markLoaded(src);
+          }}
+          onLoad={() => markLoaded(src)}
+          onError={() => markFailed(src)}
+        />
       ))}
 
       {/* Blurred placeholder base layer — instantly visible, covered as soon
@@ -156,10 +200,16 @@ export function HeroBgSlideshow() {
           }}
           onLoad={(e) => markLoaded(e.currentTarget.src)}
           className={clsx('absolute inset-0 w-full h-full object-cover', BG_SLIDES[index].position)}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: loadedSrcs.has(BG_IMAGES[index]) ? 1 : 0 }}
+          initial={{ opacity: 0, scale: 1 }}
+          animate={{
+            opacity: currentLoaded ? 1 : 0,
+            scale: currentLoaded && !reduceMotion ? ZOOM_SCALE : 1,
+          }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.7, ease: 'easeInOut' }}
+          transition={{
+            opacity: { duration: FADE_S, ease: 'easeInOut' },
+            scale: { duration: ZOOM_DURATION_S, ease: 'linear' },
+          }}
         />
       </AnimatePresence>
     </>
