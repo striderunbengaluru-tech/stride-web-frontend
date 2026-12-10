@@ -2,33 +2,57 @@
 
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import clsx from 'clsx';
 
 const BG_BASE =
   'https://ienotcjldormdxrzukpk.supabase.co/storage/v1/object/public/stride-assets/images/web-assets';
 
-// Ordered lightest-first (by file size) so the eager-loaded openers are the
-// cheapest ones and the page paints fast with minimal egress. newsroom-1 is
-// ~12.8 MB, so it cycles last and is the final image in the lazy preload queue.
-const BG_IMAGES = [3, 2, 5, 4, 7, 6, 8, 9, 1].map(
-  (n) => `${BG_BASE}/newsroom-${n}.webp`
-);
+type HeroSlide = {
+  file: string;
+  // Focal point for object-cover. The hero is full-viewport, so a slide is
+  // cropped to a wide band on desktop and a narrow column on phones; slides
+  // whose faces sit off-centre pin the crop so no face is cut at either shape.
+  // Full literal class strings so Tailwind generates them.
+  position: string;
+};
 
-const CYCLE_MS = 4000;
+// Curated play order: the opener is the crowd shot, then the most impactful.
+const BG_SLIDES: readonly HeroSlide[] = [
+  { file: 'hero-01.webp', position: 'object-center' },
+  { file: 'hero-02.webp', position: 'object-[78%_10%]' },
+  { file: 'newsroom-1.webp', position: 'object-center' },
+  { file: 'hero-04.webp', position: 'object-[44%_85%]' },
+  { file: 'hero-05.webp', position: 'object-center' },
+  { file: 'hero-06.webp', position: 'object-[56%_30%]' },
+  { file: 'hero-07.webp', position: 'object-[48%_50%]' },
+  { file: 'hero-08.webp', position: 'object-[87%_50%]' },
+  { file: 'hero-09.webp', position: 'object-[55%_20%]' },
+  { file: 'hero-10.webp', position: 'object-[74%_36.5%]' },
+  { file: 'hero-11.webp', position: 'object-[5%_39%]' },
+  { file: 'hero-12.webp', position: 'object-center' },
+  { file: 'hero-13.webp', position: 'object-[44%_40%]' },
+  { file: 'hero-14.webp', position: 'object-[57.5%_0%]' },
+  { file: 'hero-15.webp', position: 'object-[50%_45%]' },
+];
+
+const BG_IMAGES = BG_SLIDES.map((slide) => `${BG_BASE}/${slide.file}`);
+
+const CYCLE_MS = 3000;
 // Hold the first slide before cycling starts — keeps the opening viewport
 // stable while the page loads (better LCP, no continuous repaint during
 // startup), then the slideshow kicks in.
-const CYCLE_START_DELAY_MS = 3000;
+const CYCLE_START_DELAY_MS = 2000;
 // Only the first two slides load eagerly (between the start delay and the
-// first two 4s slots they cover the opening ~11s); the rest are fetched in the
+// first two 3s slots they cover the opening ~8s); the rest are fetched in the
 // background at low priority so they never compete with the page's first paint.
 const EAGER_COUNT = 2;
 
-// Blur-up placeholder: a 24px-wide copy of newsroom-3.webp (the first slide)
-// inlined as a data URI (~323 bytes, renders instantly with zero network).
+// Blur-up placeholder: a 24px-wide copy of hero-01.webp (the first slide)
+// inlined as a data URI (~184 bytes, renders instantly with zero network).
 // Shown blurred under the slideshow so there's never a bare purple gap while
 // a slide loads.
 const HERO_LQIP =
-  'data:image/webp;base64,UklGRtgAAABXRUJQVlA4IMwAAACwBACdASoYABAAPu1iqU2ppaQiMAgBMB2JYgC06Yu43rGPzn9F5PcIu+8BDMAAAP7sngBzZ8aq+LpGLB+A/IXo2iH7lO4+3BqPAWh26sIdYlbcseJSMDRdIxUe0I6Q86IuB2X+kaqf3H/CdbKsIw8o3/7s9lx5gmHTuWnXMmf486hjnZTReHMTj9cRxO/+khHJ9cNM8q0YsIcFiEE57iiFZb6ApX1FpMUsz8RSPGIjtVl8CRqvrwGQHDko6xE8aLJP+px9xqzlDM81AAA=';
+  'data:image/webp;base64,UklGRrAAAABXRUJQVlA4IKQAAAAwBACdASoYABAAPtFUo0uoJKMhsAgBABoJZQC7AYx2yL/Q9ADimYn8BcAA/vMPjQX3g/l6uelqlm0WHBJ0R/c8AWNESPy6fuaec1m0iY8G6M13spq1bOT3uib6kNmvgmhvh0ra3c+vrkdtPoHDmTLfY2rrW+LdI7tJ5DpHiwSOcP6Xc1BKRgUOq747H3v7Tjbs1s34kE4TxBwy0AjiVTxipBIAAA==';
 
 export function HeroBgSlideshow() {
   const [index, setIndex] = React.useState(0);
@@ -116,7 +140,7 @@ export function HeroBgSlideshow() {
         alt=''
         aria-hidden='true'
         fetchPriority='high'
-        className='absolute inset-0 w-full h-full object-cover'
+        className={clsx('absolute inset-0 w-full h-full object-cover', BG_SLIDES[0].position)}
       />
 
       <AnimatePresence>
@@ -131,7 +155,7 @@ export function HeroBgSlideshow() {
             if (img?.complete && img.naturalWidth > 0) markLoaded(img.src);
           }}
           onLoad={(e) => markLoaded(e.currentTarget.src)}
-          className='absolute inset-0 w-full h-full object-cover'
+          className={clsx('absolute inset-0 w-full h-full object-cover', BG_SLIDES[index].position)}
           initial={{ opacity: 0 }}
           animate={{ opacity: loadedSrcs.has(BG_IMAGES[index]) ? 1 : 0 }}
           exit={{ opacity: 0 }}
