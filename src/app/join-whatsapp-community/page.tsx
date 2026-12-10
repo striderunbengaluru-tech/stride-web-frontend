@@ -1,15 +1,39 @@
 import type { Metadata } from 'next'
 import { CommunityJoinForm } from '@/components/community/community-join-form'
+import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH } from '@/lib/seo'
 
-const TITLE = 'Join the Stride Run Club WhatsApp community'
+const TITLE = 'Join the Stride Run Club WhatsApp Community'
 const DESCRIPTION =
-  'Apply to join the Stride Run Club WhatsApp community in Bengaluru. Shortlisted applicants get an email with the invite link within four days.'
+  'Apply to join the Stride Run Club WhatsApp community in Bengaluru. Every run, event and experience is announced there first. Shortlisted applicants get their invite link by email.'
+
+/** 2400x1260 JPEG (2x the OG size), built from the homepage OG's palette. JPEG because WhatsApp drops WebP previews. */
+const OG_IMAGE = {
+  url: 'https://ienotcjldormdxrzukpk.supabase.co/storage/v1/object/public/stride-assets/images/web-assets/whatsapp-community-og-v4.jpg',
+  width: OG_IMAGE_WIDTH,
+  height: OG_IMAGE_HEIGHT,
+  alt: 'Stride Run Club logo above the words Join the WhatsApp Community.',
+  type: 'image/jpeg',
+}
 
 export const metadata: Metadata = {
-  title: { absolute: `${TITLE} - Bengaluru` },
+  title: { absolute: TITLE },
   description: DESCRIPTION,
   alternates: { canonical: '/join-whatsapp-community' },
-  openGraph: { type: 'website', locale: 'en_IN', url: '/join-whatsapp-community', title: TITLE, description: DESCRIPTION },
+  openGraph: {
+    type: 'website',
+    locale: 'en_IN',
+    siteName: 'Stride Run Club',
+    url: '/join-whatsapp-community',
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [OG_IMAGE],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [{ url: OG_IMAGE.url, alt: OG_IMAGE.alt }],
+  },
 }
 
 export default function JoinWhatsappCommunityPage() {
