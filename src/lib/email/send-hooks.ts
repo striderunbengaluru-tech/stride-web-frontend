@@ -16,7 +16,7 @@ const SITE_URL = PRODUCTION_SITE_URL
  * is off: a user who signs up meanwhile gets their welcome mail on their next
  * sign-in after it is switched back on.
  */
-const WELCOME_EMAIL_ENABLED = true
+const WELCOME_EMAIL_ENABLED = false
 
 /**
  * Send the welcome email exactly once per user. The conditional UPDATE is an
