@@ -3289,7 +3289,7 @@ language-tags@^1.0.9:
 
 lenis@1.3.30:
   version "1.3.30"
-  resolved "https://factory.endorlabs.com/v1/namespaces/atlan.atlanhq/firewall/npm/lenis/-/lenis-1.3.30.tgz#70bf7460401c7a335bba1ab466feb1fdd895ec15"
+  resolved "https://registry.npmjs.org/lenis/-/lenis-1.3.30.tgz"
   integrity sha512-RrYCD1E2Nzyy5dk70yxDCz7DMTLvAixy/dk4XA4XNJD4rHrDzmNVM5xsMydDVUJb78dDCnKHOyX5fPBYZkMLMw==
 
 levn@^0.4.1:
