@@ -1,12 +1,13 @@
 import type { Metadata } from 'next'
-import { LogoMarquee } from '@/components/partnerships/logo-marquee'
-import ReelsCarousel from '@/components/partnerships/reels-carousel'
-import PartnerGrid from '@/components/partnerships/partner-grid'
+import PartnershipsScroll from '@/components/partnerships/partnerships-scroll'
 import PartnershipsHero from '@/components/partnerships/partnerships-hero'
-import AnimatedStatsBar from '@/components/partnerships/animated-stats-bar'
-import AnimatedWhyUs from '@/components/partnerships/animated-why-us'
+import { BoldStats } from '@/components/ui/stats-bold'
+import LogoWall from '@/components/partnerships/logo-wall'
+import WhyStride from '@/components/partnerships/why-stride'
+import StatementCta from '@/components/partnerships/statement-cta'
+import ReelsStrip, { type Reel } from '@/components/partnerships/reels-strip'
+import PartnerGrid from '@/components/partnerships/partner-grid'
 import PartnerWithUsButton from '@/components/partnerships/partner-with-us-button'
-import { Reveal } from '@/components/ui/reveal'
 import { JsonLd } from '@/components/seo/json-ld'
 import {
   graph,
@@ -117,145 +118,101 @@ const SUPABASE_LOGOS = 'https://ienotcjldormdxrzukpk.supabase.co/storage/v1/obje
 
 const SUPABASE_WEB_ASSETS = 'https://ienotcjldormdxrzukpk.supabase.co/storage/v1/object/public/stride-assets/images/web-assets'
 
-const PARTNERSHIP_REELS = [
+const PARTNERSHIP_REELS: Reel[] = [
   { url: 'https://www.instagram.com/p/DW29ahUkeP9/',  title: 'A stellar partnership with Fuaark',        logoUrl: `${SUPABASE_LOGOS}/fuaark-logo.webp`,     partnerHandle: '@fuaark_official',  thumbnailUrl: `${SUPABASE_WEB_ASSETS}/fuaark-insta-thumb.webp` },
-  { url: 'https://www.instagram.com/p/DWmkXvok3p9/', title: "Declared India's fittest club by peakst8", logoUrl: `${SUPABASE_LOGOS}/peakst8-logo.webp`,     partnerHandle: '@peakst8',          thumbnailUrl: `${SUPABASE_WEB_ASSETS}/peakst8-insta-thumb.webp`,   darkChip: true },
+  { url: 'https://www.instagram.com/p/DWmkXvok3p9/', title: "Declared India's fittest club by peakst8", logoUrl: `${SUPABASE_LOGOS}/peakst8-logo.webp`,     partnerHandle: '@peakst8',          thumbnailUrl: `${SUPABASE_WEB_ASSETS}/peakst8-insta-thumb.webp` },
   { url: 'https://www.instagram.com/p/DU2q0Iyj3rn/', title: 'Valentines Day partnership with PUMA and HYROX',  logoUrl: `${SUPABASE_LOGOS}/puma-hyrox-logo.webp`,  partnerHandle: '@pumaindia',        thumbnailUrl: `${SUPABASE_WEB_ASSETS}/puma-hyrox-insta-thumb.webp` },
   { url: 'https://www.instagram.com/p/DMu5SCTPXzG/', title: 'Ran hard, raved harder with Zepto',        logoUrl: `${SUPABASE_LOGOS}/zepto-logo.webp`,       partnerHandle: '@zeptoapp',         thumbnailUrl: `${SUPABASE_WEB_ASSETS}/zepto-insta-thumb.webp` },
   { url: 'https://www.instagram.com/p/DLo1vcfua88/', title: 'With Olympian Neeraj Chopra',              logoUrl: `${SUPABASE_LOGOS}/under-armour-logo.webp`,  partnerHandle: '@underarmourind',   thumbnailUrl: `${SUPABASE_WEB_ASSETS}/neeraj-insta-thumb.webp` },
 ]
 
+const STATS_PHOTO =
+  'https://ienotcjldormdxrzukpk.supabase.co/storage/v1/object/public/stride-assets/images/web-assets/hero-01.webp'
+
+const SUPPORTING_STATS = [
+  { value: '7K+', label: 'WhatsApp community' },
+  { value: '10K+', label: 'Athletes impacted' },
+  { value: '97+', label: 'Events a year' },
+  { value: '55+', label: 'Brand partners' },
+]
+
+const SECTION_TITLE =
+  'font-libre text-[clamp(2.25rem,5.5vw,4.75rem)] font-bold leading-[1.05] tracking-[-0.02em] text-balance text-white'
+
 export default function PartnershipsPage() {
   // `overflow-x-clip`, NOT `overflow-x-hidden`: hidden on one axis forces the
-  // other to `auto`, which quietly makes this a scroll container and kills the
-  // view() timeline of every <Reveal> below — they still render (base style is
-  // opacity:1) but stop animating. clip contains the marquee overflow without
-  // that side effect. See globals.css.
+  // other to `auto`, which makes this a scroll container. That would break the
+  // pinned sections below (ScrollTrigger and Lenis both scroll the window) and
+  // the fixed captions in <WhyStride>.
   return (
-    <main className='min-h-screen bg-stride-purple-primary pt-16 md:pt-24 pb-24 overflow-x-clip'>
+    <main className='min-h-screen overflow-x-clip bg-stride-purple-primary'>
       <JsonLd data={schemaOrg} />
+      <PartnershipsScroll />
 
-      {/* ── HERO ─────────────────────────────────────────────── */}
       <PartnershipsHero />
+      <BoldStats
+        ariaLabel='Stride in numbers'
+        lead={{
+          value: '55K+',
+          label: 'Instagram followers',
+          body: 'A community that inspires each other to show up, get fitter and keep going.',
+          image: {
+            src: STATS_PHOTO,
+            alt: 'A large group of Stride members posing together on the floor at an indoor event',
+          },
+        }}
+        stats={SUPPORTING_STATS}
+      />
+      <LogoWall partners={ALL_PARTNERS} />
+      <WhyStride items={WHY_US} />
 
-      {/* ── STATS BAR ────────────────────────────────────────── */}
-      <section className='max-w-5xl mx-auto px-6 mb-20'>
-        <AnimatedStatsBar />
-      </section>
+      <div className='pt-24 md:pt-36'>
+        <StatementCta />
+      </div>
 
-      {/* ── LOGO MARQUEE ─────────────────────────────────────── */}
-      <section className='mb-20'>
-        <p className='text-center text-white/30 text-xs font-mono uppercase tracking-widest mb-8'>
-          Brands that have partnered with Stride
-        </p>
-        <div className='relative'>
-          <div className='pointer-events-none absolute inset-y-0 left-0 w-8 md:w-24 bg-linear-to-r from-stride-purple-primary to-transparent z-10' />
-          <div className='pointer-events-none absolute inset-y-0 right-0 w-8 md:w-24 bg-linear-to-l from-stride-purple-primary to-transparent z-10' />
-          <LogoMarquee partners={ALL_PARTNERS} />
-        </div>
-      </section>
-
-      {/* ── WHY STRIDE ───────────────────────────────────────── */}
-      <section id='why-stride' className='max-w-5xl mx-auto px-6 mb-16'>
-        <Reveal className='text-center mb-12'>
-          <p className='text-stride-yellow-accent text-xs font-semibold font-mono uppercase tracking-widest mb-3'>
-            Why Stride
-          </p>
-          <h2 className='text-4xl sm:text-5xl font-bold text-white font-libre'>
-            A community that converts.
-          </h2>
-          <p className='text-white/50 mt-4 max-w-xl mx-auto'>
-            Running clubs aren&apos;t just exercise groups. They&apos;re tight-knit tribes with shared values,
-            shared goals, and shared spending habits.
-          </p>
-        </Reveal>
-
-        <AnimatedWhyUs items={WHY_US} />
-      </section>
-
-      {/* ── MID-PAGE CTA ─────────────────────────────────────── */}
-      <Reveal className='max-w-3xl mx-auto px-6 mb-24'>
-        <div className='relative overflow-hidden rounded-2xl bg-stride-yellow-accent p-8 sm:p-12 text-center'>
-          <div className='pointer-events-none absolute -top-16 -right-16 w-64 h-64 rounded-full bg-copy-black/5' />
-          <div className='pointer-events-none absolute -bottom-12 -left-12 w-48 h-48 rounded-full bg-copy-black/5' />
-
-          <p className='text-copy-black/60 text-xs font-semibold font-mono uppercase tracking-widest mb-4 relative'>
-            Let&apos;s build something together
-          </p>
-          <h2 className='text-copy-black text-3xl sm:text-4xl font-bold mb-4 relative font-libre leading-tight'>
-            Don&apos;t advertise to athletes.<br />Run with them.
-          </h2>
-          <p className='text-copy-black/70 text-sm sm:text-base mb-8 max-w-sm mx-auto relative leading-relaxed'>
-            One partnership with Stride puts your brand at every finish line, in every post-run photo,
-            and across every WhatsApp group in Bengaluru&apos;s most active running community.
-          </p>
-          <PartnerWithUsButton
-            label='Partner With Us'
-            className='relative inline-flex items-center gap-2.5 bg-copy-black text-white font-bold px-8 py-4 rounded-md hover:bg-copy-black/85 hover:scale-[1.03] active:scale-[0.97] transition-all duration-150 text-base min-h-12'
-          />
-        </div>
-      </Reveal>
-
-      {/* ── SEE IT FOR YOURSELF ──────────────────────────────── */}
-      <section className='max-w-5xl mx-auto px-6 mb-24'>
-        <Reveal className='text-center mb-10'>
-          <p className='text-stride-yellow-accent text-xs font-semibold font-mono uppercase tracking-widest mb-3'>
-            Recent partnerships
-          </p>
-          <h2 className='text-4xl sm:text-5xl font-bold text-white font-libre'>
+      <section aria-labelledby='reels-title' className='mx-auto max-w-7xl py-24 md:px-6 md:py-36'>
+        <div className='mb-10 px-6 md:mb-14 md:px-0'>
+          <h2 id='reels-title' className={SECTION_TITLE}>
             See it for yourself.
           </h2>
-          <p className='text-white/50 mt-3 max-w-lg mx-auto'>
+          <p className='mt-5 max-w-xl text-lg leading-relaxed text-white/80'>
             Five recent partnerships, filmed at our own runs.
           </p>
-        </Reveal>
-
-        <div className='-mx-6'>
-          <ReelsCarousel reels={PARTNERSHIP_REELS} />
         </div>
+        <ReelsStrip reels={PARTNERSHIP_REELS} />
       </section>
 
-      {/* ── OUR PARTNERS ─────────────────────────────────────── */}
-      <section className='max-w-5xl mx-auto px-6 mb-24'>
-        <Reveal className='text-center mb-12'>
-          <p className='text-stride-yellow-accent text-xs font-semibold font-mono uppercase tracking-widest mb-3'>
-            Our Partners
-          </p>
-          <h2 className='text-4xl sm:text-5xl font-bold text-white font-libre'>
+      <section aria-labelledby='partners-title' className='mx-auto max-w-7xl px-6 pb-24 md:pb-36'>
+        <div className='mb-10 md:mb-14'>
+          <h2 id='partners-title' className={SECTION_TITLE}>
             Every industry. One community.
           </h2>
-          <p className='text-white/50 mt-4 max-w-lg mx-auto'>
-            From running shoes to post-run coffee, Stride connects brands to
-            every part of an active life.
+          <p className='mt-5 max-w-xl text-lg leading-relaxed text-white/80'>
+            Apparel, food and drink, nutrition, wearables and quick commerce brands have all
+            partnered with Stride.
           </p>
-        </Reveal>
-
+        </div>
         <PartnerGrid categories={PARTNER_CATEGORIES} />
       </section>
 
-      {/* ── FINAL CTA ────────────────────────────────────────── */}
-      <Reveal className='max-w-3xl mx-auto px-6'>
-        <div className='relative overflow-hidden rounded-2xl bg-stride-yellow-accent p-10 sm:p-14 text-center'>
-          <div className='pointer-events-none absolute -top-16 -right-16 w-64 h-64 rounded-full bg-copy-black/5' />
-          <div className='pointer-events-none absolute -bottom-12 -left-12 w-48 h-48 rounded-full bg-copy-black/5' />
-
-          <p className='text-copy-black/60 text-xs font-semibold font-mono uppercase tracking-widest mb-4 relative'>
-            Let&apos;s build something together
-          </p>
-          <h2 className='text-copy-black text-4xl sm:text-5xl font-bold mb-4 relative font-libre'>
-            Ready to run with us?
-          </h2>
-          <p className='text-copy-black/70 text-base mb-8 max-w-sm mx-auto relative'>
-            Fill in a quick form and we&apos;ll put together a custom
-            partnership package for your brand.
-          </p>
-          <PartnerWithUsButton
-            label='Partner With Us'
-            className='relative inline-flex items-center gap-2.5 bg-copy-black text-white font-bold px-8 py-4 rounded-md hover:bg-copy-black/85 hover:scale-[1.03] active:scale-[0.97] transition-all duration-150 text-base min-h-12'
-          />
+      <section
+        aria-labelledby='final-cta-title'
+        className='mx-auto flex max-w-7xl flex-col items-center border-t border-white/20 px-6 pt-16 pb-28 text-center md:pt-24 md:pb-40'
+      >
+        <h2
+          id='final-cta-title'
+          className='font-libre text-[clamp(2.5rem,8vw,6rem)] font-bold leading-[1.02] tracking-[-0.02em] text-balance text-white'
+        >
+          Ready to partner <span className='text-stride-yellow-accent'>with us?</span>
+        </h2>
+        <p className='mt-6 max-w-md text-lg leading-relaxed text-white/80'>
+          Fill in a quick form and we&apos;ll put together a custom partnership package for your
+          brand.
+        </p>
+        <div className='mt-10'>
+          <PartnerWithUsButton />
         </div>
-      </Reveal>
-
+      </section>
     </main>
   )
 }

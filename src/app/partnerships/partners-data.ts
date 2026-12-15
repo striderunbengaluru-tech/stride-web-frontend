@@ -6,6 +6,8 @@ export type Partner = {
   name: string;
   tagline?: string;
   logoUrl?: string;
+  /** Wordmarks that read small at the standard tile size get more of the tile. */
+  largeLogo?: boolean;
 };
 
 export type PartnerCategory = {
@@ -19,8 +21,8 @@ export type WhyUsItem = {
   id: string;
   title: string;
   body: string;
-  badges?: string[];
-  brandLabel?: string;
+  facts: string[];
+  photo: { src: string; alt: string };
 };
 
 export const PARTNER_CATEGORIES: PartnerCategory[] = [
@@ -63,7 +65,7 @@ export const PARTNER_CATEGORIES: PartnerCategory[] = [
       { id: 'mccafe', name: 'McCafe', logoUrl: `${SUPABASE_LOGOS}/mccafe-logo.webp` },
       { id: 'timhortons', name: 'Tim Hortons', logoUrl: `${SUPABASE_LOGOS}/tim-hortons-logo.webp` },
       { id: 'one8', name: 'One8Commune', logoUrl: `${SUPABASE_LOGOS}/one8-commune-logo.webp` },
-      { id: 'paperpie', name: 'Paper & Pie', logoUrl: `${SUPABASE_LOGOS}/paper-n-pie-logo.webp` },
+      { id: 'paperpie', name: 'Paper & Pie', logoUrl: `${SUPABASE_LOGOS}/paper-n-pie-logo.webp`, largeLogo: true },
       { id: 'flaxcafe', name: 'Flax Cafe', logoUrl: `${SUPABASE_LOGOS}/flax-cafe-logo.webp` },
       { id: 'suzyq', name: 'SuzyQ', logoUrl: `${SUPABASE_LOGOS}/suzyq-logo.webp` },
       { id: 'amadora', name: 'Amadora', logoUrl: `${SUPABASE_LOGOS}/amadora-logo.webp` },
@@ -99,7 +101,7 @@ export const PARTNER_CATEGORIES: PartnerCategory[] = [
       { id: 'muscleblaze', name: 'Muscleblaze', logoUrl: `${SUPABASE_LOGOS}/muscleblaze-logo.webp` },
       { id: 'gnc', name: 'GNC', logoUrl: `${SUPABASE_LOGOS}/gnc-logo.webp` },
       { id: 'superyou', name: 'Super You', logoUrl: `${SUPABASE_LOGOS}/superyou-logo.webp` },
-      { id: 'trunativ', name: 'Trunativ', logoUrl: `${SUPABASE_LOGOS}/trunativ-logo.webp` },
+      { id: 'trunativ', name: 'Trunativ', logoUrl: `${SUPABASE_LOGOS}/trunativ-logo.webp`, largeLogo: true },
       { id: 'milld', name: 'Milld', logoUrl: `${SUPABASE_LOGOS}/milld-logo.webp` },
     ],
   },
@@ -172,30 +174,49 @@ export const PARTNER_CATEGORIES: PartnerCategory[] = [
 /** All partners flattened — used by the marquee */
 export const ALL_PARTNERS: Partner[] = PARTNER_CATEGORIES.flatMap((c) => c.partners);
 
+const SUPABASE_PHOTOS =
+  'https://ienotcjldormdxrzukpk.supabase.co/storage/v1/object/public/stride-assets/images';
+
 export const WHY_US: WhyUsItem[] = [
   {
     id: 'audience',
     title: 'High-Intent Audience',
     body: 'Active buyers who spend on fitness gear, nutrition, and recovery every week, and take their health seriously.',
-    badges: ['22–35 yr urban professionals', 'Equal gender ratio'],
+    facts: ['22–35 yr urban professionals', 'Equal gender ratio'],
+    photo: {
+      src: `${SUPABASE_PHOTOS}/web-assets/press-05.webp`,
+      alt: 'A pack of Stride runners in running kit coming down a Bengaluru street in morning light',
+    },
   },
   {
     id: 'creators',
     title: 'Pro Creator Community',
-    body: "We nurture a community of UGC fitness creators who are regulars at our runs, making the kind of authentic content money can't manufacture.",
-    badges: ['50+ UGC creators', 'Organic reach'],
+    body: 'UGC fitness creators are regulars at our runs. They film your brand the same way they film everything else that happens there.',
+    facts: ['50+ UGC creators', 'Organic reach'],
+    photo: {
+      src: `${SUPABASE_PHOTOS}/web-assets/press-10.webp`,
+      alt: 'A Stride member mid-lift at a gym event while the crowd around watches and films',
+    },
   },
   {
     id: 'irl',
     title: 'Real-World Brand Moments',
     body: 'Among the only social run clubs in India running three times a week across beginner, intermediate, and advanced formats. Your brand shows up at every one of them.',
-    badges: ['3 runs per week', 'All athlete levels'],
+    facts: ['3 runs per week', 'All athlete levels'],
+    photo: {
+      src: `${SUPABASE_PHOTOS}/web-assets/hero-30.webp`,
+      alt: 'Stride runners holding the club banner on the steps of an Under Armour store',
+    },
   },
   {
     id: 'women',
     title: 'Women-Only Sub-Community',
-    body: 'A dedicated run and lifestyle club led by women, for women. Reach a highly engaged, underserved audience where fitness meets lifestyle.',
-    brandLabel: 'Stride Like a Woman',
+    body: 'Slay Run Club is a run and lifestyle club led by women, for women. It reaches a highly engaged, underserved audience.',
+    facts: ['Slay Run Club'],
+    photo: {
+      src: `${SUPABASE_PHOTOS}/slay/run-121.webp`,
+      alt: 'Women from Slay Run Club making heart signs together after a run',
+    },
   },
 ];
 

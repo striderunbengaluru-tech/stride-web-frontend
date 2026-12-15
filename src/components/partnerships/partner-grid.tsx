@@ -10,107 +10,90 @@ type Props = {
   categories: PartnerCategory[]
 }
 
+const ALL_FILTER = 'all'
+const OTHERS_FILTER = 'others'
+
 export default function PartnerGrid({ categories }: Props) {
-  const [activeFilter, setActiveFilter] = useState<string>('all')
+  const [activeFilter, setActiveFilter] = useState<string>(ALL_FILTER)
 
-  const allPartners = categories.flatMap((c) =>
-    c.partners.map((p) => ({ ...p, categoryId: c.id }))
-  )
+  const filters = [{ id: ALL_FILTER, label: 'All' }, ...categories.map(({ id, label }) => ({ id, label }))]
 
-  const filtered =
-    activeFilter === 'all'
-      ? allPartners
-      : allPartners.filter((p) => p.categoryId === activeFilter)
+  const partners = categories
+    .filter((category) => activeFilter === ALL_FILTER || category.id === activeFilter)
+    .flatMap((category) => category.partners)
 
-  const showMore = activeFilter === 'all' || activeFilter === 'others'
+  const showMore = activeFilter === ALL_FILTER || activeFilter === OTHERS_FILTER
 
   return (
     <div>
-      {/* Pills */}
-      <div className='flex flex-wrap gap-2 justify-center mb-10'>
-        <button
-          onClick={() => setActiveFilter('all')}
-          className={clsx(
-            'px-4 py-1.5 rounded-full text-sm transition-colors cursor-pointer',
-            activeFilter === 'all'
-              ? 'bg-stride-yellow-accent text-copy-black font-semibold'
-              : 'bg-white/10 border border-white/15 text-white/70 hover:border-white/40'
-          )}
-        >
-          All
-        </button>
-        {categories.map((c) => (
+      <div role='group' aria-label='Filter partners by category' className='mb-10 flex flex-wrap gap-2'>
+        {filters.map((filter) => (
           <button
-            key={c.id}
-            onClick={() => setActiveFilter(c.id)}
+            key={filter.id}
+            type='button'
+            aria-pressed={activeFilter === filter.id}
+            onClick={() => setActiveFilter(filter.id)}
             className={clsx(
-              'px-4 py-1.5 rounded-full text-sm transition-colors cursor-pointer',
-              activeFilter === c.id
-                ? 'bg-stride-yellow-accent text-copy-black font-semibold'
-                : 'bg-white/10 border border-white/15 text-white/70 hover:border-white/40'
+              'min-h-11 rounded-md border px-4 text-sm font-semibold transition-colors duration-150',
+              activeFilter === filter.id
+                ? 'border-stride-yellow-accent bg-stride-yellow-accent text-copy-black'
+                : 'border-white/25 text-white hover:border-white/60',
             )}
           >
-            {c.label}
+            {filter.label}
           </button>
         ))}
       </div>
 
-      {/* Grid — 2 col mobile, 3 col sm, 4 col md+ */}
-      <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5'>
-        {filtered.map((partner) => (
-          <div
-            key={partner.id}
-            className='bg-white/10 backdrop-blur-md border border-white/15 rounded-xl p-4 flex flex-col items-center text-center hover:border-stride-yellow-accent/40 hover:bg-white/15 transition-colors group'
-          >
-            <div className='w-full h-16 bg-white rounded-lg flex items-center justify-center mb-3 px-4 py-2'>
+      <ul className='grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5'>
+        {partners.map((partner) => (
+          <li key={partner.id}>
+            <div
+              className={clsx(
+                'flex aspect-[3/2] items-center justify-center rounded-lg bg-white',
+                partner.largeLogo ? 'p-2' : 'p-5',
+              )}
+            >
               {partner.logoUrl ? (
                 <Image
                   src={partner.logoUrl}
-                  alt={partner.name}
-                  width={160}
-                  height={48}
-                  sizes='160px'
-                  className='max-h-full w-auto max-w-full object-contain'
+                  alt=''
+                  width={200}
+                  height={80}
+                  sizes='(max-width: 640px) 40vw, 200px'
+                  className={clsx(
+                    'object-contain',
+                    partner.largeLogo ? 'h-full w-full' : 'h-auto max-h-full w-auto max-w-full',
+                  )}
                 />
               ) : (
-                <span className='text-stride-purple-primary font-bold text-xl'>
+                <span className='text-2xl font-bold text-stride-purple-primary'>
                   {partner.name.charAt(0)}
                 </span>
               )}
             </div>
-            <p className='text-white/80 font-semibold text-xs leading-tight line-clamp-2'>
-              {partner.name}
-            </p>
-          </div>
+            <p className='mt-2 line-clamp-1 text-sm text-white/80'>{partner.name}</p>
+          </li>
         ))}
 
-        {/* +20 more card */}
         {showMore && (
-          <div className='bg-white/5 border border-dashed border-white/20 rounded-xl p-4 flex flex-col items-center justify-center text-center'>
-            <div className='w-full h-16 flex items-center justify-center mb-3'>
-              <p className='text-stride-yellow-accent/60 font-bold text-3xl leading-none'>+20</p>
+          <li>
+            <div className='flex aspect-[3/2] items-center justify-center rounded-lg border border-dashed border-white/30'>
+              <span className='font-libre text-4xl font-bold text-white'>+20</span>
             </div>
-            <p className='text-white/30 text-xs'>more brands</p>
-          </div>
+            <p className='mt-2 text-sm text-white/80'>more brands</p>
+          </li>
         )}
 
-        {/* + Your Brand — opens partner form modal */}
-        <div className='border border-dashed border-stride-yellow-accent/30 rounded-xl p-4 flex flex-col items-center justify-center text-center hover:border-stride-yellow-accent/70 hover:bg-stride-yellow-accent/5 transition-colors group'>
-          <div className='w-full h-16 flex items-center justify-center mb-3'>
-            <span className='text-stride-yellow-accent/50 text-3xl group-hover:text-stride-yellow-accent transition-colors leading-none'>
-              +
-            </span>
-          </div>
+        <li>
           <PartnerWithUsButton
-            label='Your Brand'
+            label='Your brand here'
             showIcon={false}
-            className='text-stride-yellow-accent/50 font-semibold text-xs group-hover:text-stride-yellow-accent transition-colors cursor-pointer'
+            className='flex aspect-[3/2] w-full items-center justify-center rounded-lg border border-dashed border-stride-yellow-accent/60 px-3 text-center text-base font-bold text-stride-yellow-accent transition-colors duration-150 hover:bg-stride-yellow-accent hover:text-copy-black'
           />
-          <p className='text-white/25 text-[10px] mt-0.5 group-hover:text-white/40 transition-colors'>
-            Join us
-          </p>
-        </div>
-      </div>
+          <p className='mt-2 text-sm text-white/80'>Start a partnership</p>
+        </li>
+      </ul>
     </div>
   )
 }

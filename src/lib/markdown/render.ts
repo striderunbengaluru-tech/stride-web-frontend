@@ -563,7 +563,7 @@ function partnershipsMarkdown(abs: Abs): MarkdownDoc {
     '',
     w.body,
     '',
-    w.badges && w.badges.length > 0 ? w.badges.map(b => `- ${b}`).join('\n') : null,
+    w.facts.map(f => `- ${f}`).join('\n'),
   ])
 
   return {

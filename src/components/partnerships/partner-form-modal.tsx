@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
+import clsx from 'clsx'
 import { X } from 'lucide-react'
 import { WhatsAppIcon } from './partner-with-us-button'
 import { createClient } from '@/lib/supabase/client'
@@ -11,15 +12,35 @@ type Props = {
   onClose: () => void
 }
 
+const NEXT_STEPS = [
+  'Tell us who you are and where to find your brand.',
+  'WhatsApp opens with your details already typed out.',
+  'We reply with a package built for your brand, usually within a few hours.',
+]
+
+const COMMERCIAL_OPTIONS = [
+  { value: 'yes', label: 'Yes' },
+  { value: 'no', label: 'No' },
+] as const
+
+const FIELD_LABEL = 'text-sm font-semibold text-white'
+const FIELD_INPUT =
+  'min-h-12 w-full rounded-md border border-white/30 bg-white/5 px-4 py-2 text-base text-white placeholder:text-white/40 transition-colors duration-150 focus:border-stride-yellow-accent focus:outline-none'
+
+const subscribeNoop = () => () => {}
+
+/** False during SSR and hydration, true after: the portal needs `document`. */
+function useIsClient() {
+  return useSyncExternalStore(subscribeNoop, () => true, () => false)
+}
+
 export default function PartnerFormModal({ open, onClose }: Props) {
-  const [mounted, setMounted] = useState(false)
+  const mounted = useIsClient()
   const [name, setName] = useState('')
   const [instagram, setInstagram] = useState('')
   const [website, setWebsite] = useState('')
   const [commercial, setCommercial] = useState<'yes' | 'no' | ''>('')
   const [loading, setLoading] = useState(false)
-
-  useEffect(() => { setMounted(true) }, [])
 
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : ''
@@ -63,132 +84,142 @@ export default function PartnerFormModal({ open, onClose }: Props) {
 
   return createPortal(
     <div
-      className={`fixed inset-0 z-100 flex items-center justify-center p-4 transition-opacity duration-200 ${
-        open ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-      }`}
+      // Lenis (mounted on /partnerships) would otherwise scroll the page behind the modal.
+      data-lenis-prevent
+      className={clsx(
+        'fixed inset-0 z-100 flex items-end justify-center transition-opacity duration-200 md:items-center md:p-6',
+        open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0',
+      )}
     >
-      {/* Backdrop */}
-      <div className='absolute inset-0 bg-black/75' onClick={onClose} />
+      <div className='absolute inset-0 bg-copy-black/80' onClick={onClose} />
 
-      {/* Panel */}
-      <div className='relative z-10 w-full max-w-md' onClick={(e) => e.stopPropagation()}>
-        <div className='relative bg-stride-purple-primary border border-white/15 rounded-2xl overflow-hidden shadow-2xl shadow-black/60'>
+      <div
+        role='dialog'
+        aria-modal='true'
+        aria-labelledby='partner-form-title'
+        className='relative z-10 grid max-h-[92svh] w-full max-w-4xl overflow-y-auto rounded-t-2xl bg-stride-purple-primary text-left md:grid-cols-[5fr_6fr] md:rounded-2xl'
+      >
+        <button
+          type='button'
+          onClick={onClose}
+          aria-label='Close'
+          className='absolute top-2 right-2 z-10 flex size-11 cursor-pointer items-center justify-center rounded-md text-copy-black transition-colors duration-150 hover:bg-copy-black/10 md:text-white md:hover:bg-white/10'
+        >
+          <X size={22} aria-hidden='true' />
+        </button>
 
-          {/* Top accent */}
-          <div className='absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-stride-yellow-accent/70 to-transparent' />
-
-          {/* Header — center aligned */}
-          <div className='px-7 pt-7 pb-5 relative text-center'>
-            <button
-              onClick={onClose}
-              aria-label='Close modal'
-              className='absolute right-2 top-2 flex items-center justify-center w-8 h-8 rounded-full bg-white/8 border border-white/12 text-white/45 hover:text-white hover:bg-white/15 hover:border-white/25 transition-all duration-150 cursor-pointer'
+        <div className='flex flex-col justify-between gap-10 bg-stride-yellow-accent px-6 pt-8 pb-6 text-copy-black md:p-10'>
+          <div>
+            <h2
+              id='partner-form-title'
+              className='pr-10 font-libre text-3xl font-bold leading-[1.05] tracking-[-0.02em] md:pr-0 md:text-5xl'
             >
-              <X size={15} />
-            </button>
-            <p className='text-stride-yellow-accent text-[10px] font-semibold font-mono uppercase tracking-[0.2em] mb-1.5'>
-              Let&apos;s build together
-            </p>
-            <h2 className='text-white text-2xl font-bold font-libre leading-tight'>
-              Partner With Stride
+              Tell us about your brand.
             </h2>
-            <p className='text-white/45 text-sm mt-1'>
-              We&apos;ll craft a custom package for your brand.
+            <p className='mt-3 text-base leading-relaxed md:mt-5 md:text-lg'>
+              Four quick questions, then the conversation moves to WhatsApp.
             </p>
           </div>
 
-          {/* Divider */}
-          <div className='mx-7 h-px bg-white/8' />
-
-          {/* Form — labels left aligned */}
-          <form onSubmit={handleSubmit} className='px-7 pt-5 pb-7 flex flex-col gap-4 text-left'>
-
-            <div className='flex flex-col gap-1.5'>
-              <label htmlFor='p-name' className='text-white/55 text-xs font-medium font-mono uppercase tracking-wide'>
-                Your Name
-              </label>
-              <input
-                id='p-name'
-                type='text'
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder='Rohan Sharma'
-                required
-                className='bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder:text-white/20 focus:outline-none focus:border-stride-yellow-accent/50 focus:bg-white/8 transition-all duration-150'
-              />
-            </div>
-
-            <div className='flex flex-col gap-1.5'>
-              <label htmlFor='p-instagram' className='text-white/55 text-xs font-medium font-mono uppercase tracking-wide'>
-                Instagram Handle
-              </label>
-              <input
-                id='p-instagram'
-                type='text'
-                value={instagram}
-                onChange={(e) => setInstagram(e.target.value)}
-                placeholder='@pumaindia'
-                required
-                className='bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder:text-white/20 focus:outline-none focus:border-stride-yellow-accent/50 focus:bg-white/8 transition-all duration-150'
-              />
-            </div>
-
-            <div className='flex flex-col gap-1.5'>
-              <label htmlFor='p-website' className='text-white/55 text-xs font-medium font-mono uppercase tracking-wide'>
-                Website Link
-              </label>
-              <input
-                id='p-website'
-                type='url'
-                value={website}
-                onChange={(e) => setWebsite(e.target.value)}
-                placeholder='https://yourbrand.com'
-                required
-                className='bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder:text-white/20 focus:outline-none focus:border-stride-yellow-accent/50 focus:bg-white/8 transition-all duration-150'
-              />
-            </div>
-
-            <div className='flex flex-col gap-2'>
-              <p className='text-white/55 text-xs font-medium font-mono uppercase tracking-wide'>
-                Looking for a commercial arrangement?
-              </p>
-              <div className='flex gap-3'>
-                {(['yes', 'no'] as const).map((val) => (
-                  <button
-                    key={val}
-                    type='button'
-                    onClick={() => setCommercial(val)}
-                    className={`flex-1 py-2.5 rounded-xl text-sm font-semibold border transition-all duration-150 cursor-pointer ${
-                      commercial === val
-                        ? 'bg-stride-yellow-accent text-copy-black border-stride-yellow-accent'
-                        : 'bg-white/5 text-white/60 border-white/10 hover:border-white/25 hover:text-white'
-                    }`}
-                  >
-                    {val === 'yes' ? 'Yes' : 'No'}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className='pt-1 flex flex-col gap-3'>
-              <button
-                type='submit'
-                disabled={loading}
-                className='inline-flex items-center justify-center gap-2.5 bg-stride-yellow-accent text-copy-black font-bold px-6 py-3.5 rounded-md text-sm hover:scale-[1.02] hover:shadow-lg hover:shadow-stride-yellow-accent/30 active:scale-[0.97] transition-all duration-150 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed disabled:scale-100'
-              >
-                <WhatsAppIcon size={16} />
-                {loading ? 'Connecting...' : 'Continue on WhatsApp'}
-              </button>
-              <p className='text-white/25 text-xs text-center'>
-                We typically respond within a few hours
-              </p>
-            </div>
-
-          </form>
+          <ol className='hidden flex-col gap-4 border-t border-copy-black/25 pt-6 md:flex'>
+            {NEXT_STEPS.map((step, i) => (
+              <li key={step} className='flex gap-4 text-sm leading-snug'>
+                <span className='font-libre text-lg font-bold leading-none'>{i + 1}</span>
+                {step}
+              </li>
+            ))}
+          </ol>
         </div>
-      </div>
 
+        <form onSubmit={handleSubmit} className='flex flex-col gap-6 px-6 pt-8 pb-8 md:p-10 md:pt-14'>
+          <div className='flex flex-col gap-2'>
+            <label htmlFor='p-name' className={FIELD_LABEL}>
+              Your name
+            </label>
+            <input
+              id='p-name'
+              type='text'
+              autoComplete='name'
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder='Rohan Sharma'
+              required
+              className={FIELD_INPUT}
+            />
+          </div>
+
+          <div className='flex flex-col gap-2'>
+            <label htmlFor='p-instagram' className={FIELD_LABEL}>
+              Brand Instagram handle
+            </label>
+            <input
+              id='p-instagram'
+              type='text'
+              autoCapitalize='none'
+              value={instagram}
+              onChange={(e) => setInstagram(e.target.value)}
+              placeholder='@yourbrand'
+              required
+              className={FIELD_INPUT}
+            />
+          </div>
+
+          <div className='flex flex-col gap-2'>
+            <label htmlFor='p-website' className={FIELD_LABEL}>
+              Website
+            </label>
+            <input
+              id='p-website'
+              type='url'
+              inputMode='url'
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+              placeholder='https://yourbrand.com'
+              required
+              className={FIELD_INPUT}
+            />
+          </div>
+
+          <fieldset className='flex flex-col gap-3'>
+            <legend className={clsx(FIELD_LABEL, 'mb-3')}>
+              Are you looking for a commercial arrangement?
+            </legend>
+            <div className='grid grid-cols-2 gap-3'>
+              {COMMERCIAL_OPTIONS.map(({ value, label }) => (
+                <label
+                  key={value}
+                  className={clsx(
+                    'flex min-h-12 cursor-pointer items-center justify-center rounded-md border text-base font-semibold transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-stride-yellow-accent',
+                    commercial === value
+                      ? 'border-white bg-white text-copy-black'
+                      : 'border-white/30 text-white hover:border-white/70',
+                  )}
+                >
+                  <input
+                    type='radio'
+                    name='p-commercial'
+                    value={value}
+                    checked={commercial === value}
+                    onChange={() => setCommercial(value)}
+                    className='sr-only'
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <button
+            type='submit'
+            disabled={loading}
+            className='mt-1 inline-flex min-h-14 cursor-pointer items-center justify-center gap-2.5 rounded-md bg-stride-yellow-accent px-6 text-base font-bold text-copy-black transition-transform duration-150 ease-out hover:scale-[1.02] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:scale-100'
+          >
+            <WhatsAppIcon size={18} />
+            {loading ? 'Opening WhatsApp…' : 'Continue on WhatsApp'}
+          </button>
+        </form>
+      </div>
     </div>,
-    document.body
+    document.body,
   )
 }

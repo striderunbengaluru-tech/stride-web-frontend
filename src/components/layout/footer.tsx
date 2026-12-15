@@ -154,11 +154,6 @@ export default function Footer() {
           </a>
         </div>
 
-        {/* ── Closing wordmark — oversized tagline that bleeds off the card's bottom edge ── */}
-        <p className='mt-6 -mb-[0.14em] select-none whitespace-nowrap text-center font-libre font-bold leading-none tracking-tight text-[clamp(2.75rem,12.5vw,9.75rem)] bg-linear-to-b from-stride-yellow-accent to-stride-yellow-accent/10 bg-clip-text text-transparent'>
-          Move as One.
-        </p>
-
       </div>
     </footer>
   )
