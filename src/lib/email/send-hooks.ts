@@ -10,6 +10,14 @@ import type { SelectedPackage } from '@/types/event'
 // environment happened to trigger the send.
 const SITE_URL = PRODUCTION_SITE_URL
 
+const WHATSAPP_INVITE_PREFIX = 'https://chat.whatsapp.com/'
+
+/** The community invite link, or null when it is unset or not a WhatsApp invite. */
+function communityWhatsappUrl(): string | null {
+  const url = process.env.STRIDE_COMMUNITY_WHATSAPP_URL?.trim()
+  return url?.startsWith(WHATSAPP_INVITE_PREFIX) ? url : null
+}
+
 /**
  * Kill switch for the welcome mail, e.g. to save Brevo quota for a big batch of
  * event mails. The check runs before the claim, so nobody is stamped while it
@@ -163,6 +171,8 @@ export async function sendConfirmationEmailOnce(
       amountPaidPaise: reg?.amount_paid_paise ?? null,
       paymentId: reg?.razorpay_payment_id ?? null,
       selectedPackages,
+      // Missing link drops that one line; it never holds up a ticket mail.
+      whatsappUrl: communityWhatsappUrl(),
     })
     // sendEmail reports a Brevo rejection (e.g. the daily quota is spent) as
     // false rather than throwing. Throw here so the catch releases the claim

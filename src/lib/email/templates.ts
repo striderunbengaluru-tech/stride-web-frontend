@@ -161,6 +161,11 @@ type TicketEmailParams = {
   amountPaidPaise: number | null
   paymentId: string | null
   selectedPackages?: EmailPackage[]
+  /**
+   * The Stride WhatsApp community invite link, from STRIDE_COMMUNITY_WHATSAPP_URL.
+   * Only the selection mail's standard note uses it; without it that line is dropped.
+   */
+  whatsappUrl?: string | null
 }
 
 
@@ -477,17 +482,31 @@ const INVITE_NOTES: Record<string, InviteNote> = {
   },
 }
 
-function paperInviteNote(eventSlug: string): string {
+/**
+ * The one line every selection mail carries unless the event has its own note
+ * above. Nothing here is about one event, so a new invite-only run needs no code.
+ */
+function standardInviteLine(whatsappUrl: string | null | undefined): string {
+  const instagram = paperLink(INSTAGRAM_URL, 'Instagram handle')
+  return whatsappUrl
+    ? `Join our ${paperLink(escapeHtml(whatsappUrl), 'WhatsApp community')} or follow our ${instagram} to get updates about the run.`
+    : `Follow our ${instagram} to get updates about the run.`
+}
+
+function paperInviteNote(eventSlug: string, whatsappUrl: string | null | undefined): string {
   const note = INVITE_NOTES[eventSlug]
-  if (!note) return ''
+  const title = note?.title ?? 'Stay Updated'
+  const body = note
+    ? `<ul style="margin:10px 0 0;padding:0 0 0 20px;font-family:${PAPER_FONT};font-size:15px;line-height:1.6;color:${PAPER_BODY};">${note.items
+        .map(item => `<li style="margin:0 0 8px;padding:0;">${item}</li>`)
+        .join('')}</ul>`
+    : `<p style="margin:8px 0 0;font-family:${PAPER_FONT};font-size:15px;line-height:1.6;color:${PAPER_BODY};">${standardInviteLine(whatsappUrl)}</p>`
 
   return `
             <tr>
               <td class="pad" style="${PAPER_PAD}padding-bottom:28px;">
-                <p style="margin:0;font-family:${PAPER_FONT};font-size:16px;line-height:1.6;font-weight:650;color:${PAPER_INK};">${note.title}</p>
-                <ul style="margin:10px 0 0;padding:0 0 0 20px;font-family:${PAPER_FONT};font-size:15px;line-height:1.6;color:${PAPER_BODY};">${note.items
-                  .map(item => `<li style="margin:0 0 8px;padding:0;">${item}</li>`)
-                  .join('')}</ul>
+                <p style="margin:0;font-family:${PAPER_FONT};font-size:16px;line-height:1.6;font-weight:650;color:${PAPER_INK};">${title}</p>
+                ${body}
               </td>
             </tr>`
 }
@@ -984,7 +1003,7 @@ export function selectedPaymentDueEmail(params: PaymentDueEmailParams): EmailCon
 export function registrationConfirmedEmail(params: TicketEmailParams & {
   variant?: TicketVariant
 }): EmailContent {
-  const { fullName, eventName, eventSlug, eventDate, location, locationUrl, routeUrl, bannerUrl, runnerTag, calendarUrl, confirmationUrl, amountPaidPaise, paymentId, selectedPackages = [], variant = 'confirmed' } = params
+  const { fullName, eventName, eventSlug, eventDate, location, locationUrl, routeUrl, bannerUrl, runnerTag, calendarUrl, confirmationUrl, amountPaidPaise, paymentId, selectedPackages = [], whatsappUrl, variant = 'confirmed' } = params
   const isSelection = variant === 'selected'
   const note = isSelection ? INVITE_NOTES[eventSlug] : undefined
   const mapUrl = note?.locationUrl ?? locationUrl
@@ -1082,7 +1101,9 @@ export function registrationConfirmedEmail(params: TicketEmailParams & {
     isSelection
       ? 'We loved your application and have reserved a spot for you.'
       : 'Your spot is confirmed! See you there, with all the energy.',
-    'All the important details for this event are given below.',
+    isSelection
+      ? 'Save the details below for the run.'
+      : 'All the important details for this event are given below.',
   ]
 
   const directionsCta = note?.directionsLabel && mapUrl
@@ -1114,7 +1135,7 @@ export function registrationConfirmedEmail(params: TicketEmailParams & {
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid ${PAPER_INK};border-bottom:1px solid ${PAPER_RULE};">${whenRow}${whereRow}${routeRow}${packagesRow}${paymentRow}</table>
               </td>
             </tr>
-            ${isSelection ? paperInviteNote(eventSlug) : ''}
+            ${isSelection ? paperInviteNote(eventSlug, whatsappUrl) : ''}
             ${tagBand}
             <tr>
               <td class="pad" style="${PAPER_PAD}padding-bottom:32px;">
