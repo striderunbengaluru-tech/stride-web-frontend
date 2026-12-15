@@ -109,6 +109,9 @@ export const eventSchema = z.object({
   // Brevo's free tier allows 300 transactional sends a day and a large open run
   // would burn through it — an admin turns it on per event, deliberately.
   confirmationEmailEnabled: z.preprocess((v) => v === 'true' || v === 'on' || v === true, z.boolean()),
+  // Ticked unless the form explicitly says otherwise, so a caller that omits
+  // the field keeps today's behaviour.
+  termsPrechecked: z.preprocess((v) => !(v === 'false' || v === false), z.boolean()),
   // Master switch for coupon codes. The codes themselves are rows in
   // event_coupons, managed separately — this only decides whether they work.
   couponsEnabled: z.preprocess((v) => v === 'true' || v === 'on' || v === true, z.boolean()),

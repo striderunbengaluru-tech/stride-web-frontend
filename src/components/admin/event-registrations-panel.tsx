@@ -441,7 +441,7 @@ export function EventRegistrationsPanel({ event }: { event: EventWithAttendees }
           : null,
         action === 'approve' && result.awaitingPayment.length > 0
           ? `${result.awaitingPayment.length} must pay to confirm. Payment emails are on their way.`
-          : action === 'approve' ? 'Selection emails are on their way.' : null,
+          : action === 'approve' ? 'Selection emails are on their way.' : 'Rejection emails are on their way.',
       ].filter(Boolean).join(' ')
 
       const total = decided.length + skippedCapacity.length

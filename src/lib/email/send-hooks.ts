@@ -1,6 +1,6 @@
 import { adminClient } from '@/lib/supabase/admin'
 import { sendEmail } from './brevo'
-import { registrationConfirmedEmail, selectedForEventEmail, selectedPaymentDueEmail, welcomeEmail } from './templates'
+import { applicationNotSelectedEmail, registrationConfirmedEmail, selectedForEventEmail, selectedPaymentDueEmail, welcomeEmail } from './templates'
 import { buildGoogleCalendarUrl, calendarDescription } from '@/lib/google-calendar'
 import { PRODUCTION_SITE_URL } from '@/lib/site-url'
 import type { SelectedPackage } from '@/types/event'
@@ -260,5 +260,99 @@ export async function sendPaymentDueEmailOnce(registrationId: string): Promise<v
         .eq('id', registrationId)
         .not('payment_due_email_sent_at', 'is', null)
     }
+  }
+}
+
+/**
+ * Send the "not selected" mail exactly once per rejected application. The
+ * atomic claim on `rejection_email_sent_at` makes a repeat call harmless, and
+ * a send Brevo refuses (the daily quota, an outage) releases the claim, so the
+ * row stays sendable and the next sweep picks it up again.
+ *
+ * Deliberately NOT gated on `confirmation_email_enabled`: that switch saves
+ * Brevo quota on big open runs, and a rejection only exists on an invite-only
+ * event, where this mail is how the applicant learns the outcome.
+ *
+ * Never throws.
+ */
+export async function sendRejectionEmailOnce(registrationId: string, whatsappUrl: string): Promise<void> {
+  let claimedStamp = false
+
+  try {
+    const { data: claimed, error } = await adminClient
+      .from('event_registrations')
+      .update({ rejection_email_sent_at: new Date().toISOString() })
+      .eq('id', registrationId)
+      .eq('status', 'REJECTED')
+      .is('rejection_email_sent_at', null)
+      .select('users(email, full_name), events(name)')
+
+    if (error) {
+      console.error('[Email] Rejection claim failed', error)
+      return
+    }
+    const row = claimed?.[0]
+    if (!row) return
+    claimedStamp = true
+
+    const user = row.users as unknown as { email: string | null; full_name: string | null } | null
+    const event = row.events as unknown as { name: string } | null
+    // Nobody to write to. The stamp stays, so the sweep does not retry it forever.
+    if (!user?.email || !event) return
+
+    const { subject, htmlContent } = applicationNotSelectedEmail({
+      fullName: user.full_name,
+      eventName: event.name,
+      whatsappUrl,
+    })
+    const sent = await sendEmail({ to: user.email, toName: user.full_name, subject, htmlContent })
+    if (!sent) throw new Error('Brevo did not accept the rejection email')
+  } catch (err) {
+    console.error('[Email] Rejection email failed', err)
+    if (claimedStamp) {
+      await adminClient
+        .from('event_registrations')
+        .update({ rejection_email_sent_at: null })
+        .eq('id', registrationId)
+        .not('rejection_email_sent_at', 'is', null)
+    }
+  }
+}
+
+/** Upper bound on one sweep, so a single admin click cannot run for minutes. */
+const REJECTION_SWEEP_LIMIT = 100
+const REJECTION_SEND_CHUNK = 5
+
+/**
+ * Email every rejected applicant of an event who has not had the mail yet:
+ * the ones just rejected, plus any whose earlier send failed. Running it on
+ * every Reject is what makes a failed send self-healing rather than lost.
+ *
+ * Never throws.
+ */
+export async function sendPendingRejectionEmails(eventId: string, whatsappUrl: string): Promise<void> {
+  try {
+    const { data, error } = await adminClient
+      .from('event_registrations')
+      .select('id')
+      .eq('event_id', eventId)
+      .eq('status', 'REJECTED')
+      .is('rejection_email_sent_at', null)
+      .order('decided_at', { ascending: true })
+      .limit(REJECTION_SWEEP_LIMIT)
+
+    if (error) {
+      console.error('[Email] Rejection sweep failed', error)
+      return
+    }
+
+    const ids = (data ?? []).map(row => row.id as string)
+    for (let i = 0; i < ids.length; i += REJECTION_SEND_CHUNK) {
+      await Promise.allSettled(
+        ids.slice(i, i + REJECTION_SEND_CHUNK).map(id => sendRejectionEmailOnce(id, whatsappUrl)),
+      )
+    }
+  } catch (err) {
+    console.error('[Email] Rejection sweep failed', err)
   }
 }

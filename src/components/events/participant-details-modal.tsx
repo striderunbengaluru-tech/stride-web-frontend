@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import Script from 'next/script'
 import dynamic from 'next/dynamic'
+import type { Components } from 'react-markdown'
 
 // Lazy: react-markdown only loads when a modal with event T&C actually opens,
 // keeping it out of the event page's initial JS.
@@ -41,6 +42,18 @@ const GENDER_OPTIONS: { value: Gender; label: string; icon: string }[] = [
 
 const inputBase =
   'bg-white/8 border border-white/20 rounded-lg px-4 py-2.5 text-white text-sm placeholder:text-white/25 focus:outline-none focus:border-stride-yellow-accent/70 focus:bg-white/10 transition-colors w-full'
+
+/**
+ * Links an admin writes into the event terms (a full T&C document, say) open in
+ * a new tab, so following one never throws away a half-filled form.
+ */
+const TERMS_MARKDOWN_COMPONENTS: Components = {
+  a: ({ href, children }) => (
+    <a href={href} target='_blank' rel='noopener noreferrer'>
+      {children}
+    </a>
+  ),
+}
 
 const checkboxBase = 'mt-0.5 accent-stride-yellow-accent w-4 h-4 shrink-0'
 const inputErrorBorder = 'border-red-500/60 focus:border-red-500/60'
@@ -163,6 +176,8 @@ type Props = {
   }
   additionalFields?: AdditionalField[]
   termsAndConditions?: string | null
+  /** Whether the event-terms checkbox starts ticked. Set per event by an admin. */
+  termsPrechecked?: boolean
   /** Priced tiers. Only meaningful when packagesEnabled. */
   packages?: EventPackage[]
   packagesEnabled?: boolean
@@ -185,7 +200,7 @@ type Props = {
   inviteOnly?: boolean
 }
 
-export function ParticipantDetailsModal({ open, onClose, eventId, eventSlug, pricePaise, initial, additionalFields = [], termsAndConditions, packages = [], packagesEnabled = false, packagesMultiSelect = false, packagesProgressive = false, packageSpotsTaken = {}, razorpayKeyId, inviteOnly = false }: Props) {
+export function ParticipantDetailsModal({ open, onClose, eventId, eventSlug, pricePaise, initial, additionalFields = [], termsAndConditions, termsPrechecked = true, packages = [], packagesEnabled = false, packagesMultiSelect = false, packagesProgressive = false, packageSpotsTaken = {}, razorpayKeyId, inviteOnly = false }: Props) {
   const router = useRouter()
 
   const [fullName, setFullName] = useState(initial.fullName ?? '')
@@ -216,6 +231,7 @@ export function ParticipantDetailsModal({ open, onClose, eventId, eventSlug, pri
   // blocks submit. Guardian consent is never pre-ticked — it is a parent's
   // declaration, not the runner's.
   const [agreedPolicies, setAgreedPolicies] = useState(true)
+  const [agreedTerms, setAgreedTerms] = useState(termsPrechecked)
   const [agreedGuardian, setAgreedGuardian] = useState(false)
   const [agreedSafety, setAgreedSafety] = useState(true)
   // Optional and unticked unless they already said yes — consent to marketing
@@ -358,6 +374,7 @@ export function ParticipantDetailsModal({ open, onClose, eventId, eventSlug, pri
       setError(null)
       setLoading(false)
       setAgreedPolicies(true)
+      setAgreedTerms(termsPrechecked)
       setAgreedGuardian(false)
       setAgreedSafety(true)
       setMarketingOptIn(initial.marketingOptIn)
@@ -477,6 +494,7 @@ export function ParticipantDetailsModal({ open, onClose, eventId, eventSlug, pri
       )
     }
 
+    if (hasTerms && !agreedTerms) return fail('Please agree to the event terms and conditions', 'agreedTerms')
     if (!agreedPolicies) return fail('Please agree to the Privacy Policy and Terms of Service', 'agreedPolicies')
     if (isMinor && !agreedGuardian) return fail('Please confirm you have your guardian’s consent to attend', 'agreedGuardian')
     if (!agreedSafety) return fail('Please confirm the medical fitness declaration to continue', 'agreedSafety')
@@ -494,7 +512,7 @@ export function ParticipantDetailsModal({ open, onClose, eventId, eventSlug, pri
           contactNumber: contactNumber.trim(),
           emergencyContactNumber: emergencyContactNumber.trim(),
           // Submitting is the acceptance: the notice under the terms says so.
-          acceptedTerms: hasTerms ? true : undefined,
+          acceptedTerms: hasTerms ? agreedTerms : undefined,
           customResponses,
           // Ids only. The server looks up each one on the event and sums the
           // amounts itself — sending prices from here would be a price the
@@ -1071,14 +1089,23 @@ export function ParticipantDetailsModal({ open, onClose, eventId, eventSlug, pri
                     termsAtEnd ? '' : 'mask-b-from-88% mask-b-to-100%'
                   } ${termsProse}`}
                 >
-                  <ReactMarkdown>{termsAndConditions ?? ''}</ReactMarkdown>
+                  <ReactMarkdown components={TERMS_MARKDOWN_COMPONENTS}>{termsAndConditions ?? ''}</ReactMarkdown>
                 </div>
 
-                {/* No checkbox: registering is the acceptance, and this line is
-                    what makes that clear before they press the button. */}
-                <p className='mt-2 text-white/50 text-xs leading-snug'>
-                  By registering, you agree to the event terms above.
-                </p>
+                {/* Ticked or not on arrival is the admin's per-event choice;
+                    either way the submit button stays off until it is ticked. */}
+                <label className='mt-3 flex items-start gap-2.5 cursor-pointer select-none'>
+                  <input
+                    type='checkbox'
+                    data-field='agreedTerms'
+                    checked={agreedTerms}
+                    onChange={e => setAgreedTerms(e.target.checked)}
+                    className={checkboxBase}
+                  />
+                  <span className='text-white/70 text-xs leading-snug'>
+                    I have read and agree to the event terms and conditions above.
+                  </span>
+                </label>
               </div>
             )}
 
@@ -1163,7 +1190,7 @@ export function ParticipantDetailsModal({ open, onClose, eventId, eventSlug, pri
             {/* Submit */}
             <button
               type='submit'
-              disabled={loading || hasPhoneError || !agreedPolicies || !agreedSafety || (isMinor && !agreedGuardian)}
+              disabled={loading || hasPhoneError || (hasTerms && !agreedTerms) || !agreedPolicies || !agreedSafety || (isMinor && !agreedGuardian)}
               className='w-full py-3 rounded-md bg-stride-yellow-accent text-copy-black font-bold text-sm hover:bg-stride-yellow-accent/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed min-h-11 flex items-center justify-center gap-2'
             >
               {loading ? (

@@ -482,6 +482,7 @@ export default async function EventDetailPage({ params }: Props) {
                     isPast={isPast}
                     additionalFields={additionalFields}
                     termsAndConditions={event.terms_and_conditions}
+                    termsPrechecked={event.terms_prechecked ?? true}
                     packages={packages}
                     packagesEnabled={packagesEnabled}
                     packagesMultiSelect={event.packages_multi_select ?? false}
@@ -533,6 +534,7 @@ export default async function EventDetailPage({ params }: Props) {
                 isPast={isPast}
                 additionalFields={additionalFields}
                 termsAndConditions={event.terms_and_conditions}
+                termsPrechecked={event.terms_prechecked ?? true}
                 packages={packages}
                 packagesEnabled={packagesEnabled}
                 packagesMultiSelect={event.packages_multi_select ?? false}

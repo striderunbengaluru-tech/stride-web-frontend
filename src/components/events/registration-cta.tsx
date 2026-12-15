@@ -101,6 +101,7 @@ type SharedProps = {
   isPast: boolean
   additionalFields: AdditionalField[]
   termsAndConditions?: string | null
+  termsPrechecked?: boolean
   /** Priced tiers. Empty unless packagesEnabled. */
   packages: EventPackage[]
   packagesEnabled: boolean
@@ -199,6 +200,7 @@ export function RegistrationCtaDesktop(props: SharedProps & DesktopExtras) {
         initial={viewer.initial}
         additionalFields={props.additionalFields}
         termsAndConditions={props.termsAndConditions}
+        termsPrechecked={props.termsPrechecked}
         packages={props.packages}
         packagesEnabled={props.packagesEnabled}
         packagesMultiSelect={props.packagesMultiSelect}
@@ -260,6 +262,7 @@ export function RegistrationCtaMobile(props: SharedProps & MobileExtras) {
       initial={viewer.initial}
       additionalFields={props.additionalFields}
       termsAndConditions={props.termsAndConditions}
+      termsPrechecked={props.termsPrechecked}
       packages={props.packages}
       packagesEnabled={props.packagesEnabled}
       packagesMultiSelect={props.packagesMultiSelect}

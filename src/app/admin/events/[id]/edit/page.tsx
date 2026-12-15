@@ -85,6 +85,7 @@ export default async function EditEventPage({ params }: Props){
           status: (event.status as 'DRAFT' | 'PUBLISHED' | 'CANCELLED') ?? 'DRAFT',
           confirmationText: event.confirmation_text ?? undefined,
           termsText: event.terms_and_conditions ?? undefined,
+          termsPrechecked: event.terms_prechecked ?? true,
           bannerImages: event.banner_images ?? '[]',
           additionalFields: event.additional_fields ?? '[]',
           packages: event.packages ?? '[]',

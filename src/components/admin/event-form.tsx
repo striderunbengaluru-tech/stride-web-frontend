@@ -75,6 +75,7 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
   const [details, setDetails] = useState(defaultValues.details ?? '')
   const [confirmationText, setConfirmationText] = useState(defaultValues.confirmationText ?? '')
   const [termsText, setTermsText] = useState(defaultValues.termsText ?? '')
+  const [termsPrechecked, setTermsPrechecked] = useState(defaultValues.termsPrechecked ?? true)
   const [location, setLocation] = useState(defaultValues.location ?? '')
   // Admin edits the price in rupees (the edit page converts stored paise → rupees).
   // Held as a string, like distanceKm: Number('') is 0, so a numeric state would
@@ -661,6 +662,7 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
             <input type='hidden' name='details' value={details} />
             <input type='hidden' name='confirmationText' value={confirmationText} />
             <input type='hidden' name='termsText' value={termsText} />
+            <input type='hidden' name='termsPrechecked' value={termsPrechecked ? 'true' : 'false'} />
             <input type='hidden' name='bannerImages' value={JSON.stringify(bannerImages)} readOnly />
             <input type='hidden' name='additionalFields' value={JSON.stringify(additionalFields)} readOnly />
             <input type='hidden' name='packages' value={JSON.stringify(packages)} readOnly />
@@ -1256,11 +1258,25 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
                 <div className='flex items-center gap-1.5'>
                   <FileText size={14} className='text-white/40' />
                   <label className='text-white/70 text-sm font-medium'>Terms &amp; conditions</label>
-                  <HelpHint text='Shown to runners above the confirm button when they register. They must tick a checkbox to accept before they can register. Markdown supported.' />
+                  <HelpHint text='Shown to runners above the confirm button when they register. They must have the checkbox ticked to register. Links open in a new tab. Markdown supported.' />
                 </div>
                 <div data-color-mode='dark' className='rounded-lg overflow-hidden border border-white/20'>
                   <MDEditor value={termsText} onChange={(v) => { setTermsText(v ?? ''); markDirty() }} height={160} preview='edit' className='bg-transparent!' />
                 </div>
+
+                <div className='flex items-center justify-between gap-3 mt-2'>
+                  <label className='text-white/70 text-sm font-medium'>Tick the terms checkbox by default</label>
+                  <Switch
+                    checked={termsPrechecked}
+                    onCheckedChange={(v) => { setTermsPrechecked(v); markDirty() }}
+                    label='Tick the terms and conditions checkbox by default'
+                  />
+                </div>
+                <p className='text-white/40 text-xs'>
+                  {termsPrechecked
+                    ? 'The checkbox starts ticked. Runners can register straight away, or untick it.'
+                    : 'The checkbox starts empty. The register button stays off until the runner ticks it.'}
+                </p>
               </div>
 
               {/* Additional fields */}

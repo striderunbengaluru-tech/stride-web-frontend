@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { after } from 'next/server'
 import { revalidatePath, updateTag } from 'next/cache'
 import { nanoid } from 'nanoid'
-import { sendConfirmationEmailOnce, sendPaymentDueEmailOnce } from '@/lib/email/send-hooks'
+import { sendConfirmationEmailOnce, sendPaymentDueEmailOnce, sendPendingRejectionEmails } from '@/lib/email/send-hooks'
 import { adminClient } from '@/lib/supabase/admin'
 import { requireAdmin, requireEventManager } from '@/lib/actions/require-admin'
 import { canManageEventId } from '@/lib/auth/event-access'
@@ -209,7 +209,7 @@ export async function createEventAction(_prev: EventActionResult, formData: Form
   const parsed = eventSchema.safeParse(raw)
   if (!parsed.success) return firstFormIssue(parsed.error.issues, EVENT_FIELD_ORDER)
 
-  const { name, eventDate, endDate, locationUrl, postRunLocation, postRunLocationUrl, stravaRouteUrl, priceRupees, confirmationText, termsText, bannerImages, additionalFields, packages, packagesEnabled, packagesMultiSelect, packagesProgressive, distanceKm, difficulty, showSpotsLeft, isTestEvent, inviteOnly, registrationsClosed, confirmationEmailEnabled, couponsEnabled, ...rest } = parsed.data
+  const { name, eventDate, endDate, locationUrl, postRunLocation, postRunLocationUrl, stravaRouteUrl, priceRupees, confirmationText, termsText, bannerImages, additionalFields, packages, packagesEnabled, packagesMultiSelect, packagesProgressive, distanceKm, difficulty, showSpotsLeft, isTestEvent, inviteOnly, registrationsClosed, confirmationEmailEnabled, termsPrechecked, couponsEnabled, ...rest } = parsed.data
 
   const fieldsError = additionalFieldsError(additionalFields)
   if (fieldsError) return fieldsError
@@ -246,6 +246,7 @@ export async function createEventAction(_prev: EventActionResult, formData: Form
     price_paise: Math.round((priceRupees ?? 0) * 100),
     confirmation_text: confirmationText || null,
     terms_and_conditions: termsText || null,
+    terms_prechecked: termsPrechecked,
     banner_images: bannerImages ?? '[]',
     additional_fields: sanitiseAdditionalFields(additionalFields),
     ...packageColumns(packages, packagesEnabled, packagesMultiSelect, packagesProgressive),
@@ -307,7 +308,7 @@ export async function updateEventAction(id: string, _prev: EventActionResult, fo
   const parsed = eventSchema.safeParse(raw)
   if (!parsed.success) return firstFormIssue(parsed.error.issues, EVENT_FIELD_ORDER)
 
-  const { name, eventDate, endDate, locationUrl, postRunLocation, postRunLocationUrl, stravaRouteUrl, priceRupees, confirmationText, termsText, bannerImages, additionalFields, packages, packagesEnabled, packagesMultiSelect, packagesProgressive, distanceKm, difficulty, showSpotsLeft, isTestEvent, inviteOnly, registrationsClosed, confirmationEmailEnabled, couponsEnabled, capacity, ...rest } = parsed.data
+  const { name, eventDate, endDate, locationUrl, postRunLocation, postRunLocationUrl, stravaRouteUrl, priceRupees, confirmationText, termsText, bannerImages, additionalFields, packages, packagesEnabled, packagesMultiSelect, packagesProgressive, distanceKm, difficulty, showSpotsLeft, isTestEvent, inviteOnly, registrationsClosed, confirmationEmailEnabled, termsPrechecked, couponsEnabled, capacity, ...rest } = parsed.data
 
   const fieldsError = additionalFieldsError(additionalFields)
   if (fieldsError) return fieldsError
@@ -341,6 +342,7 @@ export async function updateEventAction(id: string, _prev: EventActionResult, fo
     price_paise: Math.round((priceRupees ?? 0) * 100),
     confirmation_text: confirmationText || null,
     terms_and_conditions: termsText || null,
+    terms_prechecked: termsPrechecked,
     banner_images: bannerImages ?? '[]',
     additional_fields: sanitiseAdditionalFields(additionalFields),
     ...packageColumnValues,
@@ -538,9 +540,12 @@ export async function approveRegistrationsAction(eventId: string, ids: string[])
   }
 }
 
+const WHATSAPP_URL_ENV = 'STRIDE_COMMUNITY_WHATSAPP_URL'
+const WHATSAPP_INVITE_PREFIX = 'https://chat.whatsapp.com/'
+
 /**
- * Reject invite-only applications in bulk. No email, by product decision — the
- * "Not selected" state in My Runs is the whole notification.
+ * Reject invite-only applications in bulk and send each one the "not selected"
+ * email, which points them at the WhatsApp community for the next run.
  *
  * No SQL function needed: rejection touches no shared budget, so one
  * conditional UPDATE is already atomic. `.eq('status','APPLIED')` is the whole
@@ -549,10 +554,19 @@ export async function approveRegistrationsAction(eventId: string, ids: string[])
  *
  * Deliberately cannot un-approve a CONFIRMED row: the ticket email has gone out
  * and a wallet pass may already be on the runner's phone.
+ *
+ * The WhatsApp link is checked BEFORE anything is rejected. Rejecting first and
+ * finding the link missing afterwards would leave applicants turned down with
+ * no mail and no way for the admin to tell.
  */
 export async function rejectRegistrationsAction(eventId: string, ids: string[]): Promise<DecisionResult> {
   const pre = await decisionPreflight(eventId, ids)
   if (!pre.ok) return pre
+
+  const whatsappUrl = process.env[WHATSAPP_URL_ENV]?.trim()
+  if (!whatsappUrl?.startsWith(WHATSAPP_INVITE_PREFIX)) {
+    return { ok: false, error: `The Stride WhatsApp invite link isn't configured, so rejection emails can't be sent. Set ${WHATSAPP_URL_ENV} in Vercel, then try again.` }
+  }
 
   const now = new Date().toISOString()
   const { data, error } = await adminClient
@@ -576,6 +590,13 @@ export async function rejectRegistrationsAction(eventId: string, ids: string[]):
   revalidatePath('/admin/events')
 
   const context = await eventDecisionContext(eventId)
+
+  // A sweep rather than a list of this call's ids: it also retries any earlier
+  // rejection on this event whose mail Brevo refused. Each send is claimed on
+  // `rejection_email_sent_at`, so nobody is mailed twice.
+  if (rejected.length > 0) {
+    after(() => sendPendingRejectionEmails(eventId, whatsappUrl))
+  }
 
   return {
     ok: true,

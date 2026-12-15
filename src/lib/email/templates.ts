@@ -599,6 +599,60 @@ export function footLockerApplicationUpdateEmail(params: { fullName: string | nu
   }
 }
 
+export type ApplicationNotSelectedEmailParams = {
+  fullName: string | null
+  /** The event's name, straight from the event row. */
+  eventName: string
+  /** The Stride WhatsApp community invite link, from STRIDE_COMMUNITY_WHATSAPP_URL. */
+  whatsappUrl: string
+}
+
+/**
+ * An invite-only application was rejected. Sent by the admin Reject action for
+ * any event: the only event fact in it is the name, so no event needs its own
+ * copy. No em dashes in runner copy.
+ */
+export function applicationNotSelectedEmail(params: ApplicationNotSelectedEmailParams): EmailContent {
+  const eventName = escapeHtml(params.eventName)
+  const whatsappUrl = escapeHtml(params.whatsappUrl)
+  const paragraph = (html: string, last = false) =>
+    `<p style="margin:0 0 ${last ? 0 : 14}px;font-family:${PAPER_FONT};font-size:16px;line-height:1.68;color:${PAPER_BODY};">${html}</p>`
+
+  const sheet = `${paperMasthead()}
+            <tr>
+              <td class="pad" align="center" style="${PAPER_PAD}padding-bottom:20px;text-align:center;">
+                <h1 class="h1" style="margin:0;font-family:${DISPLAY_FONT};font-weight:${DISPLAY_WEIGHT};font-size:35px;line-height:1.14;letter-spacing:-0.005em;color:${PAPER_INK};text-align:center;">See you next time</h1>
+              </td>
+            </tr>
+            <tr>
+              <td class="pad" style="${PAPER_PAD}padding-bottom:24px;">
+                <p style="margin:0 0 14px;font-family:${PAPER_FONT};font-size:16px;line-height:1.65;color:${PAPER_INK};font-weight:600;">Hey ${firstName(params.fullName)},</p>
+                ${paragraph(`Thanks for applying for ${eventName} with Stride Run Club!`)}
+                ${paragraph('Unfortunately, we couldn&#39;t offer you a spot this time. Spots for this run were limited and we couldn&#39;t accommodate everyone who applied.')}
+                ${paragraph('There are no spot registrations, so please don&#39;t travel to the venue without a confirmed invite.')}
+                ${paragraph(`We&#39;d love to have you at one of our upcoming runs. We host community runs every week. Follow us on Instagram, ${paperLink(INSTAGRAM_URL, '@stride_runclub_bengaluru')}, and join our ${paperLink(whatsappUrl, 'WhatsApp community')} to hear about the next one.`)}
+                ${paragraph('Thanks,<br>Sidharth, founder,<br>Stride Run Club', true)}
+              </td>
+            </tr>
+            <tr>
+              <td class="pad" style="${PAPER_PAD}padding-bottom:32px;">
+                ${paperCta(whatsappUrl, 'Join the WhatsApp community')}
+                ${paperGhostCta(INSTAGRAM_URL, 'Follow us on Instagram')}
+              </td>
+            </tr>
+            ${paperFooter()}`
+
+  const subject = `Update on your ${params.eventName} application`
+  return {
+    subject,
+    htmlContent: paperDocument({
+      title: escapeHtml(subject),
+      preheader: `Thanks for applying for ${eventName} with Stride Run Club.`,
+      sheet,
+    }),
+  }
+}
+
 export type CommunityInviteApprovedEmailParams = {
   fullName: string | null
   /** The Stride WhatsApp community invite link. Private: only approved applicants get it. */

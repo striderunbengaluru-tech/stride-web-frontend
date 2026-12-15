@@ -36,7 +36,7 @@ const PENDING_HOLD_MS = 15 * 60 * 1000
 const EVENT_DETAIL_COLUMNS =
   'id, name, slug, subtitle, details, status, event_date, end_date, location, location_url, ' +
   'post_run_location, post_run_location_url, strava_route_url, capacity, price_paise, ' +
-  'cover_url, banner_images, additional_fields, terms_and_conditions, distance_km, ' +
+  'cover_url, banner_images, additional_fields, terms_and_conditions, terms_prechecked, distance_km, ' +
   'difficulty, show_spots_left, is_test_event, invite_only, registrations_closed, ' +
   'packages, packages_enabled, packages_multi_select, packages_progressive, coupons_enabled'
 
@@ -60,6 +60,8 @@ export type EventDetailRow = {
   banner_images: string | null
   additional_fields: string | null
   terms_and_conditions: string | null
+  /** Null on a row read before the column existed; treated as ticked. */
+  terms_prechecked: boolean | null
   distance_km: number | null
   difficulty: string | null
   show_spots_left: boolean | null

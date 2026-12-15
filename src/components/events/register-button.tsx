@@ -69,6 +69,7 @@ type Props = {
   }
   additionalFields?: AdditionalField[]
   termsAndConditions?: string | null
+  termsPrechecked?: boolean
   packages?: EventPackage[]
   packagesEnabled?: boolean
   packagesMultiSelect?: boolean
@@ -93,6 +94,7 @@ export function RegisterButton({
   initial,
   additionalFields,
   termsAndConditions,
+  termsPrechecked,
   packages,
   packagesEnabled,
   packagesMultiSelect,
@@ -280,6 +282,7 @@ export function RegisterButton({
         initial={initial}
         additionalFields={additionalFields}
         termsAndConditions={termsAndConditions}
+        termsPrechecked={termsPrechecked}
         packages={packages}
         packagesEnabled={packagesEnabled}
         packagesMultiSelect={packagesMultiSelect}
