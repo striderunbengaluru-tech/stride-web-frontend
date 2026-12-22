@@ -1,7 +1,50 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { adminClient } from '@/lib/supabase/admin'
+import { z } from 'zod'
 import { isPortalRole } from '@/types/auth'
+import { checkInByRegistrationId, type CheckInResult } from '@/lib/check-in'
+
+const EventIdSchema = z.string().trim().min(1, 'Event ID required').max(64)
+
+const CheckInBodySchema = z.union([
+  z.object({
+    event_id: EventIdSchema,
+    registration_id: z.string().trim().min(1).max(64),
+  }),
+  z.object({
+    event_id: EventIdSchema,
+    runner_tag: z.string().trim().toUpperCase()
+      .regex(/^[A-Z0-9]{4}$/, 'Runner Tag must be exactly 4 characters'),
+  }),
+])
+
+const FAILURE_STATUS: Record<Extract<CheckInResult, { ok: false }>['code'], number> = {
+  'not-found': 404,
+  'not-confirmed': 400,
+  'window-closed': 409,
+  already: 409,
+  failed: 500,
+}
+
+async function checkInRegistration(registrationId: string, eventId: string) {
+  const result = await checkInByRegistrationId(registrationId, { eventId, dedupRecentRepeat: false })
+  if (!result.ok) {
+    return NextResponse.json(
+      { error: result.message, checkedInAt: result.checkedInAt },
+      { status: FAILURE_STATUS[result.code] },
+    )
+  }
+  return NextResponse.json({
+    success: true,
+    registrationId,
+    checkedInAt: result.checkedInAt,
+    attendeeName: result.attendeeName,
+    eventName: result.eventName,
+    runsCompleted: result.runsCompleted,
+    countedTowardRuns: result.countedTowardRuns,
+  })
+}
 
 export async function POST(request: Request) {
   const supabase = await createClient()
@@ -20,16 +63,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
-  const body = await request.json()
-  const runnerTag: string = (body.runner_tag ?? '').trim().toUpperCase()
-  const eventId: string = body.event_id ?? ''
+  const parsed = CheckInBodySchema.safeParse(await request.json().catch(() => null))
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid request' }, { status: 400 })
+  }
+  const { event_id: eventId } = parsed.data
 
-  if (!runnerTag || runnerTag.length !== 4) {
-    return NextResponse.json({ error: 'Runner Tag must be exactly 4 characters' }, { status: 400 })
+  // The attendee list checks in by registration, so a runner with no tag can
+  // still be checked in. The tag is only needed when it is typed in by hand.
+  if ('registration_id' in parsed.data) {
+    return checkInRegistration(parsed.data.registration_id, eventId)
   }
-  if (!eventId) {
-    return NextResponse.json({ error: 'Event ID required' }, { status: 400 })
-  }
+  const runnerTag = parsed.data.runner_tag
 
   // ── Enforce check-in window: open until 24h after end_date (or event_date if no end_date) ──
   // is_test_event comes along because it decides whether this check-in counts

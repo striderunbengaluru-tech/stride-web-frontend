@@ -14,17 +14,31 @@ const CHECK_IN_GRACE_MS = 24 * 60 * 60 * 1000
 const CHECK_IN_DEDUP_MS = 2 * 60 * 1000
 
 export type CheckInResult =
-  | { ok: true; attendeeName: string; eventName: string; runsCompleted: number; checkedInAt: string }
+  | { ok: true; attendeeName: string; eventName: string; runsCompleted: number; checkedInAt: string; countedTowardRuns: boolean }
   | { ok: false; code: 'not-found' | 'not-confirmed' | 'window-closed' | 'already' | 'failed'; message: string; attendeeName?: string; eventName?: string; checkedInAt?: string }
 
-export async function checkInByRegistrationId(registrationId: string): Promise<CheckInResult> {
+export type CheckInOptions = {
+  /** Reject the registration unless it belongs to this event. */
+  eventId?: string
+  /**
+   * Treat a repeat within CHECK_IN_DEDUP_MS as the same scan (success). On by
+   * default for wallet-pass scans; the admin list turns it off so a second
+   * admin tapping the same runner gets "already checked in", not a success.
+   */
+  dedupRecentRepeat?: boolean
+}
+
+export async function checkInByRegistrationId(
+  registrationId: string,
+  { eventId, dedupRecentRepeat = true }: CheckInOptions = {},
+): Promise<CheckInResult> {
   const { data: registration } = await adminClient
     .from('event_registrations')
     .select('id, user_id, event_id, status, checked_in_at')
     .eq('id', registrationId)
     .maybeSingle()
 
-  if (!registration) {
+  if (!registration || (eventId && registration.event_id !== eventId)) {
     return { ok: false, code: 'not-found', message: 'No registration found for this pass.' }
   }
 
@@ -83,8 +97,13 @@ export async function checkInByRegistrationId(registrationId: string): Promise<C
       .maybeSingle()
     const checkedInAt = current?.checked_in_at ?? now
     const isRecent = Date.now() - new Date(checkedInAt).getTime() < CHECK_IN_DEDUP_MS
-    if (isRecent) {
-      return { ok: true, attendeeName, eventName, runsCompleted: runner?.runs_completed ?? 0, checkedInAt }
+    if (dedupRecentRepeat && isRecent) {
+      return {
+        ok: true, attendeeName, eventName,
+        runsCompleted: runner?.runs_completed ?? 0,
+        checkedInAt,
+        countedTowardRuns: event.is_test_event !== true,
+      }
     }
     return { ok: false, code: 'already', message: 'Already checked in.', attendeeName, eventName, checkedInAt }
   }
@@ -105,5 +124,5 @@ export async function checkInByRegistrationId(registrationId: string): Promise<C
       .eq('id', registration.user_id)
   }
 
-  return { ok: true, attendeeName, eventName, runsCompleted, checkedInAt: now }
+  return { ok: true, attendeeName, eventName, runsCompleted, checkedInAt: now, countedTowardRuns: !isTestEvent }
 }

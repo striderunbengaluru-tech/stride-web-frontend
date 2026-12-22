@@ -38,6 +38,10 @@ type CheckInState =
 
 type Mode = 'tag' | 'search'
 
+// Typed-in check-ins go by tag; the attendee list goes by registration, so a
+// runner without a tag can still be checked in from the list.
+type CheckInTarget = { runnerTag: string } | { registrationId: string }
+
 // Check-in is allowed from event_date - 6h up to end_date + 24h (or event_date + 24h if no end_date).
 const CHECKIN_PRE_WINDOW_MS = 6 * 60 * 60 * 1000
 const CHECKIN_POST_WINDOW_MS = 24 * 60 * 60 * 1000
@@ -332,15 +336,20 @@ export function RunnerTagCheckIn() {
   // names or a premature "no runners match".
   const isFiltering = searchQuery !== deferredQuery
 
-  async function performCheckIn(tag: string, options?: { quiet?: boolean }) {
-    if (!selectedEventId || !tag || tag.length !== 4) return
+  async function performCheckIn(target: CheckInTarget, options?: { quiet?: boolean }) {
+    if (!selectedEventId) return
+    if ('runnerTag' in target && target.runnerTag.length !== 4) return
     if (!options?.quiet) setState({ status: 'loading' })
+
+    const payload = 'runnerTag' in target
+      ? { runner_tag: target.runnerTag.toUpperCase(), event_id: selectedEventId }
+      : { registration_id: target.registrationId, event_id: selectedEventId }
 
     try {
       const res = await fetch('/api/events/check-in', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ runner_tag: tag.toUpperCase(), event_id: selectedEventId }),
+        body: JSON.stringify(payload),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -372,9 +381,10 @@ export function RunnerTagCheckIn() {
       // the mutation sequence first invalidates any poll already in flight, which
       // would otherwise resolve with pre-check-in data and undo this.
       mutationSeqRef.current += 1
-      setAttendees(prev => prev.map(a => a.runnerTag?.toUpperCase() === tag.toUpperCase()
-        ? { ...a, checkedInAt: d.checkedInAt }
-        : a))
+      const isTarget = (a: Attendee) => 'registrationId' in target
+        ? a.registrationId === target.registrationId
+        : a.runnerTag?.toUpperCase() === target.runnerTag.toUpperCase()
+      setAttendees(prev => prev.map(a => isTarget(a) ? { ...a, checkedInAt: d.checkedInAt } : a))
       // Then confirm against the server, so this device holds truth rather than
       // an optimistic guess — and picks up anything the other admins just did.
       void loadAttendees(selectedEventId, { quiet: true })
@@ -387,7 +397,7 @@ export function RunnerTagCheckIn() {
 
   async function handleTagSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const ok = await performCheckIn(runnerTag)
+    const ok = await performCheckIn({ runnerTag })
     if (ok) {
       setRunnerTag('')
       setTimeout(() => inputRef.current?.focus(), 150)
@@ -395,9 +405,9 @@ export function RunnerTagCheckIn() {
   }
 
   async function handleSearchCheckIn(attendee: Attendee) {
-    if (!attendee.runnerTag || attendee.checkedInAt) return
+    if (attendee.checkedInAt) return
     setRowLoadingId(attendee.registrationId)
-    await performCheckIn(attendee.runnerTag)
+    await performCheckIn({ registrationId: attendee.registrationId })
     setRowLoadingId(null)
   }
 
@@ -781,8 +791,8 @@ export function RunnerTagCheckIn() {
                         <button
                           type='button'
                           onClick={() => handleSearchCheckIn(a)}
-                          disabled={!a.runnerTag || isRowLoading || windowClosed}
-                          title={!a.runnerTag ? 'This runner has no tag assigned yet.' : undefined}
+                          disabled={isRowLoading || windowClosed}
+                          aria-label={`Check in ${a.fullName ?? 'runner'}`}
                           className='inline-flex items-center gap-1.5 bg-stride-yellow-accent text-copy-black font-bold rounded-md px-3 py-2 text-xs hover:bg-stride-yellow-accent/90 active:scale-[0.97] transition-all disabled:opacity-40 disabled:cursor-not-allowed min-h-9'
                         >
                           {isRowLoading
