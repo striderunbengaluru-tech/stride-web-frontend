@@ -18,15 +18,18 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <div className='fixed top-0 left-0 right-0 h-28 z-30 bg-stride-purple-primary/75 backdrop-blur-xl border-b border-white/8 pointer-events-none' aria-hidden='true' />
 
       {/* pt-28 clears the fixed main site navbar (top-4 + min-h-[60px] = 76px, +36px margin) */}
-      <div className='pt-28'>
+      {/* Sidebar beside the content from md up; on mobile the nav is a top bar. */}
+      <div className='pt-28 md:flex'>
         <AdminNav role={role} />
-        {/* Success toast after an event or race save redirect */}
-        <Suspense fallback={null}>
-          <AdminSaveToast />
-        </Suspense>
-        <main className='w-full px-4 sm:px-6 py-8'>
-          {children}
-        </main>
+        <div className='flex-1 min-w-0'>
+          {/* Success toast after an event or race save redirect */}
+          <Suspense fallback={null}>
+            <AdminSaveToast />
+          </Suspense>
+          <main className='w-full px-4 sm:px-6 py-8'>
+            {children}
+          </main>
+        </div>
       </div>
     </div>
   )

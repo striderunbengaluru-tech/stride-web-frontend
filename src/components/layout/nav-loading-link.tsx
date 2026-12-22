@@ -9,13 +9,15 @@ import clsx from 'clsx'
 // points to is loading, the label turns yellow and a small spinner appears —
 // so a tap never looks like it did nothing (which reads as a dead link,
 // especially on slow mobile connections).
-function LinkBody({ children }: { children: React.ReactNode }) {
+const DEFAULT_PENDING_CLASS = 'text-stride-yellow-accent'
+
+function LinkBody({ children, pendingClassName }: { children: React.ReactNode; pendingClassName: string }) {
   const { pending } = useLinkStatus()
   return (
     <span
       className={clsx(
         'inline-flex items-center gap-1.5 transition-colors',
-        pending && 'text-stride-yellow-accent'
+        pending && pendingClassName
       )}
     >
       {children}
@@ -29,13 +31,16 @@ function LinkBody({ children }: { children: React.ReactNode }) {
 type Props = {
   href: string
   className?: string
+  /** Label colour while loading. Override on yellow buttons, where the default yellow would vanish. */
+  pendingClassName?: string
+  onClick?: () => void
   children: React.ReactNode
 }
 
-export function NavLoadingLink({ href, className, children }: Props) {
+export function NavLoadingLink({ href, className, pendingClassName = DEFAULT_PENDING_CLASS, onClick, children }: Props) {
   return (
-    <Link href={href} className={className}>
-      <LinkBody>{children}</LinkBody>
+    <Link href={href} className={className} onClick={onClick}>
+      <LinkBody pendingClassName={pendingClassName}>{children}</LinkBody>
     </Link>
   )
 }
