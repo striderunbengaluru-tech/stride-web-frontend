@@ -81,6 +81,8 @@ type Props = {
   razorpayKeyId?: string
   /** Open the stepped registration form instead of the single-page one. */
   stepped?: boolean
+  /** Who runs the event, as named in the invite-only copy. */
+  organiser?: string
 }
 
 export function RegisterButton({
@@ -105,6 +107,7 @@ export function RegisterButton({
   packagesProgressive,
   razorpayKeyId,
   stepped = false,
+  organiser,
 }: Props) {
   const DetailsModal = stepped ? ParticipantDetailsSteppedModal : ParticipantDetailsModal
   // The params are read here client-side so the server page never touches
@@ -295,6 +298,7 @@ export function RegisterButton({
         packagesProgressive={packagesProgressive}
         razorpayKeyId={razorpayKeyId}
         inviteOnly={inviteOnly}
+        organiser={organiser}
       />
     </>
   )

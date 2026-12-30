@@ -14,6 +14,7 @@ import clsx from 'clsx'
 import { anton } from '@/app/join-slay/anton'
 import '@/app/join-slay/slay.css'
 import { SlayEventFacts } from '@/components/slay/slay-event-facts'
+import { SlayBackdrop } from '@/components/slay/slay-backdrop'
 
 type Props = {
   name: string
@@ -71,11 +72,11 @@ function PreviewContent({ name, subtitle, pricePaise, eventDate, location, detai
   const ctaLabel = hasPackages
     ? 'Register — choose a package'
     : pricePaise === 0 ? 'RSVP Free' : `Register — ${priceLabel}`
-  const eyebrow = clsx('font-bold font-mono uppercase tracking-widest', slay ? 'text-slay-pink' : 'text-white/40')
+  const eyebrow = clsx('font-bold font-mono uppercase tracking-widest', slay ? 'text-slay-pink-glow' : 'text-white/40')
   const distance = distanceKm !== undefined && distanceKm !== null && distanceKm !== '' ? distanceKm : null
 
   const imageBlock = (
-    <div className={`relative w-full overflow-hidden bg-stride-purple-primary ${layout === 'mobile' ? 'aspect-square max-h-[88vw]' : 'aspect-square'}`}>
+    <div className={clsx('relative w-full overflow-hidden aspect-square', !slay && 'bg-stride-purple-primary', layout === 'mobile' && 'max-h-[88vw]')}>
       {hasImage ? (
         <Image src={bannerImages[0]} alt={name || 'Event'} fill className='object-contain' sizes='500px' unoptimized />
       ) : (
@@ -160,9 +161,9 @@ function PreviewContent({ name, subtitle, pricePaise, eventDate, location, detai
       </div>
 
       {/* Registration mock */}
-      <div className={clsx('rounded-xl border border-white/15 bg-white/3 overflow-hidden', slay ? 'mt-6' : 'mt-3')}>
+      <div className={clsx('rounded-xl border overflow-hidden', slay ? 'mt-6 border-white/20 bg-white/8' : 'mt-3 border-white/15 bg-white/3')}>
         <div className='px-3.5 py-2 border-b border-white/8 flex items-center justify-between'>
-          <span className='inline-flex items-center gap-1.5 text-white/50 text-[10px] font-bold font-mono uppercase tracking-widest'>
+          <span className={clsx('inline-flex items-center gap-1.5 text-[10px] font-bold font-mono uppercase tracking-widest', slay ? 'text-slay-pink-glow' : 'text-white/50')}>
             <Ticket size={11} /> Registration
           </span>
           <span className='text-white/30 text-[10px]'>Preview</span>
@@ -208,7 +209,7 @@ function PreviewContent({ name, subtitle, pricePaise, eventDate, location, detai
   if (layout === 'mobile') {
     return (
       <div className='relative bg-stride-purple-primary'>
-        {slay && <div className='slay-event-glow pointer-events-none absolute inset-0' aria-hidden='true' />}
+        {slay && <SlayBackdrop />}
         <div className='relative'>
           {imageBlock}
           {contentBlock}
@@ -220,7 +221,7 @@ function PreviewContent({ name, subtitle, pricePaise, eventDate, location, detai
   // Desktop: two-column
   return (
     <div className='relative bg-stride-purple-primary flex'>
-      {slay && <div className='slay-event-glow pointer-events-none absolute inset-0' aria-hidden='true' />}
+      {slay && <SlayBackdrop />}
       <div className='relative w-[44%] shrink-0'>{imageBlock}</div>
       <div className='relative flex-1 min-w-0 pt-2'>{contentBlock}</div>
     </div>

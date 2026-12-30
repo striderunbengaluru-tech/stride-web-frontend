@@ -65,7 +65,7 @@ export function EventHero({ images, eventName }: Props) {
     // purple page so it reads as a physical print rather than a flat panel. Both
     // are desktop-only: at mobile widths the poster is full-bleed against the
     // screen edges, where a frame has nothing to sit on.
-    <div className='relative w-full overflow-hidden rounded-md aspect-3/4 lg:border lg:border-stride-yellow-accent lg:shadow-[0_14px_36px_-10px_rgba(0,0,0,0.55)]'>
+    <div className='event-hero-frame relative w-full overflow-hidden rounded-md aspect-3/4 lg:border lg:border-stride-yellow-accent lg:shadow-[0_14px_36px_-10px_rgba(0,0,0,0.55)]'>
       <AnimatePresence mode='sync'>
         <motion.div
           key={src}

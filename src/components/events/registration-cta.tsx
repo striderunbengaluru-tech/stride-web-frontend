@@ -119,6 +119,8 @@ type SharedProps = {
   inviteOnly: boolean
   /** Stepped registration form. Slay events only for now. */
   stepped?: boolean
+  /** Who runs the event, as named in the invite-only copy. */
+  organiser?: string
 }
 
 type DesktopExtras = {
@@ -138,7 +140,10 @@ function NotSelectedNotice() {
   )
 }
 
-function statusText(opts: { viewerState: ViewerState; isPast: boolean; isFull: boolean; inviteOnly: boolean }) {
+/** Named in the invite-only copy when the page doesn't say who runs the event. */
+const DEFAULT_ORGANISER = 'Stride'
+
+function statusText(opts: { viewerState: ViewerState; isPast: boolean; isFull: boolean; inviteOnly: boolean; organiser?: string }) {
   if (opts.viewerState === 'confirmed') return "You're registered for this event."
   if (opts.viewerState === 'applied') return 'We are reviewing your application. Stay tuned.'
   if (opts.viewerState === 'awaiting_payment') return "You're selected. Pay to confirm your spot."
@@ -151,7 +156,7 @@ function statusText(opts: { viewerState: ViewerState; isPast: boolean; isFull: b
   }
   if (opts.isPast) return 'This event has concluded.'
   if (opts.isFull) return 'This event is full.'
-  if (opts.inviteOnly) return 'Apply below. Stride selects the athletes for this run.'
+  if (opts.inviteOnly) return `Apply below. ${opts.organiser ?? DEFAULT_ORGANISER} selects the athletes for this run.`
   return 'Secure your spot below.'
 }
 
@@ -171,6 +176,7 @@ export function RegistrationCtaDesktop(props: SharedProps & DesktopExtras) {
         priceLabel={props.priceLabel}
         spotsLine={props.spotsLine}
         inviteOnly={props.inviteOnly}
+        organiser={props.organiser}
       />
     )
   }
@@ -183,7 +189,7 @@ export function RegistrationCtaDesktop(props: SharedProps & DesktopExtras) {
       <div className='flex items-center justify-between gap-4 mb-4'>
         <div className='min-w-0'>
           <p className='text-white/60 text-sm'>
-            {statusText({ viewerState: viewer.viewerState, isPast: props.isPast, isFull: props.isFull, inviteOnly: props.inviteOnly })}
+            {statusText({ viewerState: viewer.viewerState, isPast: props.isPast, isFull: props.isFull, inviteOnly: props.inviteOnly, organiser: props.organiser })}
           </p>
           {props.spotsLine}
         </div>
@@ -211,6 +217,7 @@ export function RegistrationCtaDesktop(props: SharedProps & DesktopExtras) {
         razorpayKeyId={props.razorpayKeyId}
         inviteOnly={props.inviteOnly}
         stepped={props.stepped}
+        organiser={props.organiser}
       />
     </>
   )
@@ -274,6 +281,7 @@ export function RegistrationCtaMobile(props: SharedProps & MobileExtras) {
       razorpayKeyId={props.razorpayKeyId}
       inviteOnly={props.inviteOnly}
       stepped={props.stepped}
+        organiser={props.organiser}
     />
       </div>
     </div>
@@ -289,13 +297,14 @@ export function RegistrationCtaDesktopSkeleton(props: {
   priceLabel: string
   spotsLine: React.ReactNode
   inviteOnly: boolean
+  organiser?: string
 }) {
   return (
     <>
       <div className='flex items-center justify-between gap-4 mb-4'>
         <div className='min-w-0'>
           <p className='text-white/60 text-sm'>
-            {statusText({ viewerState: 'none', isPast: props.isPast, isFull: props.isFull, inviteOnly: props.inviteOnly })}
+            {statusText({ viewerState: 'none', isPast: props.isPast, isFull: props.isFull, inviteOnly: props.inviteOnly, organiser: props.organiser })}
           </p>
           {props.spotsLine}
         </div>

@@ -82,10 +82,10 @@ const TERMS_MARKDOWN_COMPONENTS: Components = {
   ),
 }
 
-const STEP_HEADINGS: Record<StepId, { title: (inviteOnly: boolean) => string; hint: (inviteOnly: boolean) => string }> = {
+const STEP_HEADINGS: Record<StepId, { title: (inviteOnly: boolean) => string; hint: (inviteOnly: boolean, organiser: string) => string }> = {
   you: {
     title: (inviteOnly) => (inviteOnly ? 'Apply to join' : 'Tell us about you'),
-    hint: (inviteOnly) => (inviteOnly ? 'Free to apply. Stride reviews every application.' : 'Quick details to join the experience.'),
+    hint: (inviteOnly, organiser) => (inviteOnly ? `Free to apply. ${organiser} reviews every application.` : 'Quick details to join the experience.'),
   },
   event: {
     title: () => 'For this event',
@@ -240,6 +240,8 @@ type Props = {
    * and the runner is told plainly that a spot isn't guaranteed.
    */
   inviteOnly?: boolean
+  /** Who runs the event, as named in the invite-only copy. */
+  organiser?: string
 }
 
 /**
@@ -248,7 +250,7 @@ type Props = {
  * and will replace once the stepped flow is signed off. Until then a change to
  * the registration rules has to be made in both files.
  */
-export function ParticipantDetailsSteppedModal({ open, onClose, eventId, eventSlug, pricePaise, initial, additionalFields = [], termsAndConditions, termsPrechecked = true, packages = [], packagesEnabled = false, packagesMultiSelect = false, packagesProgressive = false, packageSpotsTaken = {}, razorpayKeyId, inviteOnly = false }: Props) {
+export function ParticipantDetailsSteppedModal({ open, onClose, eventId, eventSlug, pricePaise, initial, additionalFields = [], termsAndConditions, termsPrechecked = true, packages = [], packagesEnabled = false, packagesMultiSelect = false, packagesProgressive = false, packageSpotsTaken = {}, razorpayKeyId, inviteOnly = false, organiser = 'Stride' }: Props) {
   const router = useRouter()
 
   const [fullName, setFullName] = useState(initial.fullName ?? '')
@@ -723,7 +725,7 @@ export function ParticipantDetailsSteppedModal({ open, onClose, eventId, eventSl
                     {STEP_HEADINGS[step].title(inviteOnly)}
                   </h2>
                   <p className='text-white/55 text-sm mt-1 leading-snug'>
-                    {STEP_HEADINGS[step].hint(inviteOnly)}
+                    {STEP_HEADINGS[step].hint(inviteOnly, organiser)}
                   </p>
                 </div>
                 <button
@@ -1356,7 +1358,7 @@ export function ParticipantDetailsSteppedModal({ open, onClose, eventId, eventSl
                 have a spot. */}
             {inviteOnly && (
               <p className='text-amber-200/80 text-xs leading-relaxed'>
-                Submitting does not guarantee your participation. Stride selects the athletes for this run.
+                Submitting does not guarantee your participation. {organiser} selects the athletes for this run.
               </p>
             )}
 

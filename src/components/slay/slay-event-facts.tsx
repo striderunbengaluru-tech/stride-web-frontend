@@ -17,13 +17,13 @@ type Props = {
 }
 
 const TILE = 'flex size-12 shrink-0 items-center justify-center rounded-xl'
-const ICON_TILE = `${TILE} bg-copy-white/8 text-copy-white/75`
+const ICON_TILE = `${TILE} bg-slay-lime text-copy-black`
 
 /** A wall-calendar page: coloured month strip, big day. */
 function CalendarTile({ month, day }: { month: string; day: string }) {
   return (
     <div className={`${TILE} flex-col overflow-hidden bg-copy-white`} aria-hidden='true'>
-      <span className='w-full bg-slay-pink py-0.5 text-center text-[9px] font-bold uppercase leading-tight tracking-wide text-copy-white'>
+      <span className='w-full bg-slay-pink py-0.5 text-center text-[9px] font-bold uppercase leading-tight tracking-wide text-copy-black'>
         {month}
       </span>
       <span className='flex flex-1 items-center text-xl font-bold leading-none text-copy-black tabular-nums'>{day}</span>

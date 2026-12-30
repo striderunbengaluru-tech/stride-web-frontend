@@ -37,6 +37,7 @@ import { SlayEventTitle } from '@/components/slay/slay-event-title'
 import { SlayEventFacts } from '@/components/slay/slay-event-facts'
 import { SLAY_TAGLINE } from '@/content/slay'
 import { SlayScroll } from '@/components/slay/slay-scroll'
+import { SlayBackdrop } from '@/components/slay/slay-backdrop'
 
 type Props = {
   params: Promise<{ slug: string }>
@@ -152,7 +153,7 @@ export default async function EventDetailPage({ params }: Props) {
   // the display face, the pink eyebrows and the backdrop.
   const slay = event.is_slay_event === true
   const club = slay ? 'Slay Run Club' : 'Stride Run Club'
-  const eyebrowTone = slay ? 'text-slay-pink' : 'text-white/40'
+  const eyebrowTone = slay ? 'text-slay-pink-glow' : 'text-white/40'
 
   // An admin can close sign-ups without capacity being reached — a paused run
   // reads exactly like a sold-out one, including for invite-only applications,
@@ -259,7 +260,7 @@ export default async function EventDetailPage({ params }: Props) {
 
       {/* Run-club backdrop — track lanes, route line, grain */}
       {slay
-        ? <div className='slay-event-glow pointer-events-none absolute inset-0' aria-hidden='true' />
+        ? <SlayBackdrop pinned />
         : <TrackBackdrop />}
 
       {/* Floating back-to-top — surfaces the "All Events" link on long pages */}
@@ -506,9 +507,9 @@ export default async function EventDetailPage({ params }: Props) {
 
           {/* ── Registration box — bottom of page (desktop). Mobile uses the sticky bar below. ── */}
           <Reveal>
-            <div className='hidden sm:block mt-10 rounded-2xl border border-white/15 bg-white/3 overflow-hidden'>
+            <div className={clsx('hidden sm:block mt-10 rounded-2xl border overflow-hidden', slay ? 'border-white/20 bg-white/8' : 'border-white/15 bg-white/3')}>
               <div className='px-5 py-3 border-b border-white/8'>
-                <p className={clsx(slay ? 'text-slay-pink' : 'text-white/50', 'text-xs font-bold font-mono uppercase tracking-widest')}>Registration</p>
+                <p className={clsx(slay ? 'text-slay-pink-glow' : 'text-white/50', 'text-xs font-bold font-mono uppercase tracking-widest')}>Registration</p>
               </div>
               <div className='px-5 py-5'>
                 <Suspense
@@ -519,6 +520,7 @@ export default async function EventDetailPage({ params }: Props) {
                       priceLabel={priceLabel}
                       spotsLine={spotsLine}
                       inviteOnly={inviteOnly}
+                      organiser={slay ? club : undefined}
                     />
                   }
                 >
@@ -539,6 +541,7 @@ export default async function EventDetailPage({ params }: Props) {
                     inviteOnly={inviteOnly}
                     razorpayKeyId={process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID}
                     stepped={slay}
+                    organiser={slay ? club : undefined}
                     priceLabel={priceLabel}
                     spotsLine={spotsLine}
                   />
@@ -592,6 +595,7 @@ export default async function EventDetailPage({ params }: Props) {
                 inviteOnly={inviteOnly}
                 razorpayKeyId={process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID}
                     stepped={slay}
+                    organiser={slay ? club : undefined}
               />
         </Suspense>
       </div>
@@ -600,7 +604,7 @@ export default async function EventDetailPage({ params }: Props) {
     {/* Slay's sign-off. The site footer follows it, with every footer link,
         already in Slay's colours through the token swap. */}
     {slay && (
-      <p className='bg-slay-ink px-4 pb-6 pt-2 text-center font-slay text-[clamp(2rem,11.5vw,9rem)] whitespace-nowrap uppercase leading-none text-slay-pink'>
+      <p className='px-4 pb-6 pt-2 text-center font-slay text-[clamp(2rem,11.5vw,9rem)] whitespace-nowrap uppercase leading-none text-copy-white'>
         {SLAY_TAGLINE}
       </p>
     )}

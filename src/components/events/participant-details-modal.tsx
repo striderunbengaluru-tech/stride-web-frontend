@@ -198,9 +198,11 @@ type Props = {
    * and the runner is told plainly that a spot isn't guaranteed.
    */
   inviteOnly?: boolean
+  /** Who runs the event, as named in the invite-only copy. */
+  organiser?: string
 }
 
-export function ParticipantDetailsModal({ open, onClose, eventId, eventSlug, pricePaise, initial, additionalFields = [], termsAndConditions, termsPrechecked = true, packages = [], packagesEnabled = false, packagesMultiSelect = false, packagesProgressive = false, packageSpotsTaken = {}, razorpayKeyId, inviteOnly = false }: Props) {
+export function ParticipantDetailsModal({ open, onClose, eventId, eventSlug, pricePaise, initial, additionalFields = [], termsAndConditions, termsPrechecked = true, packages = [], packagesEnabled = false, packagesMultiSelect = false, packagesProgressive = false, packageSpotsTaken = {}, razorpayKeyId, inviteOnly = false, organiser = 'Stride' }: Props) {
   const router = useRouter()
 
   const [fullName, setFullName] = useState(initial.fullName ?? '')
@@ -1216,7 +1218,7 @@ export function ParticipantDetailsModal({ open, onClose, eventId, eventSlug, pri
                 have a spot. */}
             {inviteOnly && (
               <p className='text-amber-200/80 text-[11px] text-center leading-relaxed'>
-                Submitting does not guarantee your participation. Stride selects the athletes for this run.
+                Submitting does not guarantee your participation. {organiser} selects the athletes for this run.
               </p>
             )}
 

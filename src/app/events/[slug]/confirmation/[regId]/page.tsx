@@ -24,6 +24,7 @@ import { getEventBySlug } from '@/lib/data/events'
 import { anton } from '@/app/join-slay/anton'
 import '@/app/join-slay/slay.css'
 import { SlayScroll } from '@/components/slay/slay-scroll'
+import { SlayBackdrop } from '@/components/slay/slay-backdrop'
 
 // Re-fetch on every visit. Confirmation state is per-user, not cacheable, and
 // we want to always reflect the live registration row.
@@ -191,7 +192,7 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
     <div className={clsx(slay && `${anton.variable} slay-page slay-event`)}>
     {slay && <SlayScroll />}
     <main className={clsx('relative min-h-screen bg-stride-purple-primary pb-20', !slay && 'ambient-glow')}>
-      {slay && <div className='slay-event-glow pointer-events-none absolute inset-0' aria-hidden='true' />}
+      {slay && <SlayBackdrop pinned />}
 
       <div className='relative z-10 pt-28 sm:pt-32'>
 
