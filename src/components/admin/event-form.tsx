@@ -153,6 +153,13 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
     try { return JSON.parse(defaultValues.bannerImages ?? '[]') as string[] }
     catch { return [] }
   })
+  // The banners the saved event points at. Their files are left alone here and
+  // removed by the save action once the event no longer references them, so
+  // abandoning the edit can never leave the event with a deleted poster. An
+  // image uploaded in this session belongs to nothing yet and may go at once.
+  const [savedBannerUrls] = useState(() => new Set(bannerImages))
+  const isUnsavedUpload = (url: string | undefined): url is string =>
+    !!url && url.startsWith(STORAGE_BASE) && !savedBannerUrls.has(url)
   // In-flight banner uploads — each tracks its own progress so we can render a
   // per-image progress bar and a retry button if one fails.
   const [pendingUploads, setPendingUploads] = useState<
@@ -493,7 +500,7 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
       const replacingIndex = cropReplacingIndexRef.current
       if (replacingIndex !== null) {
         const oldUrl = bannerImages[replacingIndex]
-        if (oldUrl?.startsWith(STORAGE_BASE)) {
+        if (isUnsavedUpload(oldUrl)) {
           await fetch('/api/admin/delete-event-image', {
             method: 'DELETE',
             headers: { 'Content-Type': 'application/json' },
@@ -541,7 +548,7 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
     const url = bannerImages[index]
     setBannerImages(prev => prev.filter((_, i) => i !== index))
     markDirty()
-    if (url?.startsWith(STORAGE_BASE)) {
+    if (isUnsavedUpload(url)) {
       await fetch('/api/admin/delete-event-image', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },

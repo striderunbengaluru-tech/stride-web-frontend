@@ -6,6 +6,7 @@ import clsx from 'clsx'
 import { Pencil, Trash2, Link2, Check, Calendar, MapPin, Building2, ChevronDown, ChevronUp, Tag, ExternalLink } from 'lucide-react'
 import { deleteRaceAction } from '@/lib/actions/admin-races'
 import { EmptyState, FIELD_LABEL, ICON_BUTTON, LIST_SURFACE, ROW_HOVER, SearchField, Segmented } from '@/components/admin/admin-ui'
+import { AdminThumb } from '@/components/admin/admin-thumb'
 import { PendingButton } from '@/components/admin/pending-button'
 import { formatDateNumericIST, formatTimeIST, istDayKey } from '@/lib/utils/ist'
 import { distanceLabel, sortDistances, type RaceStatus } from '@/types/race'
@@ -192,12 +193,7 @@ export function RacesAdminClient({ races, todayKey }: { races: AdminRaceRow[]; t
               <div key={race.id}>
                 <div className={clsx('flex items-center gap-3 px-4 py-3', ROW_HOVER)}>
                   <div className='w-14 sm:w-16 aspect-3/4 shrink-0 rounded-md overflow-hidden bg-white/3 border border-white/10'>
-                    {race.thumbUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={race.thumbUrl} alt={race.name} className='w-full h-full object-cover' loading='lazy' />
-                    ) : (
-                      <div className='w-full h-full flex items-center justify-center text-white/15 text-xl'>🏁</div>
-                    )}
+                    <AdminThumb key={race.thumbUrl} src={race.thumbUrl} alt='' empty={<span className='text-xl' aria-hidden='true'>🏁</span>} />
                   </div>
 
                   <div className='flex-1 min-w-0'>

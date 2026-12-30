@@ -11,6 +11,7 @@ import { canManageEventId } from '@/lib/auth/event-access'
 import { withSaveNotice } from '@/lib/admin/save-notice'
 import { firstFormIssue } from '@/lib/utils/form-issues'
 import { storagePathsUnder } from '@/lib/utils/storage-paths'
+import { parseUrlList, removeDroppedImages } from '@/lib/admin/image-cleanup'
 import { EVENTS_TAG, eventTag, eventRegsTag } from '@/lib/data/events'
 import { eventSchema, productSchema, additionalFieldSchema, eventPackageSchema, eventCouponSchema, EVENT_FIELD_ORDER, type EventActionResult } from '@/lib/validations/admin'
 import { MAX_PACKAGES, MAX_COUPONS, hasSpotBudget, findAdditionalFieldProblem, type AdditionalField, type EventPackage } from '@/types/event'
@@ -330,7 +331,12 @@ export async function updateEventAction(id: string, _prev: EventActionResult, fo
   )
   if (reduction) return reduction
 
-  const { data: updated } = await adminClient.from('events').update({
+  // Read before the write: once the row is updated, the banners it used to
+  // hold are no longer knowable, and their files can only be cleaned up then.
+  const { data: existing } = await adminClient.from('events').select('banner_images').eq('id', id).single()
+  const nextBannerImages = bannerImages ?? '[]'
+
+  const { data: updated, error: updateError } = await adminClient.from('events').update({
     name,
     // The form posts a bare wall clock; the admin means IST. new Date() on it
     // would read it as server-local (UTC on Vercel) and shift the run 5h30 late.
@@ -344,7 +350,7 @@ export async function updateEventAction(id: string, _prev: EventActionResult, fo
     confirmation_text: confirmationText || null,
     terms_and_conditions: termsText || null,
     terms_prechecked: termsPrechecked,
-    banner_images: bannerImages ?? '[]',
+    banner_images: nextBannerImages,
     additional_fields: sanitiseAdditionalFields(additionalFields),
     ...packageColumnValues,
     capacity,
@@ -362,6 +368,13 @@ export async function updateEventAction(id: string, _prev: EventActionResult, fo
     // After the spread — see the note in createEventAction.
     updated_by: actorName,
   }).eq('id', id).select('slug').single()
+  if (updateError) {
+    console.error('[updateEventAction]', updateError.message)
+    return { error: 'Could not save the event. Please try again.' }
+  }
+
+  // Only now that the event no longer points at them.
+  await removeDroppedImages('event', parseUrlList(existing?.banner_images), parseUrlList(nextBannerImages))
 
   // Spots-left, the register route's capacity read and the packages the modal
   // offers all come from cached event reads — purge them so a capacity increase

@@ -8,6 +8,7 @@ import { adminClient } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/actions/require-admin'
 import { firstFormIssue } from '@/lib/utils/form-issues'
 import { storagePathsUnder } from '@/lib/utils/storage-paths'
+import { removeDroppedImages } from '@/lib/admin/image-cleanup'
 import { raceSchema, RACE_FIELD_ORDER, type RaceActionResult, type RaceFormData } from '@/lib/validations/admin'
 import { RACES_TAG, raceTag } from '@/lib/data/races'
 import { slugify } from '@/lib/utils/slug'
@@ -105,9 +106,13 @@ export async function updateRaceAction(id: string, _prev: RaceActionResult, form
   const parsed = raceSchema.safeParse(Object.fromEntries(formData))
   if (!parsed.success) return firstFormIssue(parsed.error.issues, RACE_FIELD_ORDER)
 
+  // Read before the write, so the posters this save drops can be cleaned up after it.
+  const { data: existing } = await adminClient.from('races').select('poster_images').eq('id', id).single()
+  const columns = raceColumns(parsed.data)
+
   const { data: updated, error } = await adminClient
     .from('races')
-    .update({ ...raceColumns(parsed.data), updated_by: actorName })
+    .update({ ...columns, updated_by: actorName })
     .eq('id', id)
     .select('slug')
     .single()
@@ -115,6 +120,9 @@ export async function updateRaceAction(id: string, _prev: RaceActionResult, form
     console.error('[updateRaceAction]', error)
     return { error: 'Could not save the race. Please try again.' }
   }
+
+  // Only now that the race no longer points at them.
+  await removeDroppedImages('race', (existing?.poster_images as string[] | null) ?? [], columns.poster_images)
 
   revalidateRaceCaches(updated?.slug ?? null)
   redirect(withSaveNotice(ADMIN_RACES_PATH, 'race-updated'))

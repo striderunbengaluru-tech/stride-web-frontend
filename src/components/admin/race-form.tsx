@@ -90,6 +90,9 @@ export function RaceForm({ action, defaultValues = {}, submitLabel }: Props) {
   const [discountPercent, setDiscountPercent] = useState(defaultValues.discountPercent ?? '')
   const [status, setStatus] = useState<Status>(defaultValues.status ?? 'DRAFT')
   const [posterImages, setPosterImages] = useState<string[]>(defaultValues.posterImages ?? [])
+  // Posters the saved race points at are removed by the save action, never
+  // here: deleting one before Save would break the race if the edit is abandoned.
+  const [savedPosterUrls] = useState(() => new Set(posterImages))
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([])
   const [formError, setFormError] = useState<FieldError | null>(null)
   const posterFileRef = useRef<HTMLInputElement>(null)
@@ -187,7 +190,7 @@ export function RaceForm({ action, defaultValues = {}, submitLabel }: Props) {
     const url = posterImages[index]
     setPosterImages(prev => prev.filter((_, i) => i !== index))
     markDirty()
-    if (url?.startsWith(STORAGE_PUBLIC_BASE)) {
+    if (url?.startsWith(STORAGE_PUBLIC_BASE) && !savedPosterUrls.has(url)) {
       await fetch('/api/admin/delete-event-image', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },

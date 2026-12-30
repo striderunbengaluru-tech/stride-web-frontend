@@ -4,12 +4,13 @@ import { useState, useMemo, useRef, useEffect, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import clsx from 'clsx'
-import { Pencil, Trash2, Link2, Check, Calendar, MapPin, ChevronDown, ChevronUp, TriangleAlert, Star, PauseCircle, UserCheck, ImageOff, ExternalLink } from 'lucide-react'
+import { Pencil, Trash2, Link2, Check, Calendar, MapPin, ChevronDown, ChevronUp, TriangleAlert, Star, PauseCircle, UserCheck, ExternalLink } from 'lucide-react'
 import { deleteEventAction } from '@/lib/actions/admin'
 import { PendingButton } from '@/components/admin/pending-button'
 import { formatDateNumericIST, formatTimeIST } from '@/lib/utils/ist'
 import { EventRegistrationsPanel } from '@/components/admin/event-registrations-panel'
 import type { EventWithAttendees } from '@/types/admin-registrations'
+import { AdminThumb } from '@/components/admin/admin-thumb'
 import { SlayBadge } from '@/components/slay/slay-badge'
 import { EmptyState, FIELD_LABEL, ICON_BUTTON, LIST_SURFACE, Pager, ROW_HOVER, SearchField, Segmented, type SegmentOption } from '@/components/admin/admin-ui'
 import {
@@ -346,14 +347,7 @@ export function EventsAdminClient({ events, registrations, initialQuery }: Props
                     {/* Banner — posters are 3:4 and carry the run's name and date,
                         so it is sized to be read, not just recognised. */}
                     <div className='w-16 sm:w-24 aspect-3/4 shrink-0 self-start rounded-md overflow-hidden bg-white/5 border border-white/10'>
-                      {event.thumbUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={event.thumbUrl} alt='' className='w-full h-full object-cover' loading='lazy' />
-                      ) : (
-                        <div className='w-full h-full flex items-center justify-center text-white/25'>
-                          <ImageOff size={18} aria-hidden='true' />
-                        </div>
-                      )}
+                      <AdminThumb key={event.thumbUrl} src={event.thumbUrl} alt='' />
                     </div>
 
                     {/* Core info */}
