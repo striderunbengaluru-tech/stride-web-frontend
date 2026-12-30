@@ -1,24 +1,10 @@
-import type { ReactNode } from 'react'
-import { Lock } from 'lucide-react'
+import { CalendarDays, Lock, type LucideIcon } from 'lucide-react'
 import type { SelectTerm } from '@/app/stride-select/select-data'
 import { withSelectScript } from './select-script'
 
-const ICON_SIZE = 'mb-6 size-10 md:size-12'
-
-const TERM_ICONS: Record<SelectTerm['id'], ReactNode> = {
-  // The runner emoji, drained of its own colours and tinted to the page's gold
-  // so it sits with the lock beside it. Decorative: the title says the same.
-  runs: (
-    <span
-      aria-hidden='true'
-      className={`${ICON_SIZE} flex items-center text-[2.5rem] leading-none [filter:grayscale(1)_sepia(1)_saturate(2.2)_brightness(1.05)] md:text-5xl`}
-    >
-      🏃
-    </span>
-  ),
-  suspension: (
-    <Lock aria-hidden='true' strokeWidth={1.25} className={`${ICON_SIZE} text-select-gold`} />
-  ),
+const TERM_ICONS: Record<SelectTerm['id'], LucideIcon> = {
+  runs: CalendarDays,
+  suspension: Lock,
 }
 
 /** The two terms of membership, stated plainly. */
@@ -33,9 +19,10 @@ export default function SelectTerms({ terms }: { terms: SelectTerm[] }) {
       </h2>
       <dl className='grid gap-14 md:grid-cols-2 md:gap-[8vw]'>
         {terms.map((term) => {
+          const Icon = TERM_ICONS[term.id]
           return (
             <div key={term.id} className='border-t border-select-gold/60 pt-6'>
-              {TERM_ICONS[term.id]}
+              <Icon aria-hidden='true' strokeWidth={1.25} className='mb-6 size-10 text-select-gold md:size-12' />
               <dt className='font-libre text-3xl leading-tight tracking-[-0.01em] text-white md:text-5xl'>
                 {term.title}
               </dt>
