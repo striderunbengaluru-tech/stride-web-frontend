@@ -128,6 +128,17 @@ body:has([data-stride-select]) footer {
     drop-shadow(0 0.05em 0.09em color-mix(in srgb, var(--color-select-gold-deep) 60%, transparent));
 }
 
+/* The strokes that cover the hero's "Select" until it is written. Each path
+   length is normalised to 1: a dash of 1.1 covers a whole stroke, and an offset
+   of -1.2 slides that dash off the far end, leaving the stroke in the gap. The
+   overshoot matters: a dash that ends exactly at the path's end still paints a
+   round cap there in Safari. Off by default, so the word shows if the animation
+   never runs: reduced motion, or no CSS animation support. */
+.select-write-pen {
+  stroke-dasharray: 1.1 1.3;
+  stroke-dashoffset: -1.2;
+}
+
 /* The /stride-select page reveal, in order: black, the dust, "Stride" rising
    into focus, "Select" written by hand, the two lines of copy,
    and the button last. Each class is the delay of one beat. `both` holds the
@@ -141,18 +152,17 @@ body:has([data-stride-select]) footer {
     from { opacity: 0; transform: translateY(0.14em); filter: blur(14px); }
     to   { opacity: 1; transform: none; filter: blur(0); }
   }
-  /* The pen strokes that mask "Select" (they follow the letters; see
-     select-pen-path.ts). Each path length is normalised to 1, so a dash of 1
-     is one whole stroke. */
+  /* The strokes covering "Select" are taken away from their start, which
+     writes the word (see select-pen-path.ts). */
   @keyframes selectWrite {
-    from { stroke-dashoffset: 1; }
-    to   { stroke-dashoffset: 0; }
+    from { stroke-dashoffset: 0; }
+    to   { stroke-dashoffset: -1.2; }
   }
   .select-intro-dust   { animation: selectFade 1.4s ease-in-out 0.35s both; }
   .select-intro-serif  { animation: selectRise 1.5s cubic-bezier(0.16, 1, 0.3, 1) 1.1s both; }
   /* One beat per pen stroke, timed by its length: the S, then "elect", then
      the bar of the t. */
-  .select-write-pen    { stroke-dasharray: 1; animation: selectWrite both; }
+  .select-write-pen    { animation: selectWrite both; }
   .select-write-pen-1  { animation-duration: 0.8s;  animation-delay: 2s;    animation-timing-function: cubic-bezier(0.45, 0, 0.4, 1); }
   .select-write-pen-2  { animation-duration: 1.55s; animation-delay: 2.85s; animation-timing-function: cubic-bezier(0.4, 0, 0.45, 1); }
   .select-write-pen-3  { animation-duration: 0.2s;  animation-delay: 4.45s; animation-timing-function: ease-out; }

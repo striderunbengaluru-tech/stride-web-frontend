@@ -25,5 +25,8 @@ export const SELECT_PEN_STROKES = [
   },
 ] as const
 
-/** Wide enough to uncover the thickest part of a letter from its centreline. */
-export const SELECT_PEN_WIDTH = 26
+/**
+ * The width of the strokes that cover the word before it is written. Wide
+ * enough to hide the thickest part of a letter and its embossed edge.
+ */
+export const SELECT_PEN_WIDTH = 44

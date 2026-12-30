@@ -163,15 +163,25 @@ export default function GoldDust() {
     }
 
     const resize = () => {
+      const nextWidth = canvas.clientWidth
+      const nextHeight = canvas.clientHeight
+      if (nextWidth === width && nextHeight === height) return
+
+      // A new width is a new layout (rotation, a resized window), so the dust is
+      // laid out again. A new height alone keeps the motes it has: the frame
+      // loop wraps them into the new bounds, so nothing jumps.
+      const relayout = nextWidth !== width
       const dpr = Math.min(window.devicePixelRatio, MAX_DPR)
-      width = canvas.clientWidth
-      height = canvas.clientHeight
+      width = nextWidth
+      height = nextHeight
       canvas.width = Math.round(width * dpr)
       canvas.height = Math.round(height * dpr)
       context.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-      const count = Math.min(Math.round((width * height) / AREA_PER_MOTE_PX), MAX_MOTES)
-      motes = Array.from({ length: count }, () => createMote(width, height))
+      if (relayout) {
+        const count = Math.min(Math.round((width * height) / AREA_PER_MOTE_PX), MAX_MOTES)
+        motes = Array.from({ length: count }, () => createMote(width, height))
+      }
       // Resizing clears the canvas. Paint straight away rather than wait for the
       // next frame, which a throttled or hidden tab may not deliver for a while.
       draw(lastTime)
@@ -224,9 +234,14 @@ export default function GoldDust() {
     // The page's own content is positioned and comes later in the DOM, so it
     // paints above this layer. The `select-intro-dust` class fades it in as the
     // second beat of the page reveal.
+    //
+    // `h-lvh`, not `inset-0`: on a phone the visible viewport grows and shrinks as
+    // the address bar hides and shows. A layer tied to it is resized mid-scroll,
+    // which clears the canvas and made the dust flicker. The large viewport
+    // height never changes while scrolling.
     <div
       aria-hidden='true'
-      className='select-intro-dust pointer-events-none fixed inset-0'
+      className='select-intro-dust pointer-events-none fixed inset-x-0 top-0 h-lvh'
     >
       <canvas ref={canvasRef} className='size-full' />
     </div>
