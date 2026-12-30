@@ -16,23 +16,38 @@ import { SELECT_INTRO, SELECT_MOMENTS, SELECT_PRIVILEGES, SELECT_TERMS } from '.
 const SITE_ORIGIN = 'https://www.strideclub.in'
 const CANONICAL_URL = `${SITE_ORIGIN}/stride-select/`
 const TITLE = 'Stride Select | The Loyalty Programme of Stride Run Club'
-const LOGO = '/assets/images/stride-select/stride-select-wordmark.png'
+// Link previews get a shorter title: the site name is already shown beside it.
+const OG_TITLE = 'Stride Select: For the Members Who Keep Showing Up'
+// Kept under 160 characters so search results and link previews show all of it.
 const DESCRIPTION =
-  'Stride Select is for the members who run with Stride regularly: priority access to every event, 5% off automatically, lead and creator opportunities, Select-only socials and an exclusive tee.'
+  'The loyalty programme for Stride Run Club regulars: priority access to every event, 5% off, lead and creator opportunities, Select-only socials and a tee.'
+// 1200 x 630, rendered by scripts/render-stride-select-logo.sh.
+const OG_IMAGE = {
+  url: '/assets/images/stride-select/stride-select-og.png',
+  width: 1200,
+  height: 630,
+  alt: 'Stride Select, the loyalty programme of Stride Run Club, in gold on black with gold dust',
+  type: 'image/png',
+}
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESCRIPTION,
   openGraph: {
-    title: TITLE,
+    title: OG_TITLE,
     description: DESCRIPTION,
     url: CANONICAL_URL,
     siteName: 'Stride Run Club',
-    images: [{ url: LOGO, width: 2160, height: 2160, alt: 'Stride Select' }],
+    images: [OG_IMAGE],
     locale: 'en_IN',
     type: 'website',
   },
-  twitter: { card: 'summary', title: TITLE, description: DESCRIPTION, images: [LOGO] },
+  twitter: {
+    card: 'summary_large_image',
+    title: OG_TITLE,
+    description: DESCRIPTION,
+    images: [OG_IMAGE],
+  },
   alternates: {
     canonical: CANONICAL_URL,
     types: { 'text/markdown': '/stride-select.md' },

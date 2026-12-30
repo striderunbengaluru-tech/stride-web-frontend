@@ -4,8 +4,9 @@
 
     scripts/render-stride-select-logo.sh
 
-  ?mark=wordmark (default), ?mark=monogram, or ?mark=dp (the wordmark over an
-  even field of dust, for a WhatsApp display picture). The dust is seeded, so every
+  ?mark=wordmark (default), ?mark=monogram, ?mark=dp (the wordmark over an
+  even field of dust, for a WhatsApp display picture) or ?mark=og (the same on
+  a 1200 x 630 canvas with the tagline, for link previews). The dust is seeded, so every
   render is identical. Colours are the --color-select-* tokens in globals.css.
 -->
 <html lang="en">
@@ -22,7 +23,7 @@
         src: url('../src/app/fonts/corinthia-bold.ttf') format('truetype');
       }
       html, body { margin: 0; background: #000; }
-      svg { display: block; width: 1080px; height: 1080px; }
+      svg { display: block; }
       text { font-family: 'Libre Baskerville', serif; font-weight: 400; }
     </style>
   </head>
@@ -39,13 +40,24 @@
           <stop offset="1" stop-color="#F3E3B3" stop-opacity="0" />
         </radialGradient>
       </defs>
-      <rect width="1080" height="1080" fill="#000" />
+      <rect id="ground" fill="#000" />
       <g id="dust"></g>
       <g id="mark" fill="url(#gold)" text-anchor="middle"></g>
     </svg>
     <script>
+      const MARK = new URLSearchParams(location.search).get('mark')
       const SIZE = 1080
-      const CENTER = SIZE / 2
+      // Every mark is a square except the link-preview image.
+      const WIDTH = MARK === 'og' ? 1200 : SIZE
+      const HEIGHT = MARK === 'og' ? 630 : SIZE
+      const CENTER = WIDTH / 2
+      const MIDDLE = HEIGHT / 2
+
+      const logo = document.getElementById('logo')
+      logo.setAttribute('viewBox', `0 0 ${WIDTH} ${HEIGHT}`)
+      logo.setAttribute('width', WIDTH); logo.setAttribute('height', HEIGHT)
+      const ground = document.getElementById('ground')
+      ground.setAttribute('width', WIDTH); ground.setAttribute('height', HEIGHT)
       const TONES = ['#F3E3B3', '#C9A45C', '#8C6B2E']
       // Instagram and WhatsApp crop profile pictures to a circle. The ring of
       // dust sits inside that circle and the mark sits inside the ring.
@@ -63,10 +75,9 @@
       // Sum of three rolls: a bell curve, so the ring is dense in the middle and feathers out.
       const bell = () => (random() + random() + random()) / 1.5 - 1
 
-      const MARK = new URLSearchParams(location.search).get('mark')
       // The display picture is seen small, so its dust is finer and its glints tighter.
-      const HALO_FROM = MARK === 'dp' ? 2.9 : 2.6
-      const HALO_SCALE = MARK === 'dp' ? 3.2 : 6
+      const HALO_FROM = MARK === 'dp' || MARK === 'og' ? 2.9 : 2.6
+      const HALO_SCALE = MARK === 'dp' || MARK === 'og' ? 3.2 : 6
 
       const dust = document.getElementById('dust')
       const add = (x, y, radius, opacity, tone) => {
@@ -85,14 +96,15 @@
 
       const tone = () => TONES[Math.floor(random() * TONES.length)]
 
-      // The display picture: dust across the whole square, as on the page, and
-      // thinned behind the wordmark so the letters stay clean.
+      // The display picture and link preview: dust across the whole canvas, as on
+      // the page, and thinned behind the wordmark so the letters stay clean.
       const scatterField = () => {
-        for (let i = 0; i < 850; i++) {
-          const x = random() * SIZE
-          const y = random() * SIZE
+        const motes = Math.round((850 * WIDTH * HEIGHT) / (SIZE * SIZE))
+        for (let i = 0; i < motes; i++) {
+          const x = random() * WIDTH
+          const y = random() * HEIGHT
           const depth = random() ** 4
-          const behindMark = Math.abs(x - CENTER) < 330 && Math.abs(y - CENTER) < 190
+          const behindMark = Math.abs(x - CENTER) < 330 && Math.abs(y - MIDDLE) < 190
           add(x, y, 0.6 + depth * 3, (0.2 + random() * 0.8) * (behindMark ? 0.3 : 1), tone())
         }
       }
@@ -117,7 +129,7 @@
       }
       }
 
-      if (MARK === 'dp') scatterField()
+      if (MARK === 'dp' || MARK === 'og') scatterField()
       else scatterRing()
 
       const mark = document.getElementById('mark')
@@ -133,6 +145,12 @@
 
       if (MARK === 'monogram') {
         line('S', 706, 520, 0)
+      } else if (MARK === 'og') {
+        line('Stride', 262, 136, -4)
+        line('Select', 432, 240, 0, 'Corinthia')
+        line('The loyalty programme of Stride Run Club', 556, 27, 0.4)
+        mark.lastChild.setAttribute('fill', '#FFFFFF')
+        mark.lastChild.setAttribute('fill-opacity', '0.78')
       } else if (MARK === 'dp') {
         line('Stride', 500, 190, -5)
         line('Select', 730, 330, 0, 'Corinthia')

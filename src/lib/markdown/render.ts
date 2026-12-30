@@ -104,7 +104,7 @@ export const PAGE_INDEX: { path: string; label: string; blurb: string }[] = [
   { path: '/blog', label: 'Blog', blurb: 'run recaps and community stories' },
   { path: '/team', label: 'Lead Striders', blurb: 'the people who organise the club' },
   { path: '/join-slay', label: 'Slay Run Club', blurb: "Stride's women-only sister community — social runs, fitness experiences and workshops, and how to apply" },
-  { path: '/stride-select', label: 'Stride Select', blurb: 'the loyalty programme for regulars — the six privileges and the two terms of membership' },
+  { path: '/stride-select', label: 'Stride Select', blurb: 'the loyalty programme for regulars: the six privileges and the two terms of membership' },
   { path: '/developers', label: 'Developer docs', blurb: 'the Stride Run Club API — MCP servers, /ask, markdown twins; read-only and anonymous' },
   { path: '/partnerships', label: 'Partnerships', blurb: 'brand collaborations and the partnership programme' },
   { path: '/shop', label: 'Shop', blurb: 'official Stride merchandise' },
@@ -598,11 +598,11 @@ function partnershipsMarkdown(abs: Abs): MarkdownDoc {
 
 function strideSelectMarkdown(abs: Abs): MarkdownDoc {
   return {
-    title: 'Stride Select — Stride Run Club',
+    title: 'Stride Select | Stride Run Club',
     description:
       'The loyalty programme for members who run with Stride Run Club regularly: what members get and what keeps a membership active.',
     body: tidy([
-      '# Stride Select — Stride Run Club',
+      '# Stride Select | Stride Run Club',
       '',
       `> ${SELECT_INTRO}`,
       '',
