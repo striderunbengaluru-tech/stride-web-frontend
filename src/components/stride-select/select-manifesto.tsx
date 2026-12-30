@@ -5,6 +5,21 @@ import { gsap, MOTION_OK, SplitText, useGSAP } from './gsap'
 import { withSelectScript } from './select-script'
 
 /**
+ * Where on the screen a line tightens: from `start` to `end`, as ScrollTrigger
+ * positions of the line's top edge.
+ *
+ * A phone gets its own setting. Its lines already fill the column, so spreading
+ * them across the column moves each word by only a few pixels, and the bottom of
+ * the screen sits under the tab bar. So on a phone the words spread to the edges
+ * of the screen, start dim, and tighten higher up, where they can be seen.
+ */
+const WIDE = { start: 'top bottom', end: 'top 60%', fromOpacity: 1, ease: 'power2.out' } as const
+const NARROW = { start: 'top 88%', end: 'top 38%', fromOpacity: 0.12, ease: 'power1.out' } as const
+const NARROW_SCREEN = '(max-width: 767px)'
+/** How close to the edge of a phone screen the spread words may sit. */
+const NARROW_EDGE_PX = 6
+
+/**
  * Made With GSAP 098, "Tightening word lines". Every line starts with its words
  * spread across the full width of the section, then tightens back to its
  * natural setting as it scrolls up the screen. The spread is set from JS, so
@@ -48,8 +63,10 @@ export default function SelectManifesto({ text }: { text: string }) {
             wordsClass: 'word will-change-transform',
           })
 
-          const containerWidth = box.clientWidth
-          const containerRect = box.getBoundingClientRect()
+          const narrow = window.matchMedia(NARROW_SCREEN).matches
+          const motion = narrow ? NARROW : WIDE
+          const spreadLeft = narrow ? NARROW_EDGE_PX : box.getBoundingClientRect().left
+          const spreadWidth = narrow ? window.innerWidth - NARROW_EDGE_PX * 2 : box.clientWidth
 
           split.lines.forEach((line) => {
             const words = Array.from(line.querySelectorAll<HTMLElement>('.word'))
@@ -59,26 +76,27 @@ export default function SelectManifesto({ text }: { text: string }) {
               0,
             )
             const gaps = words.length - 1
-            const freeSpace = Math.max(containerWidth - totalWordsWidth, 0)
+            const freeSpace = Math.max(spreadWidth - totalWordsWidth, 0)
             const gapSize = gaps > 0 ? freeSpace / gaps : 0
 
             let targetLeft = 0
 
             words.forEach((word, index) => {
               const rect = word.getBoundingClientRect()
-              const currentLeft = rect.left - containerRect.left
-              gsap.set(word, { x: targetLeft - currentLeft })
+              const currentLeft = rect.left - spreadLeft
+              gsap.set(word, { x: targetLeft - currentLeft, opacity: motion.fromOpacity })
               targetLeft += rect.width + (index < words.length - 1 ? gapSize : 0)
             })
 
             tweens.push(
               gsap.to(words, {
                 x: 0,
-                ease: 'power2.out',
+                opacity: 1,
+                ease: motion.ease,
                 scrollTrigger: {
                   trigger: line,
-                  start: 'top bottom',
-                  end: 'top 60%',
+                  start: motion.start,
+                  end: motion.end,
                   scrub: 0.2,
                 },
               }),
