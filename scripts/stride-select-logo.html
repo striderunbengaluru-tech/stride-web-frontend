@@ -1,0 +1,145 @@
+<!doctype html>
+<!--
+  Stride Select logo source. Rendered to PNG with headless Chrome:
+
+    scripts/render-stride-select-logo.sh
+
+  ?mark=wordmark (default), ?mark=monogram, or ?mark=dp (the wordmark over an
+  even field of dust, for a WhatsApp display picture). The dust is seeded, so every
+  render is identical. Colours are the --color-select-* tokens in globals.css.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: 'Libre Baskerville';
+        src: url('../src/app/fonts/libre-baskerville-latin.woff2') format('woff2');
+        font-weight: 400 700;
+      }
+      @font-face {
+        font-family: 'Corinthia';
+        src: url('../src/app/fonts/corinthia-bold.ttf') format('truetype');
+      }
+      html, body { margin: 0; background: #000; }
+      svg { display: block; width: 1080px; height: 1080px; }
+      text { font-family: 'Libre Baskerville', serif; font-weight: 400; }
+    </style>
+  </head>
+  <body>
+    <svg id="logo" viewBox="0 0 1080 1080" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#F3E3B3" />
+          <stop offset="0.5" stop-color="#C9A45C" />
+          <stop offset="1" stop-color="#8C6B2E" />
+        </linearGradient>
+        <radialGradient id="halo">
+          <stop offset="0" stop-color="#F3E3B3" stop-opacity="0.55" />
+          <stop offset="1" stop-color="#F3E3B3" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width="1080" height="1080" fill="#000" />
+      <g id="dust"></g>
+      <g id="mark" fill="url(#gold)" text-anchor="middle"></g>
+    </svg>
+    <script>
+      const SIZE = 1080
+      const CENTER = SIZE / 2
+      const TONES = ['#F3E3B3', '#C9A45C', '#8C6B2E']
+      // Instagram and WhatsApp crop profile pictures to a circle. The ring of
+      // dust sits inside that circle and the mark sits inside the ring.
+      const RING_RADIUS = 400
+      const RING_SPREAD = 62
+
+      // mulberry32: a small seeded generator, so the dust never changes between renders.
+      let seed = 20261230
+      const random = () => {
+        seed = (seed + 0x6d2b79f5) | 0
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+      }
+      // Sum of three rolls: a bell curve, so the ring is dense in the middle and feathers out.
+      const bell = () => (random() + random() + random()) / 1.5 - 1
+
+      const MARK = new URLSearchParams(location.search).get('mark')
+      // The display picture is seen small, so its dust is finer and its glints tighter.
+      const HALO_FROM = MARK === 'dp' ? 2.9 : 2.6
+      const HALO_SCALE = MARK === 'dp' ? 3.2 : 6
+
+      const dust = document.getElementById('dust')
+      const add = (x, y, radius, opacity, tone) => {
+        if (radius > HALO_FROM) {
+          const halo = document.createElementNS('http://www.w3.org/2000/svg', 'circle')
+          halo.setAttribute('cx', x); halo.setAttribute('cy', y)
+          halo.setAttribute('r', radius * HALO_SCALE); halo.setAttribute('fill', 'url(#halo)')
+          halo.setAttribute('opacity', opacity)
+          dust.appendChild(halo)
+        }
+        const mote = document.createElementNS('http://www.w3.org/2000/svg', 'circle')
+        mote.setAttribute('cx', x); mote.setAttribute('cy', y); mote.setAttribute('r', radius)
+        mote.setAttribute('fill', tone); mote.setAttribute('opacity', opacity)
+        dust.appendChild(mote)
+      }
+
+      const tone = () => TONES[Math.floor(random() * TONES.length)]
+
+      // The display picture: dust across the whole square, as on the page, and
+      // thinned behind the wordmark so the letters stay clean.
+      const scatterField = () => {
+        for (let i = 0; i < 850; i++) {
+          const x = random() * SIZE
+          const y = random() * SIZE
+          const depth = random() ** 4
+          const behindMark = Math.abs(x - CENTER) < 330 && Math.abs(y - CENTER) < 190
+          add(x, y, 0.6 + depth * 3, (0.2 + random() * 0.8) * (behindMark ? 0.3 : 1), tone())
+        }
+      }
+
+      const scatterRing = () => {
+      for (let i = 0; i < 2600; i++) {
+        const angle = random() * Math.PI * 2
+        const distance = RING_RADIUS + bell() * RING_SPREAD
+        const depth = random() ** 2.4
+        add(
+          CENTER + Math.cos(angle) * distance,
+          CENTER + Math.sin(angle) * distance,
+          0.6 + depth * 3,
+          0.25 + random() * 0.75,
+          TONES[Math.floor(random() * TONES.length)],
+        )
+      }
+      // A thin scatter everywhere else, so the ring reads as dust and not a drawn circle.
+      for (let i = 0; i < 420; i++) {
+        const depth = random() ** 3
+        add(random() * SIZE, random() * SIZE, 0.5 + depth * 2.2, 0.15 + random() * 0.5, TONES[Math.floor(random() * 3)])
+      }
+      }
+
+      if (MARK === 'dp') scatterField()
+      else scatterRing()
+
+      const mark = document.getElementById('mark')
+      const line = (content, y, size, spacing, family) => {
+        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text')
+        text.setAttribute('x', CENTER); text.setAttribute('y', y)
+        text.setAttribute('font-size', size); text.setAttribute('letter-spacing', spacing)
+        // A style, not the attribute: the `text` rule above outranks attributes.
+        if (family) text.style.fontFamily = `'${family}', cursive`
+        text.textContent = content
+        mark.appendChild(text)
+      }
+
+      if (MARK === 'monogram') {
+        line('S', 706, 520, 0)
+      } else if (MARK === 'dp') {
+        line('Stride', 500, 190, -5)
+        line('Select', 730, 330, 0, 'Corinthia')
+      } else {
+        line('Stride', 505, 160, -4)
+        line('Select', 700, 280, 0, 'Corinthia')
+      }
+    </script>
+  </body>
+</html>

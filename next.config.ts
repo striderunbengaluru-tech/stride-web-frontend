@@ -74,6 +74,7 @@ const MARKDOWN_PAGES = [
   '/privacy-policy',
   '/race-calendar',
   '/shop',
+  '/stride-select',
   '/team',
   '/terms-of-service',
   '/blog/:slug',

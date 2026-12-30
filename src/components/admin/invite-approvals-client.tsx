@@ -11,8 +11,8 @@ export type InviteRow = {
   id: string
   fullName: string
   email: string
-  /** 10-digit Indian mobile, no country code. */
-  phone: string
+  /** 10-digit Indian mobile, no country code. Null when the form does not ask for one. */
+  phone: string | null
   instagram: string
   /** The applicant's free-text answer (Slay: why join; Stride: their goal). */
   answer: string
@@ -26,9 +26,16 @@ type Decision = 'approve' | 'reject'
 
 type ReviewAction = (inviteId: string) => Promise<InviteReviewResult>
 
-type ReviewActions = { approveAction: ReviewAction; rejectAction: ReviewAction }
+/** The approve button's text while idle and while the action runs. */
+export type ApproveLabel = { idle: string; busy: string }
 
-function ApplicationCard({ row, approveAction, rejectAction }: { row: InviteRow } & ReviewActions) {
+const INVITE_APPROVE_LABEL: ApproveLabel = { idle: 'Approve & email invite', busy: 'Sending invite…' }
+
+type ReviewActions = { approveAction: ReviewAction; rejectAction: ReviewAction; approveLabel?: ApproveLabel }
+
+function ApplicationCard({
+  row, approveAction, rejectAction, approveLabel = INVITE_APPROVE_LABEL,
+}: { row: InviteRow } & ReviewActions) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [busy, setBusy] = useState<Decision | null>(null)
@@ -72,14 +79,16 @@ function ApplicationCard({ row, approveAction, rejectAction }: { row: InviteRow 
                 <a href={`mailto:${row.email}`} className='hover:text-stride-yellow-accent'>{row.email}</a>
               </dd>
             </div>
-            <div>
-              <dt className='sr-only'>WhatsApp</dt>
-              <dd>
-                <a href={`https://wa.me/91${row.phone}`} target='_blank' rel='noopener noreferrer' className='hover:text-stride-yellow-accent'>
-                  +91 {row.phone}
-                </a>
-              </dd>
-            </div>
+            {row.phone !== null && (
+              <div>
+                <dt className='sr-only'>WhatsApp</dt>
+                <dd>
+                  <a href={`https://wa.me/91${row.phone}`} target='_blank' rel='noopener noreferrer' className='hover:text-stride-yellow-accent'>
+                    +91 {row.phone}
+                  </a>
+                </dd>
+              </div>
+            )}
             <div>
               <dt className='sr-only'>Instagram</dt>
               <dd>
@@ -111,7 +120,7 @@ function ApplicationCard({ row, approveAction, rejectAction }: { row: InviteRow 
               className='inline-flex min-h-11 items-center gap-1.5 rounded-md bg-stride-yellow-accent px-4 text-sm font-semibold text-copy-black transition-colors hover:bg-stride-yellow-accent/90 disabled:cursor-wait disabled:opacity-60'
             >
               <Check className='size-4' aria-hidden />
-              {busy === 'approve' ? 'Sending invite…' : 'Approve & email invite'}
+              {busy === 'approve' ? approveLabel.busy : approveLabel.idle}
             </button>
             <button
               type='button'
@@ -137,14 +146,14 @@ const EMPTY_COPY: Record<InviteStatus, string> = {
 
 type InviteApprovalsClientProps = ReviewActions & { rows: InviteRow[]; status: InviteStatus }
 
-/** The review queue shared by the Slay and Stride approval tabs; each passes its own server actions. */
-export function InviteApprovalsClient({ rows, status, approveAction, rejectAction }: InviteApprovalsClientProps) {
+/** The review queue shared by the Slay, Stride and Stride Select tabs; each passes its own server actions. */
+export function InviteApprovalsClient({ rows, status, approveAction, rejectAction, approveLabel }: InviteApprovalsClientProps) {
   if (rows.length === 0) {
     return <p className='rounded-2xl border border-white/10 bg-white/5 p-6 text-center text-white/60'>{EMPTY_COPY[status]}</p>
   }
   return (
     <ul className='flex flex-col gap-3'>
-      {rows.map((row) => <ApplicationCard key={row.id} row={row} approveAction={approveAction} rejectAction={rejectAction} />)}
+      {rows.map((row) => <ApplicationCard key={row.id} row={row} approveAction={approveAction} rejectAction={rejectAction} approveLabel={approveLabel} />)}
     </ul>
   )
 }

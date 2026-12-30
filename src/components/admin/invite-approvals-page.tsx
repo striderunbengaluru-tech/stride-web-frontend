@@ -2,7 +2,7 @@ import Link from 'next/link'
 import clsx from 'clsx'
 import { CircleCheck, CircleX, Hourglass, type LucideIcon } from 'lucide-react'
 import { adminClient } from '@/lib/supabase/admin'
-import { InviteApprovalsClient, type InviteRow } from '@/components/admin/invite-approvals-client'
+import { InviteApprovalsClient, type ApproveLabel, type InviteRow } from '@/components/admin/invite-approvals-client'
 import { INVITE_STATUSES, type InviteReviewResult, type InviteStatus } from '@/types/invite-review'
 
 const STATUS_LABELS: Record<InviteStatus, string> = {
@@ -19,13 +19,20 @@ const STATUS_ICONS: Record<InviteStatus, { icon: LucideIcon; className: string }
 
 const PAGE_SIZE = 25
 
-/** PostgREST's "relation does not exist" — the migration hasn't been run yet. */
-const TABLE_MISSING = 'PGRST205'
+/**
+ * The migration hasn't been run yet: PostgREST's "relation does not exist", or
+ * Postgres's "column does not exist" for a table whose review columns are added
+ * by a later migration.
+ */
+const MIGRATION_PENDING_CODES = ['PGRST205', '42703']
 
-/** Which table an approvals tab reads, and what its two applicant-specific columns are called. */
+/**
+ * Which table an approvals tab reads, and what its applicant-specific columns
+ * are called. `phoneColumn` is null for a form that does not ask for a number.
+ */
 export type InviteTableConfig = {
-  table: 'slay_invites' | 'community_invites'
-  phoneColumn: 'whatsapp' | 'contact_number'
+  table: 'slay_invites' | 'community_invites' | 'stride_select_waitlist'
+  phoneColumn: 'whatsapp' | 'contact_number' | 'phone' | null
   answerColumn: 'reason' | 'goal'
   migrationFile: string
 }
@@ -38,6 +45,8 @@ type InviteApprovalsPageProps = {
   searchParams: { status?: string; page?: string }
   approveAction: (inviteId: string) => Promise<InviteReviewResult>
   rejectAction: (inviteId: string) => Promise<InviteReviewResult>
+  /** The approve button's text. Omit it for a tab whose approval emails an invite. */
+  approveLabel?: ApproveLabel
 }
 
 function parseStatus(value: string | undefined): InviteStatus {
@@ -64,7 +73,8 @@ function toInviteRow(r: RawInviteRow, config: InviteTableConfig): InviteRow {
     id: r.id ?? '',
     fullName: r.full_name ?? '',
     email: r.email ?? '',
-    phone: r[config.phoneColumn] ?? '',
+    // Null also for a row saved before its form asked for a number.
+    phone: config.phoneColumn ? r[config.phoneColumn] || null : null,
     instagram: r.instagram ?? '',
     answer: r[config.answerColumn] ?? '',
     status: parseStatus(r.status ?? undefined),
@@ -81,12 +91,15 @@ function toInviteRow(r: RawInviteRow, config: InviteTableConfig): InviteRow {
  * because it reads private applications through adminClient.
  */
 export async function InviteApprovalsPage({
-  config, title, description, basePath, searchParams, approveAction, rejectAction,
+  config, title, description, basePath, searchParams, approveAction, rejectAction, approveLabel,
 }: InviteApprovalsPageProps) {
   const status = parseStatus(searchParams.status)
   const page = parsePage(searchParams.page)
   const from = (page - 1) * PAGE_SIZE
-  const columns = `id, full_name, email, ${config.phoneColumn}, instagram, ${config.answerColumn}, status, created_at, reviewed_at, reviewed_by`
+  const columns = [
+    'id', 'full_name', 'email', config.phoneColumn, 'instagram', config.answerColumn,
+    'status', 'created_at', 'reviewed_at', 'reviewed_by',
+  ].filter(Boolean).join(', ')
 
   const [{ data, error, count }, ...counts] = await Promise.all([
     adminClient
@@ -98,12 +111,12 @@ export async function InviteApprovalsPage({
     ...INVITE_STATUSES.map((s) => countByStatus(config.table, s)),
   ])
 
-  if (error?.code === TABLE_MISSING) {
+  if (error && MIGRATION_PENDING_CODES.includes(error.code)) {
     return (
       <div className='mx-auto max-w-2xl rounded-2xl border border-white/10 bg-white/5 p-6 text-white'>
         <h1 className='text-2xl font-bold'>{title}</h1>
         <p className='mt-3 text-white/70'>
-          The applications table doesn&apos;t exist yet. Run{' '}
+          The applications table isn&apos;t set up yet. Run{' '}
           <code className='font-mono text-stride-yellow-accent'>{config.migrationFile}</code>{' '}
           in the Supabase SQL Editor, then reload this page.
         </p>
@@ -146,7 +159,13 @@ export async function InviteApprovalsPage({
         })}
       </div>
 
-      <InviteApprovalsClient rows={rows} status={status} approveAction={approveAction} rejectAction={rejectAction} />
+      <InviteApprovalsClient
+        rows={rows}
+        status={status}
+        approveAction={approveAction}
+        rejectAction={rejectAction}
+        approveLabel={approveLabel}
+      />
 
       {totalPages > 1 && (
         <nav aria-label='Pages' className='mt-6 flex items-center justify-between text-sm text-white/60'>

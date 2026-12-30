@@ -14,6 +14,7 @@ import {
   Flag,
   MessageCircle,
   Zap,
+  Gem,
   Menu,
   X,
   type LucideIcon,
@@ -63,6 +64,7 @@ const NAV_GROUPS: NavGroup[] = [
   { label: 'Approvals', items: [
     { href: '/admin/stride', label: 'Stride applications', icon: MessageCircle },
     { href: '/admin/slay',   label: 'Slay applications',   icon: Zap },
+    { href: '/admin/stride-select', label: 'Select applications', icon: Gem },
   ] },
   { label: 'Members', items: [
     { href: '/admin/users',      label: 'Users',      icon: Users },

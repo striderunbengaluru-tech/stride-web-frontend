@@ -55,6 +55,7 @@ const NEGOTIABLE_EXACT = new Set([
   '/privacy-policy',
   '/race-calendar',
   '/shop',
+  '/stride-select',
   '/team',
   '/terms-of-service',
 ])

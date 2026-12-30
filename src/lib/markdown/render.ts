@@ -24,6 +24,7 @@ import {
 } from '@/content/slay'
 import { MILESTONE_TIERS } from '@/lib/milestones'
 import { WHY_US, ALL_PARTNERS, PARTNER_CATEGORIES } from '@/app/partnerships/partners-data'
+import { SELECT_INTRO, SELECT_PRIVILEGES, SELECT_TERMS } from '@/app/stride-select/select-data'
 import { ALL_SERVERS, MCP_SERVER_VERSION } from '@/lib/mcp/registry'
 import { READ_LIMIT, ASK_LIMIT } from '@/lib/rate-limit'
 import FAQ from '@/content/faq.json'
@@ -103,6 +104,7 @@ export const PAGE_INDEX: { path: string; label: string; blurb: string }[] = [
   { path: '/blog', label: 'Blog', blurb: 'run recaps and community stories' },
   { path: '/team', label: 'Lead Striders', blurb: 'the people who organise the club' },
   { path: '/join-slay', label: 'Slay Run Club', blurb: "Stride's women-only sister community — social runs, fitness experiences and workshops, and how to apply" },
+  { path: '/stride-select', label: 'Stride Select', blurb: 'the loyalty programme for regulars — the six privileges and the two terms of membership' },
   { path: '/developers', label: 'Developer docs', blurb: 'the Stride Run Club API — MCP servers, /ask, markdown twins; read-only and anonymous' },
   { path: '/partnerships', label: 'Partnerships', blurb: 'brand collaborations and the partnership programme' },
   { path: '/shop', label: 'Shop', blurb: 'official Stride merchandise' },
@@ -591,6 +593,35 @@ function partnershipsMarkdown(abs: Abs): MarkdownDoc {
 }
 
 // ---------------------------------------------------------------------------
+// Stride Select
+// ---------------------------------------------------------------------------
+
+function strideSelectMarkdown(abs: Abs): MarkdownDoc {
+  return {
+    title: 'Stride Select — Stride Run Club',
+    description:
+      'The loyalty programme for members who run with Stride Run Club regularly: what members get and what keeps a membership active.',
+    body: tidy([
+      '# Stride Select — Stride Run Club',
+      '',
+      `> ${SELECT_INTRO}`,
+      '',
+      '## What members get',
+      '',
+      SELECT_PRIVILEGES.map(p => `- **${p.title}.** ${p.body}`).join('\n'),
+      '',
+      '## The terms',
+      '',
+      SELECT_TERMS.map(t => `- **${t.title}.** ${t.body}`).join('\n'),
+      '',
+      '## How to join',
+      '',
+      `Join the waitlist with the form at ${abs('/stride-select')}#waitlist: it asks for your full name, email, phone number, Instagram ID and why you want to join. Stride Select is for regulars, so keep running with Stride in the meantime. Upcoming runs: [${abs('/events')}](${abs('/events')}).`,
+    ]),
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Contact, shop, sign-up
 // ---------------------------------------------------------------------------
 
@@ -1005,6 +1036,7 @@ export async function renderMarkdownPath(
     case '/team':             return teamMarkdown(abs)
     case '/join-slay':        return joinSlayMarkdown(abs)
     case '/partnerships':     return partnershipsMarkdown(abs)
+    case '/stride-select':    return strideSelectMarkdown(abs)
     case '/contact-us':       return contactMarkdown(abs)
     case '/shop':             return shopMarkdown(abs)
     case '/become-a-member':  return becomeMemberMarkdown(abs)

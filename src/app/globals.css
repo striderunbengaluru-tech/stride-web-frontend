@@ -20,6 +20,14 @@
   --color-slay-lime: #B6F33B;
   --color-slay-ink: #0B0A0B;
 
+  /* ── Stride Select (/stride-select only) ──
+     Black, white and a titanium gold. Gold on black is 8.6:1, light gold 15:1;
+     deep gold is 4:1 and only ever the bottom of a gradient, never body type. */
+  --color-select-black: #000000;
+  --color-select-gold: #C9A45C;
+  --color-select-gold-light: #F3E3B3;
+  --color-select-gold-deep: #8C6B2E;
+
   /* ── Font Families ──
      Titles → Libre Baskerville · Body → Figtree · Uppercase (eyebrows,
      footer/metric headers) → Geist Mono. `--font-mono` is wired so the
@@ -60,6 +68,11 @@ h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-libre-baskerville), serif;
 }
 
+/* The script face for the word "Select"; the variable is set on /stride-select only. */
+.font-corinthia {
+  font-family: var(--font-corinthia), cursive;
+}
+
 .font-figtree {
   font-family: var(--font-figtree), sans-serif;
 }
@@ -76,6 +89,101 @@ h1, h2, h3, h4, h5, h6 {
 .font-eyebrow {
   font-family: var(--font-geist-mono), ui-monospace, monospace;
   text-transform: uppercase;
+}
+
+/* ── Stride Select (/stride-select only) ──
+   The footer is glass over the body colour, so the page turns the body black
+   rather than restyling the footer, and re-points the yellow accent to white
+   inside it. `:has()` keeps this in CSS: no client code, correct on first paint. */
+body:has([data-stride-select]) {
+  background-color: var(--color-select-black);
+}
+body:has([data-stride-select]) footer {
+  --color-stride-yellow-accent: var(--color-copy-white);
+}
+
+/* Embossed gold ink for the hero title. `select-foil` is the fill: a gold
+   gradient with a second highlight band, the way light breaks across foil.
+   `select-emboss` goes on a parent: a lit upper edge and a deep-gold lower
+   edge make the letters read as raised. It must be a parent, because the
+   letters themselves animate `filter` and `clip-path` during the reveal. */
+.select-foil {
+  background-image: linear-gradient(
+    172deg,
+    var(--color-select-gold-light) 0%,
+    var(--color-select-gold) 26%,
+    var(--color-select-gold-deep) 46%,
+    var(--color-select-gold-light) 55%,
+    var(--color-select-gold) 72%,
+    var(--color-select-gold-deep) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.select-emboss {
+  filter:
+    drop-shadow(0 -0.012em 0 color-mix(in srgb, var(--color-select-gold-light) 75%, transparent))
+    drop-shadow(0 0.02em 0 var(--color-select-gold-deep))
+    drop-shadow(0 0.05em 0.09em color-mix(in srgb, var(--color-select-gold-deep) 60%, transparent));
+}
+
+/* The /stride-select page reveal, in order: black, the dust, "Stride" rising
+   into focus, "Select" written by hand, the two lines of copy,
+   and the button last. Each class is the delay of one beat. `both` holds the
+   hidden first frame until the beat starts. Reduced motion gets none of it. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes selectFade {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  @keyframes selectRise {
+    from { opacity: 0; transform: translateY(0.14em); filter: blur(14px); }
+    to   { opacity: 1; transform: none; filter: blur(0); }
+  }
+  /* The pen strokes that mask "Select" (they follow the letters; see
+     select-pen-path.ts). Each path length is normalised to 1, so a dash of 1
+     is one whole stroke. */
+  @keyframes selectWrite {
+    from { stroke-dashoffset: 1; }
+    to   { stroke-dashoffset: 0; }
+  }
+  .select-intro-dust   { animation: selectFade 1.4s ease-in-out 0.35s both; }
+  .select-intro-serif  { animation: selectRise 1.5s cubic-bezier(0.16, 1, 0.3, 1) 1.1s both; }
+  /* One beat per pen stroke, timed by its length: the S, then "elect", then
+     the bar of the t. */
+  .select-write-pen    { stroke-dasharray: 1; animation: selectWrite both; }
+  .select-write-pen-1  { animation-duration: 0.8s;  animation-delay: 2s;    animation-timing-function: cubic-bezier(0.45, 0, 0.4, 1); }
+  .select-write-pen-2  { animation-duration: 1.55s; animation-delay: 2.85s; animation-timing-function: cubic-bezier(0.4, 0, 0.45, 1); }
+  .select-write-pen-3  { animation-duration: 0.2s;  animation-delay: 4.45s; animation-timing-function: ease-out; }
+  .select-intro-copy   { animation: selectFade 0.9s ease-out 4.7s both; }
+  .select-intro-cta    { animation: selectFade 0.9s ease-out 5.4s both; }
+}
+
+/* Gold sheen across the see-through waitlist button. The button must be
+   `relative overflow-hidden` for the ::after to clip. */
+@keyframes selectShimmer {
+  0%        { transform: translateX(-160%) skewX(-20deg); }
+  55%, 100% { transform: translateX(320%)  skewX(-20deg); }
+}
+.select-shimmer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--color-select-gold-light) 55%, transparent),
+    transparent
+  );
+  pointer-events: none;
+  animation: selectShimmer 3.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .select-shimmer::after { animation: none; display: none; }
 }
 
 /* ── Utility: yellow glow — used for active nav indicator dot ── */
