@@ -1,3 +1,4 @@
+import { AdminPageHeader } from '@/components/admin/admin-ui'
 import { EventForm } from '@/components/admin/event-form'
 import { createEventAction } from '@/lib/actions/admin'
 import { requireEventsAccess } from '@/lib/auth/admin-access'
@@ -11,7 +12,7 @@ export default async function NewEventPage(){
 
   return (
     <div>
-      <h1 className='text-3xl font-bold text-white mb-6'>New Event</h1>
+      <AdminPageHeader title='New event' summary='Saved as a draft until you set the status to Published.' />
       {/* Rejections (duplicate slug, validation) come back through
           useActionState inside EventForm rather than a ?slug_error redirect, so
           there is no searchParams plumbing here any more — and a rejected save

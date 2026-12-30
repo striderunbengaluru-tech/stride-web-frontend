@@ -68,6 +68,19 @@ export type Attendee = {
   location: string | null
   runs_completed: number
   role: string
+  // ── Signals across ALL of this runner's registrations (lib/admin/user-stats) ──
+  // Aggregates only: a LEAD sees these numbers without learning which events
+  // they came from.
+  /** Finished confirmed sign-ups — the show-up rate's denominator. */
+  signups: number
+  /** How many of those the runner checked in to. */
+  check_ins: number
+  /** Has paid for at least one event. */
+  paid_user: boolean
+  /** How many events they have paid for. */
+  paid_events: number
+  /** Every confirmed registration, paid or free. */
+  confirmed_events: number
 }
 
 export type EventWithAttendees = EventSummary & {

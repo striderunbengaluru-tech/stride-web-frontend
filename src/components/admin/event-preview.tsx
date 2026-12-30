@@ -235,15 +235,15 @@ export function EventPreview({ name, subtitle, pricePaise, eventDate, location, 
   const slayTheme = slay && `${anton.variable} slay-theme`
 
   return (
-    <div className='rounded-2xl overflow-hidden border border-white/15 bg-white/5'>
+    <div className='rounded-lg overflow-hidden border border-white/10'>
       {/* Header with view toggle */}
-      <div className='flex items-center justify-between px-4 py-2.5 border-b border-white/10 bg-white/5'>
-        <span className='text-white/40 text-xs font-medium'>Live Preview</span>
-        <div className='flex items-center gap-1 bg-white/8 rounded-lg p-0.5'>
+      <div className='flex items-center justify-between px-4 py-2 border-b border-white/10'>
+        <span className='text-sm font-semibold text-white'>Live preview</span>
+        <div className='flex items-center gap-0.5 rounded-md border border-white/10 bg-white/3 p-0.5'>
           <button
             onClick={() => setViewMode('mobile')}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${
-              viewMode === 'mobile' ? 'bg-stride-yellow-accent text-copy-black' : 'text-white/40 hover:text-white/70'
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium transition-colors ${
+              viewMode === 'mobile' ? 'bg-white/12 text-white' : 'text-white/50 hover:text-white'
             }`}
             aria-label='Mobile preview'
           >
@@ -252,8 +252,8 @@ export function EventPreview({ name, subtitle, pricePaise, eventDate, location, 
           </button>
           <button
             onClick={() => setViewMode('desktop')}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${
-              viewMode === 'desktop' ? 'bg-stride-yellow-accent text-copy-black' : 'text-white/40 hover:text-white/70'
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium transition-colors ${
+              viewMode === 'desktop' ? 'bg-white/12 text-white' : 'text-white/50 hover:text-white'
             }`}
             aria-label='Desktop preview'
           >

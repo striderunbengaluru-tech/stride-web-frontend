@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { Plus } from 'lucide-react'
+import { AdminPageHeader, StatStrip } from '@/components/admin/admin-ui'
 import { adminClient } from '@/lib/supabase/admin'
 import { EventsAdminClient, type AdminEventRow } from '@/components/admin/events-admin-client'
 import { validatePackageSpots, collectSpotHolds, countRetiredSpots, type SpotHoldRow } from '@/lib/events/package-spots'
@@ -8,14 +10,19 @@ import { requireEventsAccess } from '@/lib/auth/admin-access'
 import { ownerRoleFilter } from '@/lib/auth/event-access'
 import { fetchAllRows } from '@/lib/supabase/fetch-all-rows'
 import { loadEventRegistrations } from '@/lib/admin/event-registrations'
+import { ADMIN_EVENTS_PAGE_SIZE, filterEventList, pageOf, parseEventListQuery } from '@/lib/admin/event-list'
+import { computeUserStats, type StatsEvent, type StatsRegistration } from '@/lib/admin/user-stats'
 
 export const metadata = { title: 'Events — Admin' }
 
-export default async function AdminEventsPage(){
+type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> }
+
+export default async function AdminEventsPage({ searchParams }: PageProps) {
   // ADMIN sees every event; a LEAD only lead-created ones. The filter is in the
   // query, and everything below — counts, registrations — is scoped to the
   // events it returns, so nothing about an admin event reaches a lead's page.
   const { role } = await requireEventsAccess()
+  const listQuery = parseEventListQuery(await searchParams)
   const ownerRole = ownerRoleFilter(role)
 
   let eventsQuery = adminClient
@@ -24,14 +31,20 @@ export default async function AdminEventsPage(){
     .order('event_date', { ascending: false })
   if (ownerRole) eventsQuery = eventsQuery.eq('owner_role', ownerRole)
 
-  const [{ data: allEvents }, allRegCounts] = await Promise.all([
+  const [{ data: allEvents }, { data: statsEvents }, allRegCounts] = await Promise.all([
     eventsQuery,
+    // Every event, not just the visible ones: a runner's show-up rate is over
+    // their whole history. Only the resulting per-runner totals leave this
+    // function, so a LEAD still learns nothing about any single admin event.
+    adminClient
+      .from('events')
+      .select('id, status, event_date, end_date, is_test_event'),
     // Paged: these rows are counted per event, and a count is only right over
     // the whole table. An unpaged select stops at db.max_rows (1000) silently.
-    fetchAllRows<SpotHoldRow & { event_id: string; status: string; checked_in_at: string | null }>('registration counts', (from, to) =>
+    fetchAllRows<SpotHoldRow & StatsRegistration>('registration counts', (from, to) =>
       adminClient
         .from('event_registrations')
-        .select('event_id, status, created_at, selected_packages, checked_in_at')
+        .select('event_id, user_id, status, created_at, selected_packages, checked_in_at, amount_paid_paise')
         .order('id', { ascending: true })
         .range(from, to)
     ),
@@ -39,8 +52,7 @@ export default async function AdminEventsPage(){
 
   const visibleIds = new Set((allEvents ?? []).map(e => e.id as string))
   const regCounts = allRegCounts.filter(r => visibleIds.has(r.event_id))
-  // Each visible event's attendee list, for the registrations panel in its expanded row.
-  const registrations = await loadEventRegistrations(visibleIds)
+  const statsByUser = computeUserStats(allRegCounts, (statsEvents ?? []) as StatsEvent[])
 
   // Confirmed registrations per event, and — for invite-only events — how many
   // applications are still waiting on a decision.
@@ -123,41 +135,43 @@ export default async function AdminEventsPage(){
     }
   })
 
+  // Participants are loaded for the events on the page being viewed only. The
+  // ids come from `rows`, which is already scoped to what this viewer may
+  // manage, so a LEAD still cannot reach an admin event by editing the URL.
+  const pageEvents = pageOf(filterEventList(rows, listQuery), listQuery.page, ADMIN_EVENTS_PAGE_SIZE)
+  const registrations = await loadEventRegistrations(new Set(pageEvents.items.map(e => e.id)), statsByUser)
+
   const published = rows.filter(r => r.status === 'PUBLISHED').length
   const upcoming = rows.filter(r => r.status === 'PUBLISHED' && r.eventDate && new Date(r.eventDate) >= new Date()).length
   const totalConfirmed = Array.from(confirmedByEvent.values()).reduce((s, n) => s + n, 0)
 
   return (
     <div>
-      <div className='flex items-center justify-between mb-6'>
-        <div>
-          <h1 className='text-3xl font-bold text-white'>Events</h1>
-          <p className='text-white/40 text-sm mt-1'>{rows.length} total · {published} published · {upcoming} upcoming</p>
-        </div>
-        <Link
-          href='/admin/events/new'
-          className='bg-stride-yellow-accent text-copy-black font-semibold px-5 py-2.5 rounded-md hover:bg-stride-yellow-accent/90 transition-colors text-sm min-h-11 flex items-center gap-2'
-        >
-          + New Event
-        </Link>
-      </div>
+      <AdminPageHeader
+        title='Events'
+        summary={`${rows.length} total · ${published} published · ${upcoming} upcoming`}
+        action={
+          <Link
+            href='/admin/events/new'
+            className='inline-flex min-h-11 sm:min-h-9 items-center gap-1.5 rounded-md bg-stride-yellow-accent px-4 text-sm font-semibold text-copy-black transition-colors hover:bg-stride-yellow-accent/90'
+          >
+            <Plus size={15} aria-hidden='true' />
+            New event
+          </Link>
+        }
+      />
 
-      {/* Summary stats */}
-      <div className='grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6'>
-        {[
+      <StatStrip
+        className='mb-5'
+        stats={[
           { label: 'Total events', value: rows.length },
           { label: 'Published', value: published },
           { label: 'Upcoming', value: upcoming },
-          { label: 'Total registrations', value: totalConfirmed },
-        ].map(s => (
-          <div key={s.label} className='bg-white/5 border border-white/10 rounded-2xl p-4'>
-            <p className='text-white/40 text-xs'>{s.label}</p>
-            <p className='text-2xl font-bold text-stride-yellow-accent mt-1'>{s.value}</p>
-          </div>
-        ))}
-      </div>
+          { label: 'Confirmed registrations', value: totalConfirmed.toLocaleString('en-IN') },
+        ]}
+      />
 
-      <EventsAdminClient events={rows} registrations={registrations} />
+      <EventsAdminClient events={rows} registrations={registrations} initialQuery={{ ...listQuery, page: pageEvents.page }} />
     </div>
   )
 }

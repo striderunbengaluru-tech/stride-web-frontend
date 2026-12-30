@@ -4,6 +4,7 @@ import { eventRowPriceLabel, priceLabel, FREE_LABEL } from '@/lib/utils/money'
 import { ageFromDob } from '@/lib/utils/age'
 import type { SelectedPackage, AdditionalField, CustomResponses } from '@/types/event'
 import type { EventSummary, Attendee, EventWithAttendees } from '@/types/admin-registrations'
+import { NO_STATS, type UserStats } from '@/lib/admin/user-stats'
 
 type FlatRow = {
   registration_id: string
@@ -47,16 +48,58 @@ type ProfileRow = {
   location: string | null
 }
 
+/** Ids per profile request: enough to keep the request line well under URL limits. */
+const PROFILE_BATCH_SIZE = 100
+
+/**
+ * Profile columns the hand-authored admin_registrations_flat view doesn't
+ * carry, for just the runners on this page. Joined in JS rather than widening
+ * a view whose DDL this repo can't see.
+ */
+async function loadProfiles(userIds: string[]): Promise<ProfileRow[]> {
+  const batches: string[][] = []
+  for (let i = 0; i < userIds.length; i += PROFILE_BATCH_SIZE) {
+    batches.push(userIds.slice(i, i + PROFILE_BATCH_SIZE))
+  }
+
+  const results = await Promise.all(batches.map(async ids => {
+    const { data, error } = await adminClient
+      .from('users')
+      .select('id, avatar_url, contact_number, emergency_contact_number, gender, date_of_birth, location')
+      .in('id', ids)
+    if (error) {
+      console.error('loadProfiles failed:', error.message)
+      throw new Error('Could not load member profiles.')
+    }
+    return (data ?? []) as ProfileRow[]
+  }))
+
+  return results.flat()
+}
+
 /**
  * Events with their full attendee lists, for the admin Events tab. Keyed by
  * event id, and limited to `allowedEventIds` — the events the viewer may
  * manage — so a LEAD's page never receives an admin event's participants.
  *
+ * The caller passes only the events on the page being viewed, and every
+ * registration read below is filtered to them in the query. Reading the whole
+ * table for a page that shows ten events is what made the Events tab slow.
+ *
  * Server-only: reads with the service-role client, which bypasses RLS, so the
  * caller MUST have run requireEventsAccess() and computed `allowedEventIds`
  * with canManageEvent first.
+ *
+ * `statsByUser` carries each runner's show-up and paid signals, computed by the
+ * caller from the registrations it already reads.
  */
-export async function loadEventRegistrations(allowedEventIds: ReadonlySet<string>): Promise<Record<string, EventWithAttendees>> {
+export async function loadEventRegistrations(
+  allowedEventIds: ReadonlySet<string>,
+  statsByUser: ReadonlyMap<string, UserStats>,
+): Promise<Record<string, EventWithAttendees>> {
+  const eventIds = [...allowedEventIds]
+  if (eventIds.length === 0) return {}
+
   // Every read that covers a whole table is paged. PostgREST stops an unpaged
   // select at db.max_rows (1000 here) with no error and no signal, so the joins
   // below silently dropped the profile and custom-answer rows past that mark and
@@ -67,12 +110,12 @@ export async function loadEventRegistrations(allowedEventIds: ReadonlySet<string
     { data: eventSummaries },
     packageRows,
     { data: eventPricingRows },
-    profileRows,
   ] = await Promise.all([
     fetchAllRows<FlatRow>('registrations', (from, to) =>
       adminClient
         .from('admin_registrations_flat')
         .select('*')
+        .in('event_id', eventIds)
         .order('registered_at', { ascending: false })
         .order('registration_id', { ascending: true })
         .range(from, to)
@@ -80,6 +123,7 @@ export async function loadEventRegistrations(allowedEventIds: ReadonlySet<string
     adminClient
       .from('admin_event_summary')
       .select('*')
+      .in('id', eventIds)
       .order('event_date', { ascending: false }),
     // Read straight from the table rather than adding these to
     // admin_registrations_flat: that view was created by hand and its definition
@@ -89,6 +133,7 @@ export async function loadEventRegistrations(allowedEventIds: ReadonlySet<string
       adminClient
         .from('event_registrations')
         .select('id, selected_packages, amount_due_paise, custom_responses, coupon_code, coupon_percent, discount_paise')
+        .in('event_id', eventIds)
         .order('id', { ascending: true })
         .range(from, to)
     ),
@@ -98,20 +143,12 @@ export async function loadEventRegistrations(allowedEventIds: ReadonlySet<string
     // every package event, since packages leave price_paise at 0.
     adminClient
       .from('events')
-      .select('id, price_paise, packages, packages_enabled, invite_only, additional_fields, banner_images, cover_url'),
-    // Profile columns the hand-authored admin_registrations_flat view doesn't
-    // carry. Same trade as the two reads above: join in JS rather than re-author
-    // DDL this repo can't see.
-    fetchAllRows<ProfileRow>('member profiles', (from, to) =>
-      adminClient
-        .from('users')
-        .select('id, avatar_url, contact_number, emergency_contact_number, gender, date_of_birth, location')
-        .order('id', { ascending: true })
-        .range(from, to)
-    ),
+      .select('id, price_paise, packages, packages_enabled, invite_only, additional_fields, banner_images, cover_url')
+      .in('id', eventIds),
   ])
 
   const rows = flatRows
+  const profileRows = await loadProfiles([...new Set(rows.map(r => r.user_id))])
 
   const packageByRegistration = new Map<string, {
     packages: SelectedPackage[]
@@ -183,6 +220,7 @@ export async function loadEventRegistrations(allowedEventIds: ReadonlySet<string
     if (!attendeesMap.has(row.event_id)) attendeesMap.set(row.event_id, [])
     const bought = packageByRegistration.get(row.registration_id)
     const profile = profileByUser.get(row.user_id)
+    const stats = statsByUser.get(row.user_id) ?? NO_STATS
     attendeesMap.get(row.event_id)!.push({
       registration_id: row.registration_id,
       user_id: row.user_id,
@@ -207,6 +245,11 @@ export async function loadEventRegistrations(allowedEventIds: ReadonlySet<string
       location: profile?.location ?? null,
       runs_completed: row.runs_completed,
       role: row.role,
+      signups: stats.signups,
+      check_ins: stats.checkIns,
+      paid_user: stats.paid,
+      paid_events: stats.paidEvents,
+      confirmed_events: stats.confirmedEvents,
     })
   }
 

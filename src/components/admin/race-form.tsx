@@ -255,18 +255,18 @@ export function RaceForm({ action, defaultValues = {}, submitLabel }: Props) {
     <>
       {cancelModalOpen && mounted && createPortal(
         <div className='fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4' onClick={() => setCancelModalOpen(false)}>
-          <div className='bg-stride-purple-primary border border-white/15 rounded-2xl p-6 w-full max-w-sm shadow-2xl' onClick={e => e.stopPropagation()}>
+          <div className='bg-stride-purple-primary border border-white/15 rounded-lg p-6 w-full max-w-sm shadow-2xl' onClick={e => e.stopPropagation()}>
             <div className='w-12 h-12 rounded-full bg-stride-yellow-accent/15 flex items-center justify-center mb-4'>
               <AlertTriangle size={20} className='text-stride-yellow-accent' />
             </div>
-            <h2 className='text-white font-bold text-lg mb-1'>Discard your changes?</h2>
+            <h2 className='text-white font-semibold text-base mb-1'>Discard your changes?</h2>
             <p className='text-white/60 text-sm mb-1'>Anything you&apos;ve typed here will be lost.</p>
             <p className='text-white/40 text-xs mb-6'>This action cannot be undone.</p>
             <div className='flex gap-3'>
-              <button type='button' onClick={() => setCancelModalOpen(false)} className='flex-1 py-2.5 rounded-xl border border-white/15 text-white/70 text-sm hover:border-white/30 transition-colors min-h-11'>
+              <button type='button' onClick={() => setCancelModalOpen(false)} className='flex-1 py-2.5 rounded-md border border-white/15 text-white/70 text-sm hover:border-white/30 transition-colors min-h-11'>
                 Keep editing
               </button>
-              <button type='button' onClick={() => router.push(ADMIN_RACES_PATH)} className='flex-1 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white font-semibold text-sm transition-colors min-h-11'>
+              <button type='button' onClick={() => router.push(ADMIN_RACES_PATH)} className='flex-1 py-2.5 rounded-md bg-red-500 hover:bg-red-600 text-white font-semibold text-sm transition-colors min-h-11'>
                 Yes, discard
               </button>
             </div>
@@ -294,7 +294,7 @@ export function RaceForm({ action, defaultValues = {}, submitLabel }: Props) {
               setIsDirty(false)
             }}
             onInput={markDirty}
-            className='space-y-5 lg:pr-2'
+            className='space-y-4 lg:pr-2'
           >
             {formError && (
               <div role='alert' className='bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-3 text-red-400 text-sm'>
@@ -309,9 +309,9 @@ export function RaceForm({ action, defaultValues = {}, submitLabel }: Props) {
             <input type='hidden' name='status' value={status} readOnly />
 
             {/* ── STATUS ── */}
-            <div className='bg-white/4 border border-white/10 rounded-2xl px-4 py-4 sm:px-5 sm:py-5'>
+            <div className='border border-white/10 rounded-lg p-4'>
               <div className='flex items-center gap-2 mb-3'>
-                <p className='text-white/40 text-[10px] font-bold font-mono uppercase tracking-widest'>Race status</p>
+                <p className='text-sm font-semibold text-white'>Race status</p>
                 <HelpHint text='PUBLISHED: listed on /race-calendar. DRAFT: visible only in admin. CANCELLED: kept in admin with a red badge, hidden from runners.' />
               </div>
               <div className='grid grid-cols-3 gap-2'>
@@ -408,10 +408,10 @@ export function RaceForm({ action, defaultValues = {}, submitLabel }: Props) {
                         type='button'
                         onClick={() => toggleDistance(key)}
                         aria-pressed={active}
-                        className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all min-h-11 ${
+                        className={`px-3 rounded-md text-xs font-medium border transition-colors min-h-11 sm:min-h-9 ${
                           active
-                            ? 'bg-stride-yellow-accent/15 border-stride-yellow-accent text-stride-yellow-accent'
-                            : 'bg-white/5 border-white/15 text-white/55 hover:border-white/25 hover:text-white/85'
+                            ? 'bg-white/10 border-white/30 text-white'
+                            : 'bg-transparent border-white/10 text-white/55 hover:border-white/20 hover:text-white'
                         }`}
                       >
                         {RACE_DISTANCES[key].label}
@@ -423,7 +423,7 @@ export function RaceForm({ action, defaultValues = {}, submitLabel }: Props) {
                 {customDistances.length > 0 && (
                   <div className='flex flex-wrap gap-2 mt-3'>
                     {customDistances.map(d => (
-                      <span key={d} className='inline-flex items-center gap-1.5 rounded-xl border border-stride-yellow-accent/60 bg-stride-yellow-accent/10 pl-3 pr-1.5 py-1.5 text-xs font-bold text-stride-yellow-accent'>
+                      <span key={d} className='inline-flex items-center gap-1.5 rounded-md border border-white/30 bg-white/10 pl-3 pr-1.5 py-1.5 text-xs font-medium text-white'>
                         {distanceLabel(d)}
                         <button type='button' onClick={() => toggleDistance(d)} aria-label={`Remove ${d}`} className='p-1 rounded-md hover:bg-white/10'>
                           <X size={12} />
@@ -498,7 +498,7 @@ export function RaceForm({ action, defaultValues = {}, submitLabel }: Props) {
                       onDragOver={(e) => { e.preventDefault(); if (i !== imgDragOver) setImgDragOver(i) }}
                       onDrop={() => handleImageDrop(i)}
                       onDragEnd={() => { setImgDragSrc(null); setImgDragOver(null) }}
-                      className={`relative aspect-[3/4] rounded-lg overflow-hidden border bg-white/5 group ${
+                      className={`relative aspect-[3/4] rounded-md overflow-hidden border bg-white/3 group ${
                         imgDragOver === i ? 'border-stride-yellow-accent' : 'border-white/15'
                       }`}
                     >
@@ -523,7 +523,7 @@ export function RaceForm({ action, defaultValues = {}, submitLabel }: Props) {
                     <button
                       type='button'
                       onClick={() => posterFileRef.current?.click()}
-                      className='aspect-[3/4] rounded-lg border border-dashed border-white/20 text-white/40 hover:border-stride-yellow-accent/50 hover:text-white flex flex-col items-center justify-center gap-1 text-xs transition-colors'
+                      className='aspect-[3/4] rounded-md border border-dashed border-white/20 text-white/45 hover:border-white/40 hover:text-white flex flex-col items-center justify-center gap-1 text-xs transition-colors'
                     >
                       <Plus size={16} /> Add
                     </button>
@@ -546,12 +546,12 @@ export function RaceForm({ action, defaultValues = {}, submitLabel }: Props) {
               </div>
             </Widget>
 
-            <div className='flex flex-wrap items-center gap-3 pt-2'>
+            <div className='flex flex-wrap items-center gap-2 border-t border-white/10 pt-4'>
               <SubmitButton label={submitLabel} />
               <button
                 type='button'
                 onClick={() => setCancelModalOpen(true)}
-                className='text-white/60 hover:text-white px-5 py-3 rounded-md border border-white/15 hover:border-white/30 transition-colors text-sm min-h-11 flex items-center'
+                className='text-white/70 hover:text-white px-4 rounded-md border border-white/15 hover:border-white/30 transition-colors text-sm min-h-11 sm:min-h-9 flex items-center'
               >
                 Cancel
               </button>
@@ -569,7 +569,7 @@ export function RaceForm({ action, defaultValues = {}, submitLabel }: Props) {
           title='Drag to resize'
           aria-hidden='true'
         >
-          <div className='w-px h-full bg-white/10 group-hover:bg-stride-yellow-accent/50 transition-colors' />
+          <div className='w-px h-full bg-white/10 group-hover:bg-white/40 transition-colors' />
         </div>
 
         <div

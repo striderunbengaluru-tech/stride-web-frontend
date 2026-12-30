@@ -2,7 +2,8 @@
 
 import { useState, useMemo, useEffect, useRef, useTransition } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Search, ExternalLink, ShieldCheck, Phone, AlertCircle, MapPin, Cake, UserRound, CalendarPlus, Activity, ArrowUpNarrowWide, ArrowDownWideNarrow, X } from 'lucide-react'
+import clsx from 'clsx'
+import { ChevronDown, ChevronUp, Phone, AlertCircle, MapPin, Cake, UserRound, CalendarPlus, Activity, ArrowUpNarrowWide, ArrowDownWideNarrow, X, Gauge, Banknote, TicketCheck } from 'lucide-react'
 import { updateUserRoleAction } from '@/lib/actions/admin'
 import { RunnerTagBadge } from '@/components/ui/runner-tag-badge'
 import { MILESTONE_TIERS, getMilestone } from '@/lib/milestones'
@@ -10,6 +11,15 @@ import { TierBadge } from '@/components/ui/tier-badge'
 import { Avatar, Fact, GENDER_LABEL, telHref } from '@/components/admin/user-facts'
 import { ageFromDob } from '@/lib/utils/age'
 import { formatDateNumericIST } from '@/lib/utils/ist'
+import { PaidBadge, ShowUpBadge } from '@/components/admin/user-signals'
+import {
+  AdminSelect, Pager, CONTROL_HEIGHT, CONTROL_SURFACE, EmptyState, FIELD_LABEL, ICON_BUTTON, LIST_SURFACE, ROW_HOVER,
+  SearchField, Segmented, type SegmentOption,
+} from '@/components/admin/admin-ui'
+import {
+  PAID_FILTER, SHOW_UP_BUCKETS, SHOW_UP_NA, SHOW_UP_NA_LABEL,
+  compareShowUp, matchesPaidFilter, showUpBucket, showUpPercent, type PaidFilter,
+} from '@/lib/admin/user-stats'
 
 type Run = { eventName: string; eventDate: string | null; checkedInAt: string }
 
@@ -32,18 +42,36 @@ export type UserRow = {
   confirmed_count: number
   last_active_at: string | null
   runs: Run[]
+  /** Finished confirmed sign-ups — the show-up rate's denominator. */
+  signups: number
+  /** How many of those the runner checked in to. */
+  check_ins: number
+  /** Has paid for at least one event. */
+  paid_user: boolean
+  /** How many events they have paid for. */
+  paid_events: number
+  /** Every confirmed registration, paid or free. */
+  confirmed_events: number
 }
+
+const showUpStats = (u: UserRow) => ({ signups: u.signups, checkIns: u.check_ins })
 
 type RoleFilter = 'ALL' | 'ADMIN' | 'LEAD' | 'GUEST'
 
-type SortKey = 'joined' | 'runs' | 'tier'
+type SortKey = 'joined' | 'runs' | 'tier' | 'showup'
 type SortDir = 'asc' | 'desc'
 
 const SORT_LABEL: Record<SortKey, string> = {
   joined: 'Joined',
   runs: 'Runs',
   tier: 'Milestone',
+  showup: 'Show-up',
 }
+
+const SORT_OPTIONS: SegmentOption<SortKey>[] = (['joined', 'runs', 'tier', 'showup'] as const)
+  .map(key => ({ value: key, label: SORT_LABEL[key] }))
+
+const ROLE_LABEL: Record<RoleFilter, string> = { ALL: 'All', ADMIN: 'Admin', LEAD: 'Lead', GUEST: 'Guest' }
 
 // Tier position from the run count. Milestone tiers are a function of
 // `runs_completed`, so this ordering matches the runs ordering — it only differs
@@ -52,11 +80,14 @@ function tierIndexOf(runs: number): number {
   return MILESTONE_TIERS.findIndex(t => t.key === getMilestone(runs).key)
 }
 
+/** Outline tags: staff roles carry the brand accent, a guest stays neutral. */
 const ROLE_STYLES: Record<string, string> = {
-  ADMIN: 'bg-stride-yellow-accent/20 text-stride-yellow-accent',
-  LEAD: 'bg-stride-yellow-accent/12 text-stride-yellow-accent/85',
-  GUEST: 'bg-white/10 text-white/50',
+  ADMIN: 'border-stride-yellow-accent/40 text-stride-yellow-accent',
+  LEAD: 'border-stride-yellow-accent/25 text-stride-yellow-accent/80',
+  GUEST: 'border-white/15 text-white/50',
 }
+
+const ROLE_TAG = 'inline-flex rounded border px-1.5 py-px text-[10px] font-medium uppercase tracking-wide'
 
 /**
  * The roles an admin may assign, described by what they actually grant.
@@ -79,25 +110,6 @@ function fmtDate(d: string | null) {
 // run history, so the whole club in one list is a heavy DOM — this keeps it flat.
 const PAGE_SIZE = 100
 
-/**
- * The page numbers to show, elided around the current page so the control stays
- * a fixed width no matter how many pages exist. 'gap' renders as an ellipsis.
- */
-function pageWindow(current: number, total: number): (number | 'gap')[] {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
-
-  const out: (number | 'gap')[] = [1]
-  const from = Math.max(2, current - 1)
-  const to = Math.min(total - 1, current + 1)
-
-  if (from > 2) out.push('gap')
-  for (let pageNo = from; pageNo <= to; pageNo++) out.push(pageNo)
-  if (to < total - 1) out.push('gap')
-  out.push(total)
-
-  return out
-}
-
 export function UsersClient({ users }: { users: UserRow[] }) {
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('ALL')
@@ -105,6 +117,9 @@ export function UsersClient({ users }: { users: UserRow[] }) {
   const [tierFilter, setTierFilter] = useState<string>('')
   const [tierPickerOpen, setTierPickerOpen] = useState(false)
   const tierPickerRef = useRef<HTMLDivElement>(null)
+  // '' = any. Otherwise a SHOW_UP_BUCKETS key or SHOW_UP_NA.
+  const [showUpFilter, setShowUpFilter] = useState<string>('')
+  const [paidFilter, setPaidFilter] = useState<PaidFilter>('')
   const [sortKey, setSortKey] = useState<SortKey>('joined')
   const [sortDir, setSortDir] = useState<SortDir>('desc')
   const [expandedId, setExpandedId] = useState<string | null>(null)
@@ -116,8 +131,6 @@ export function UsersClient({ users }: { users: UserRow[] }) {
   const [pendingRole, setPendingRole] = useState<string>('GUEST')
   const [roleError, setRoleError] = useState<string | null>(null)
   const [rolePending, startRoleTransition] = useTransition()
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => { setMounted(true) }, [])
 
   function openRoleModal(user: UserRow) {
     setRoleError(null)
@@ -125,12 +138,34 @@ export function UsersClient({ users }: { users: UserRow[] }) {
     setRoleTarget(user)
   }
 
-  const roleCounts = useMemo(() => ({
-    ALL:   users.length,
-    ADMIN: users.filter(u => u.role === 'ADMIN').length,
-    LEAD:  users.filter(u => u.role === 'LEAD').length,
-    GUEST: users.filter(u => u.role === 'GUEST').length,
-  }), [users])
+  const roleOptions = useMemo<SegmentOption<RoleFilter>[]>(() =>
+    (['ALL', 'ADMIN', 'LEAD', 'GUEST'] as const).map(key => ({
+      value: key,
+      label: ROLE_LABEL[key],
+      count: key === 'ALL' ? users.length : users.filter(u => u.role === key).length,
+    })), [users])
+
+  // Counts are over every user, so they stay put while other filters change.
+  const signalOptions = useMemo(() => {
+    const perBucket = new Map<string, number>()
+    let paid = 0
+    for (const u of users) {
+      const key = showUpBucket(showUpStats(u))
+      perBucket.set(key, (perBucket.get(key) ?? 0) + 1)
+      if (u.paid_user) paid += 1
+    }
+    const withCount = (label: string, n: number | undefined) => `${label} (${n ?? 0})`
+    return {
+      showUp: [
+        ...SHOW_UP_BUCKETS.map(b => ({ value: b.key as string, label: withCount(b.label, perBucket.get(b.key)) })),
+        { value: SHOW_UP_NA, label: withCount(SHOW_UP_NA_LABEL, perBucket.get(SHOW_UP_NA)) },
+      ],
+      paid: [
+        { value: PAID_FILTER.PAID, label: withCount('Paid users', paid) },
+        { value: PAID_FILTER.NEVER, label: withCount('Never paid', users.length - paid) },
+      ],
+    }
+  }, [users])
 
   // Headcount per tier, shown next to each option so the admin can see where the
   // club actually sits before filtering to an empty band.
@@ -163,6 +198,8 @@ export function UsersClient({ users }: { users: UserRow[] }) {
     let result = users
     if (roleFilter !== 'ALL') result = result.filter(u => u.role === roleFilter)
     if (tierFilter) result = result.filter(u => getMilestone(u.runs_completed).key === tierFilter)
+    if (showUpFilter) result = result.filter(u => showUpBucket(showUpStats(u)) === showUpFilter)
+    if (paidFilter) result = result.filter(u => matchesPaidFilter(u.paid_user, paidFilter))
     const q = search.trim().toLowerCase()
     if (q) result = result.filter(u =>
       u.full_name?.toLowerCase().includes(q) ||
@@ -173,6 +210,8 @@ export function UsersClient({ users }: { users: UserRow[] }) {
 
     // Copy before sorting — `result` can still be the `users` prop array.
     const sorted = [...result].sort((a, b) => {
+      // Unrated runners sort last whichever way the arrow points.
+      if (sortKey === 'showup') return compareShowUp(showUpStats(a), showUpStats(b), sortDir)
       const dir = sortDir === 'asc' ? 1 : -1
       if (sortKey === 'joined') {
         return dir * (new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
@@ -185,7 +224,7 @@ export function UsersClient({ users }: { users: UserRow[] }) {
       return dir * (a.runs_completed - b.runs_completed)
     })
     return sorted
-  }, [users, search, roleFilter, tierFilter, sortKey, sortDir])
+  }, [users, search, roleFilter, tierFilter, showUpFilter, paidFilter, sortKey, sortDir])
 
   // Clamped rather than reset, so a filter that shrinks the list past the current
   // page lands on the last real page instead of rendering nothing.
@@ -193,6 +232,17 @@ export function UsersClient({ users }: { users: UserRow[] }) {
   const currentPage = Math.min(page, totalPages)
   const sliceStart = (currentPage - 1) * PAGE_SIZE
   const visible = filtered.slice(sliceStart, sliceStart + PAGE_SIZE)
+
+  const hasFilters = Boolean(search.trim()) || roleFilter !== 'ALL' || Boolean(tierFilter) || Boolean(showUpFilter) || Boolean(paidFilter)
+
+  function clearFilters() {
+    setSearch('')
+    setRoleFilter('ALL')
+    setTierFilter('')
+    setShowUpFilter('')
+    setPaidFilter('')
+    setPage(1)
+  }
 
   function goToPage(next: number) {
     setPage(Math.min(Math.max(next, 1), totalPages))
@@ -206,13 +256,10 @@ export function UsersClient({ users }: { users: UserRow[] }) {
   // the point of the design: an admin granting LEAD needs to see that it buys
   // check-in and nothing else before they grant it.
   const roleUnchanged = pendingRole === roleTarget?.role
-  const modal = roleTarget && mounted ? createPortal(
+  const modal = roleTarget ? createPortal(
     <div className='fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4' onClick={() => setRoleTarget(null)}>
-      <div className='bg-stride-purple-primary border border-white/15 rounded-2xl p-6 w-full max-w-md shadow-2xl' onClick={e => e.stopPropagation()}>
-        <div className='w-12 h-12 rounded-full flex items-center justify-center mb-4 bg-stride-yellow-accent/15'>
-          <ShieldCheck size={20} className='text-stride-yellow-accent' />
-        </div>
-        <h2 className='text-white font-bold text-lg mb-1'>Change role</h2>
+      <div role='dialog' aria-modal='true' aria-labelledby='change-role-title' className='bg-stride-purple-primary border border-white/15 rounded-lg p-5 w-full max-w-md shadow-2xl' onClick={e => e.stopPropagation()}>
+        <h2 id='change-role-title' className='text-white font-semibold text-base mb-1.5'>Change role</h2>
         <p className='text-white/60 text-sm mb-5'>
           <span className='text-white font-medium'>{roleTarget.full_name ?? roleTarget.email ?? roleTarget.username ?? 'This user'}</span>
           {' '}is currently <span className='text-white font-medium'>{roleTarget.role}</span>.
@@ -229,10 +276,10 @@ export function UsersClient({ users }: { users: UserRow[] }) {
                 aria-checked={selected}
                 disabled={rolePending}
                 onClick={() => setPendingRole(opt.value)}
-                className={`text-left rounded-xl border px-4 py-3 transition-colors disabled:opacity-60 ${
+                className={`text-left rounded-md border px-3.5 py-2.5 transition-colors disabled:opacity-60 ${
                   selected
                     ? 'border-stride-yellow-accent/60 bg-stride-yellow-accent/10'
-                    : 'border-white/12 bg-white/4 hover:border-white/25'
+                    : 'border-white/10 bg-white/3 hover:border-white/25'
                 }`}
               >
                 <span className={`block text-sm font-semibold ${selected ? 'text-stride-yellow-accent' : 'text-white'}`}>
@@ -245,15 +292,16 @@ export function UsersClient({ users }: { users: UserRow[] }) {
         </div>
 
         {roleError && (
-          <div className='bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2.5 text-red-400 text-xs mb-4'>
+          <div role='alert' className='bg-red-500/10 border border-red-500/30 rounded-md px-3 py-2.5 text-red-400 text-xs mb-4'>
             {roleError}
           </div>
         )}
-        <div className='flex gap-3'>
+        <div className='flex gap-2'>
           <button
+            type='button'
             onClick={() => setRoleTarget(null)}
             disabled={rolePending}
-            className='flex-1 py-2.5 rounded-xl border border-white/15 text-white/70 text-sm hover:border-white/30 transition-colors disabled:opacity-60'
+            className='flex-1 min-h-11 sm:min-h-9 rounded-md border border-white/15 text-white/70 text-sm hover:border-white/30 hover:text-white transition-colors disabled:opacity-60'
           >
             Cancel
           </button>
@@ -269,7 +317,7 @@ export function UsersClient({ users }: { users: UserRow[] }) {
                 else setRoleTarget(null)
               })
             }}
-            className='flex-1 py-2.5 rounded-xl font-semibold text-sm transition-colors disabled:opacity-40 bg-stride-yellow-accent text-copy-black hover:bg-stride-yellow-accent/90'
+            className='flex-1 min-h-11 sm:min-h-9 rounded-md font-semibold text-sm transition-colors disabled:opacity-40 bg-stride-yellow-accent text-copy-black hover:bg-stride-yellow-accent/90'
           >
             {rolePending ? 'Updating…' : roleUnchanged ? 'No change' : `Make ${pendingRole.toLowerCase()}`}
           </button>
@@ -280,64 +328,51 @@ export function UsersClient({ users }: { users: UserRow[] }) {
   ) : null
 
   return (
-    <div className='space-y-4'>
+    <div className='space-y-3'>
       {modal}
 
-      {/* Search + role filter */}
-      <div className='flex flex-col sm:flex-row gap-3'>
-        <div className='relative flex-1'>
-          <Search size={15} className='absolute left-3.5 top-1/2 -translate-y-1/2 text-white/30 pointer-events-none' />
-          <input
-            type='text'
-            placeholder='Search name, email, username, or tag…'
-            value={search}
-            onChange={e => { setSearch(e.target.value); setPage(1) }}
-            className='w-full bg-white/8 border border-white/20 rounded-xl pl-10 pr-4 py-2.5 text-white text-sm placeholder:text-white/25 focus:outline-none focus:border-stride-yellow-accent/60 transition-colors'
-          />
-        </div>
-        <div className='flex gap-1 bg-white/5 border border-white/10 rounded-xl p-1 shrink-0'>
-          {(['ALL', 'ADMIN', 'LEAD', 'GUEST'] as RoleFilter[]).map(r => (
-            <button
-              key={r}
-              onClick={() => { setRoleFilter(r); setPage(1) }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${
-                roleFilter === r
-                  ? 'bg-stride-yellow-accent text-copy-black shadow-sm'
-                  : 'text-white/50 hover:text-white'
-              }`}
-            >
-              {r === 'ALL' ? 'All' : r.charAt(0) + r.slice(1).toLowerCase()}
-              <span className='ml-1 opacity-60'>({roleCounts[r]})</span>
-            </button>
-          ))}
-        </div>
+      {/* Search, then every filter on one wrapping row */}
+      <SearchField
+        id='admin-users-search'
+        label='Search users'
+        placeholder='Search name, email, username, or tag…'
+        value={search}
+        onChange={value => { setSearch(value); setPage(1) }}
+      />
+      <div className='flex flex-wrap items-center gap-2'>
+        <Segmented
+          label='Filter by role'
+          options={roleOptions}
+          value={roleFilter}
+          onChange={value => { setRoleFilter(value); setPage(1) }}
+        />
 
         {/* Milestone tier filter — badge + name, clearable */}
-        <div ref={tierPickerRef} className='relative shrink-0'>
-          <div className='flex items-center gap-1 bg-white/5 border border-white/10 rounded-xl p-1'>
+        <div ref={tierPickerRef} className='relative'>
+          <div className={clsx(CONTROL_SURFACE, 'flex items-center', selectedTier && 'border-white/35 bg-white/8')}>
             <button
               type='button'
               onClick={() => setTierPickerOpen(o => !o)}
               aria-expanded={tierPickerOpen}
               aria-haspopup='listbox'
-              className='flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-white/70 hover:text-white hover:bg-white/8 transition-colors min-h-8'
+              className={clsx(CONTROL_HEIGHT, 'flex items-center gap-2 rounded-md px-3 text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-stride-yellow-accent/40')}
             >
               {selectedTier ? (
                 <>
                   <TierBadge tier={selectedTier} size='xs' decorative />
-                  <span className='text-white'>{selectedTier.label}</span>
+                  <span>{selectedTier.label}</span>
                 </>
               ) : (
                 <span>All tiers</span>
               )}
-              <ChevronDown size={13} className={`text-white/40 transition-transform ${tierPickerOpen ? 'rotate-180' : ''}`} aria-hidden='true' />
+              <ChevronDown size={14} className={clsx('text-white/35 transition-transform', tierPickerOpen && 'rotate-180')} aria-hidden='true' />
             </button>
             {selectedTier && (
               <button
                 type='button'
                 onClick={() => { setTierFilter(''); setTierPickerOpen(false); setPage(1) }}
                 aria-label='Clear milestone filter'
-                className='flex items-center justify-center min-w-8 h-8 rounded-lg text-white/50 hover:text-white hover:bg-white/8 transition-colors'
+                className={ICON_BUTTON}
               >
                 <X size={14} aria-hidden='true' />
               </button>
@@ -348,20 +383,21 @@ export function UsersClient({ users }: { users: UserRow[] }) {
             <div
               role='listbox'
               aria-label='Filter by milestone tier'
-              className='absolute left-0 sm:right-0 sm:left-auto top-full mt-1 z-30 w-60 bg-stride-purple-primary border border-white/15 rounded-xl shadow-2xl overflow-hidden'
+              className='absolute left-0 top-full mt-1 z-30 w-60 bg-stride-purple-primary border border-white/15 rounded-md shadow-2xl overflow-hidden'
             >
               <button
                 type='button'
                 role='option'
                 aria-selected={!tierFilter}
                 onClick={() => { setTierFilter(''); setTierPickerOpen(false); setPage(1) }}
-                className={`w-full text-left px-3 py-2.5 flex items-center gap-2.5 text-xs transition-colors border-b border-white/8 hover:bg-white/5 ${
-                  !tierFilter ? 'bg-stride-yellow-accent/8 text-white' : 'text-white/70'
-                }`}
+                className={clsx(
+                  'w-full min-h-11 sm:min-h-9 text-left px-3 py-2 flex items-center gap-2.5 text-xs transition-colors border-b border-white/10 hover:bg-white/5',
+                  !tierFilter ? 'bg-white/8 text-white' : 'text-white/70',
+                )}
               >
-                <span className='w-5 shrink-0' aria-hidden='true' />
+                <span className='w-6 shrink-0' aria-hidden='true' />
                 <span className='flex-1 font-medium'>All tiers</span>
-                <span className='text-white/40 tabular-nums'>{users.length}</span>
+                <span className='text-white/40 font-mono tabular-nums'>{users.length}</span>
               </button>
               {MILESTONE_TIERS.map(tier => (
                 <button
@@ -370,40 +406,58 @@ export function UsersClient({ users }: { users: UserRow[] }) {
                   role='option'
                   aria-selected={tierFilter === tier.key}
                   onClick={() => { setTierFilter(tier.key); setTierPickerOpen(false); setPage(1) }}
-                  className={`w-full text-left px-3 py-2.5 flex items-center gap-2.5 text-xs transition-colors border-b border-white/8 last:border-b-0 hover:bg-white/5 ${
-                    tierFilter === tier.key ? 'bg-stride-yellow-accent/8 text-white' : 'text-white/70'
-                  }`}
+                  className={clsx(
+                    'w-full min-h-11 sm:min-h-9 text-left px-3 py-2 flex items-center gap-2.5 text-xs transition-colors border-b border-white/10 last:border-b-0 hover:bg-white/5',
+                    tierFilter === tier.key ? 'bg-white/8 text-white' : 'text-white/70',
+                  )}
                 >
                   <TierBadge tier={tier} size='sm' decorative />
                   <span className='flex-1 font-medium line-clamp-1'>{tier.label}</span>
-                  <span className='text-white/40 tabular-nums'>{tierCounts[tier.key] ?? 0}</span>
+                  <span className='text-white/40 font-mono tabular-nums'>{tierCounts[tier.key] ?? 0}</span>
                 </button>
               ))}
             </div>
           )}
         </div>
 
+        <AdminSelect
+          id='admin-users-showup'
+          label='Filter by show-up rate'
+          hideLabel
+          value={showUpFilter}
+          allLabel='Any show-up rate'
+          options={signalOptions.showUp}
+          onChange={value => { setShowUpFilter(value); setPage(1) }}
+          icon={<Gauge size={14} />}
+          className='w-full sm:w-52'
+        />
+        <AdminSelect
+          id='admin-users-paid'
+          label='Filter by paid users'
+          hideLabel
+          value={paidFilter}
+          allLabel='Paid and unpaid'
+          options={signalOptions.paid}
+          onChange={value => { setPaidFilter(value as PaidFilter); setPage(1) }}
+          icon={<Banknote size={14} />}
+          className='w-full sm:w-48'
+        />
+
         {/* Sort — key picker + direction toggle */}
-        <div className='flex items-center gap-1 bg-white/5 border border-white/10 rounded-xl p-1 shrink-0'>
-          {(['joined', 'runs', 'tier'] as SortKey[]).map(k => (
-            <button
-              key={k}
-              onClick={() => { setSortKey(k); setPage(1) }}
-              aria-pressed={sortKey === k}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${
-                sortKey === k
-                  ? 'bg-stride-yellow-accent text-copy-black shadow-sm'
-                  : 'text-white/50 hover:text-white'
-              }`}
-            >
-              {SORT_LABEL[k]}
-            </button>
-          ))}
+        <div className='flex items-center gap-1 lg:ml-auto'>
+          <span className={clsx(FIELD_LABEL, 'mr-1')}>Sort</span>
+          <Segmented
+            label='Sort users by'
+            options={SORT_OPTIONS}
+            value={sortKey}
+            onChange={value => { setSortKey(value); setPage(1) }}
+          />
           <button
+            type='button'
             onClick={() => { setSortDir(d => (d === 'asc' ? 'desc' : 'asc')); setPage(1) }}
             title={sortDir === 'asc' ? 'Ascending — click for descending' : 'Descending — click for ascending'}
             aria-label={`Sort direction: ${sortDir === 'asc' ? 'ascending' : 'descending'}`}
-            className='flex items-center justify-center min-w-8 h-8 rounded-lg text-white/60 hover:text-white hover:bg-white/8 transition-colors'
+            className={ICON_BUTTON}
           >
             {sortDir === 'asc'
               ? <ArrowUpNarrowWide size={15} aria-hidden='true' />
@@ -412,255 +466,236 @@ export function UsersClient({ users }: { users: UserRow[] }) {
         </div>
       </div>
 
-      {/* Empty state */}
-      {filtered.length === 0 && (
-        <div className='text-center py-16'>
-          <p className='text-white/30 text-sm'>
-            {selectedTier
-              ? `No ${selectedTier.label} athletes match these filters.`
-              : 'No users match your search.'}
-          </p>
-          {selectedTier && (
-            <button
-              type='button'
-              onClick={() => { setTierFilter(''); setPage(1) }}
-              className='mt-3 text-stride-yellow-accent text-xs font-semibold underline underline-offset-2 hover:no-underline min-h-11'
-            >
-              Clear the milestone filter
-            </button>
-          )}
-        </div>
-      )}
+      {/* Result count — and the one way back out of a stack of filters */}
+      <div className='flex min-h-6 items-center gap-3 text-xs text-white/45'>
+        <p className='font-mono tabular-nums' aria-live='polite'>
+          {hasFilters
+            ? `${filtered.length.toLocaleString('en-IN')} of ${users.length.toLocaleString('en-IN')} users`
+            : `${users.length.toLocaleString('en-IN')} users`}
+        </p>
+        {hasFilters && (
+          <button
+            type='button'
+            onClick={clearFilters}
+            className='text-white/70 underline underline-offset-2 hover:text-white'
+          >
+            Clear filters
+          </button>
+        )}
+        {/* Also above the list: at 100 rows a page, the pager at the bottom is
+            a long scroll away and easy to never find. */}
+        <Pager
+          compact
+          label='User list pages, top'
+          page={currentPage}
+          totalPages={totalPages}
+          start={sliceStart}
+          shown={visible.length}
+          total={filtered.length}
+          onPage={goToPage}
+          className='ml-auto'
+        />
+      </div>
 
-      {/* User cards */}
-      <div className='space-y-2'>
-        {visible.map(u => {
-          const isExpanded = expandedId === u.id
-          const profileHref = u.username ? `/profile/${u.username}` : null
-          const displayName = u.full_name ?? '—'
+      {filtered.length === 0 ? (
+        <EmptyState>No users match these filters.</EmptyState>
+      ) : (
+        // No overflow-hidden: the badge tooltips must be able to escape a row.
+        <div className={LIST_SURFACE}>
+          {/* Column headings — only where the columns actually line up */}
+          <div className={clsx(FIELD_LABEL, 'hidden lg:flex items-center gap-3 px-4 py-2 rounded-t-lg bg-white/3')}>
+            <span className='flex-1'>User</span>
+            <span className='w-36'>Milestone</span>
+            <span className='w-12 text-right'>Runs</span>
+            <span className='w-16 text-center'>Role</span>
+            <span className='w-30' aria-hidden='true' />
+          </div>
 
-          return (
-            <div
-              key={u.id}
-              className='bg-white/5 border border-white/10 rounded-2xl overflow-hidden hover:border-white/20 transition-colors'
-            >
-              {/* Main row */}
-              <div className='flex items-center gap-3 px-4 py-3.5'>
+          {visible.map(u => {
+            const isExpanded = expandedId === u.id
+            const profileHref = u.username ? `/profile/${u.username}` : null
+            const displayName = u.full_name ?? '—'
+            const tier = getMilestone(u.runs_completed)
+            const percent = showUpPercent(showUpStats(u))
 
-                {/* Avatar */}
-                {profileHref ? (
-                  <a href={profileHref} target='_blank' rel='noopener noreferrer' className='shrink-0 relative group/av' onClick={e => e.stopPropagation()}>
-                    <Avatar url={u.avatar_url} name={u.full_name} size='lg' />
-                    <div className='absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover/av:opacity-100 flex items-center justify-center transition-opacity'>
-                      <ExternalLink size={12} className='text-white' />
+            return (
+              <div key={u.id} className='first:rounded-t-lg last:rounded-b-lg'>
+                {/* Main row */}
+                <div className={clsx('flex items-center gap-3 px-3 py-2.5 sm:px-4', ROW_HOVER, isExpanded && 'bg-white/3')}>
+
+                  {/* Avatar */}
+                  {profileHref ? (
+                    <a href={profileHref} target='_blank' rel='noopener noreferrer' aria-label={`Open ${displayName}'s profile`} className='shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-stride-yellow-accent/60'>
+                      <Avatar url={u.avatar_url} name={u.full_name} size='md' />
+                    </a>
+                  ) : (
+                    <Avatar url={u.avatar_url} name={displayName} size='md' />
+                  )}
+
+                  {/* Name + signals + email */}
+                  <div className='flex-1 min-w-0'>
+                    <div className='flex items-center gap-1.5 flex-wrap'>
+                      {profileHref ? (
+                        <a href={profileHref} target='_blank' rel='noopener noreferrer'
+                          className='text-white font-medium text-sm hover:underline underline-offset-2 truncate max-w-40 sm:max-w-none'>
+                          {displayName}
+                        </a>
+                      ) : (
+                        <p className='font-medium text-sm truncate text-white'>
+                          {displayName}
+                        </p>
+                      )}
+                      {u.runner_tag && <RunnerTagBadge tag={u.runner_tag} size='xs' />}
+                      <PaidBadge paidEvents={u.paid_events} confirmedEvents={u.confirmed_events} />
+                      <ShowUpBadge stats={showUpStats(u)} />
                     </div>
-                  </a>
-                ) : (
-                  <Avatar url={u.avatar_url} name={displayName} size='lg' />
-                )}
-
-                {/* Name + email + tag */}
-                <div className='flex-1 min-w-0'>
-                  <div className='flex items-center gap-1.5 flex-wrap'>
-                    {profileHref ? (
-                      <a href={profileHref} target='_blank' rel='noopener noreferrer' onClick={e => e.stopPropagation()}
-                        className='text-white font-semibold text-sm hover:text-stride-yellow-accent transition-colors truncate max-w-[160px] sm:max-w-none'>
-                        {displayName}
-                      </a>
-                    ) : (
-                      <p className='font-semibold text-sm truncate text-white'>
-                        {displayName}
-                      </p>
-                    )}
-                    {u.runner_tag && <RunnerTagBadge tag={u.runner_tag} size='xs' />}
+                    <p className='text-white/45 text-xs truncate mt-0.5'>{u.email}</p>
+                    <p className='text-white/30 text-xs truncate'>
+                      {u.username ? `@${u.username}` : '—'}
+                      {' · '}
+                      Joined {fmtDate(u.created_at)}
+                    </p>
                   </div>
-                  <p className='text-white/40 text-xs truncate mt-0.5'>{u.email}</p>
-                  <p className='text-white/25 text-xs'>
-                    {u.username ? `@${u.username}` : '—'}
-                    {' · '}
-                    Joined {fmtDate(u.created_at)}
+
+                  {/* Tier, runs, role and the role action sit in the row once it
+                      is wide enough (from md the sidebar takes 240px, so that is
+                      lg). Below that they drop to the strip under the name. */}
+                  <div className='hidden lg:flex items-center gap-1.5 w-36 shrink-0'>
+                    <TierBadge tier={tier} size='sm' decorative />
+                    <span className='line-clamp-1 text-white/60 text-xs'>{tier.label}</span>
+                  </div>
+
+                  {/* Runs — fixed width so alignment never shifts */}
+                  <p className='hidden lg:block w-12 shrink-0 text-right font-mono text-sm tabular-nums text-white'>
+                    {u.runs_completed}
                   </p>
+
+                  {/* Role tag — fixed width */}
+                  <div className='hidden lg:flex w-16 shrink-0 justify-center'>
+                    <span className={clsx(ROLE_TAG, ROLE_STYLES[u.role] ?? ROLE_STYLES.GUEST)}>{u.role}</span>
+                  </div>
+
+                  <div className='flex lg:w-30 shrink-0 items-center justify-end gap-1'>
+                    <button
+                      type='button'
+                      onClick={() => openRoleModal(u)}
+                      className='hidden lg:inline-flex min-h-8 items-center rounded-md px-2 text-xs text-white/45 hover:bg-white/8 hover:text-white transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-stride-yellow-accent/40'
+                    >
+                      Change role
+                    </button>
+                    {/* Always available so admins can drill into any user */}
+                    <button
+                      type='button'
+                      onClick={() => setExpandedId(isExpanded ? null : u.id)}
+                      aria-expanded={isExpanded}
+                      aria-label={isExpanded ? `Hide details for ${displayName}` : `Show details for ${displayName}`}
+                      className={ICON_BUTTON}
+                    >
+                      {isExpanded ? <ChevronUp size={14} aria-hidden='true' /> : <ChevronDown size={14} aria-hidden='true' />}
+                    </button>
+                  </div>
                 </div>
 
-                {/* Milestone tier — hidden on the narrowest rows so the runs
-                    count and role pill keep their fixed slots */}
-                {/* Badge always, label only where there's room — with a tier
-                    filter available the badge has to be visible on a phone for a
-                    filtered result to make sense. */}
-                <div className='flex items-center gap-1.5 w-8 md:w-36 shrink-0'>
-                  <TierBadge tier={getMilestone(u.runs_completed)} size='md' />
-                  <span className='hidden md:line-clamp-1 text-white/60 text-xs font-medium'>
-                    {getMilestone(u.runs_completed).label}
+                {/* Narrow: tier, runs, role + admin action. The tier badge stays
+                    visible here — with a tier filter on, a filtered list has to
+                    show the tier it was filtered by. */}
+                <div className='lg:hidden flex items-center gap-2 pl-3 pr-1 pb-1 sm:pl-4 sm:pr-2'>
+                  <TierBadge tier={tier} size='sm' decorative={false} />
+                  <span className='text-xs text-white/60'>
+                    <span className='font-mono tabular-nums text-white'>{u.runs_completed}</span> runs
                   </span>
+                  <span className={clsx(ROLE_TAG, ROLE_STYLES[u.role] ?? ROLE_STYLES.GUEST)}>{u.role}</span>
+                  <button
+                    type='button'
+                    onClick={() => openRoleModal(u)}
+                    className='ml-auto min-h-11 sm:min-h-8 rounded-md px-2 text-xs text-white/55 hover:bg-white/8 hover:text-white transition-colors'
+                  >
+                    Change role
+                  </button>
                 </div>
 
-                {/* Runs — fixed width so alignment never shifts */}
-                <div className='flex flex-col items-center w-10 shrink-0'>
-                  <p className='text-stride-yellow-accent font-bold text-lg leading-none tabular-nums'>{u.runs_completed}</p>
-                  <p className='text-white/30 text-[10px] mt-0.5'>runs</p>
-                </div>
+                {/* Expanded details — profile facts + run history */}
+                {isExpanded && (
+                  <div className='border-t border-white/10 bg-white/2'>
 
-                {/* Role pill — fixed width */}
-                <div className='hidden sm:flex w-16 shrink-0 justify-center'>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${ROLE_STYLES[u.role] ?? 'bg-white/10 text-white/50'}`}>
-                    {u.role}
-                  </span>
-                </div>
-
-                {/* Admin toggle */}
-                <button
-                  type='button'
-                  onClick={e => { e.stopPropagation(); openRoleModal(u) }}
-                  className='hidden sm:block shrink-0 text-xs text-white/35 hover:text-stride-yellow-accent transition-colors whitespace-nowrap'
-                >
-                  Change role
-                </button>
-
-                {/* Expand button — always available so admins can drill into any user */}
-                <button
-                  onClick={() => setExpandedId(isExpanded ? null : u.id)}
-                  className='text-white/25 hover:text-white/60 transition-colors shrink-0 p-1.5 rounded-lg hover:bg-white/5'
-                  aria-label={isExpanded ? 'Hide details' : 'Show details'}
-                >
-                  {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                </button>
-              </div>
-
-              {/* Mobile: role + admin action */}
-              <div className='sm:hidden flex items-center gap-2 px-4 pb-3 -mt-1'>
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${ROLE_STYLES[u.role] ?? 'bg-white/10 text-white/50'}`}>
-                  {u.role}
-                </span>
-                <button
-                  type='button'
-                  onClick={() => openRoleModal(u)}
-                  className='ml-auto text-xs text-white/35 hover:text-stride-yellow-accent transition-colors'
-                >
-                  Change role
-                </button>
-              </div>
-
-              {/* Expanded details — profile facts + run history */}
-              {isExpanded && (
-                <div className='border-t border-white/8 bg-white/2'>
-
-                  {/* Profile facts grid */}
-                  <div className='px-4 py-4'>
-                    <p className='text-white/25 text-[10px] font-mono uppercase tracking-widest mb-3'>Profile</p>
-                    <div className='grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3'>
-                      <Fact icon={<CalendarPlus size={12} />} label='Joined' value={fmtDate(u.created_at)} />
-                      <Fact icon={<Activity size={12} />} label='Last active' value={u.last_active_at ? fmtDate(u.last_active_at) : '—'} />
-                      <Fact icon={<UserRound size={12} />} label='Gender' value={u.gender ? GENDER_LABEL[u.gender] ?? u.gender : '—'} />
-                      <Fact icon={<Cake size={12} />} label='Age' value={(() => {
-                        const age = ageFromDob(u.date_of_birth)
-                        return age !== null ? `${age} years` : '—'
-                      })()} />
-                      <Fact
-                        icon={<Phone size={12} />}
-                        label='Contact'
-                        value={u.contact_number ?? '—'}
-                        href={telHref(u.contact_number)}
-                      />
-                      <Fact
-                        icon={<AlertCircle size={12} />}
-                        label='Emergency contact'
-                        value={u.emergency_contact_number ?? '—'}
-                        href={telHref(u.emergency_contact_number)}
-                      />
-                      <Fact icon={<MapPin size={12} />} label='Location' value={u.location ?? '—'} />
-                      <Fact
-                        icon={<span className='text-stride-yellow-accent text-[11px] font-bold'>✓</span>}
-                        label='Confirmed registrations'
-                        value={`${u.confirmed_count} · ${u.runs.length} checked in`}
-                      />
+                    {/* Profile facts grid */}
+                    <div className='px-4 py-4'>
+                      <p className={clsx(FIELD_LABEL, 'mb-3')}>Profile</p>
+                      <div className='grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3'>
+                        <Fact icon={<CalendarPlus size={12} />} label='Joined' value={fmtDate(u.created_at)} />
+                        <Fact icon={<Activity size={12} />} label='Last active' value={u.last_active_at ? fmtDate(u.last_active_at) : '—'} />
+                        <Fact icon={<UserRound size={12} />} label='Gender' value={u.gender ? GENDER_LABEL[u.gender] ?? u.gender : '—'} />
+                        <Fact icon={<Cake size={12} />} label='Age' value={(() => {
+                          const age = ageFromDob(u.date_of_birth)
+                          return age !== null ? `${age} years` : '—'
+                        })()} />
+                        <Fact
+                          icon={<Phone size={12} />}
+                          label='Contact'
+                          value={u.contact_number ?? '—'}
+                          href={telHref(u.contact_number)}
+                        />
+                        <Fact
+                          icon={<AlertCircle size={12} />}
+                          label='Emergency contact'
+                          value={u.emergency_contact_number ?? '—'}
+                          href={telHref(u.emergency_contact_number)}
+                        />
+                        <Fact icon={<MapPin size={12} />} label='Location' value={u.location ?? '—'} />
+                        <Fact
+                          icon={<TicketCheck size={12} />}
+                          label='Confirmed registrations'
+                          value={`${u.confirmed_count} · ${u.runs.length} checked in`}
+                        />
+                        <Fact
+                          icon={<Gauge size={12} />}
+                          label='Show-up rate'
+                          value={`${percent === null ? 'NA' : `${percent}%`} · ${u.check_ins} of ${u.signups} finished sign-ups`}
+                        />
+                        <Fact
+                          icon={<Banknote size={12} />}
+                          label='Paid user'
+                          value={u.paid_user ? `Yes · paid for ${u.paid_events} of ${u.confirmed_events} confirmed events` : 'No paid event yet'}
+                        />
+                      </div>
+                      {u.bio && (
+                        <div className='mt-4 pt-3 border-t border-white/10'>
+                          <p className={clsx(FIELD_LABEL, 'mb-1.5')}>Bio</p>
+                          <p className='text-white/70 text-sm leading-snug line-clamp-3'>{u.bio}</p>
+                        </div>
+                      )}
                     </div>
-                    {u.bio && (
-                      <div className='mt-4 pt-3 border-t border-white/5'>
-                        <p className='text-white/25 text-[10px] font-mono uppercase tracking-widest mb-1.5'>Bio</p>
-                        <p className='text-white/60 text-sm leading-snug line-clamp-3'>{u.bio}</p>
+
+                    {/* Run history */}
+                    {u.runs.length > 0 && (
+                      <div className='px-4 py-3 border-t border-white/10 space-y-2'>
+                        <p className={clsx(FIELD_LABEL, 'mb-2.5')}>Run history</p>
+                        {u.runs.map((run, i) => (
+                          <div key={i} className='flex items-center justify-between gap-3'>
+                            <p className='text-white/70 text-sm truncate'>{run.eventName}</p>
+                            <p className='text-white/40 text-xs font-mono tabular-nums shrink-0'>{fmtDate(run.checkedInAt)}</p>
+                          </div>
+                        ))}
                       </div>
                     )}
                   </div>
-
-                  {/* Run history */}
-                  {u.runs.length > 0 && (
-                    <div className='px-4 py-3 border-t border-white/5 space-y-2'>
-                      <p className='text-white/25 text-[10px] font-mono uppercase tracking-widest mb-2.5'>Run history</p>
-                      {u.runs.map((run, i) => (
-                        <div key={i} className='flex items-center justify-between gap-3'>
-                          <p className='text-white/65 text-sm truncate'>{run.eventName}</p>
-                          <p className='text-white/25 text-xs shrink-0'>{fmtDate(run.checkedInAt)}</p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )
-        })}
-      </div>
-
-      {/* Pager — only earns its space once there is a second page */}
-      {totalPages > 1 && (
-        <nav aria-label='User list pages' className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-5'>
-          <p className='text-white/40 text-xs tabular-nums text-center sm:text-left order-2 sm:order-1'>
-            Showing {(sliceStart + 1).toLocaleString('en-IN')}–{(sliceStart + visible.length).toLocaleString('en-IN')}
-            {' of '}{filtered.length.toLocaleString('en-IN')}
-          </p>
-
-          <div className='flex items-center justify-center gap-1 order-1 sm:order-2'>
-            <button
-              type='button'
-              onClick={() => goToPage(currentPage - 1)}
-              disabled={currentPage === 1}
-              aria-label='Previous page'
-              className='flex items-center justify-center min-w-11 min-h-11 rounded-md text-white/60 hover:text-white hover:bg-white/8 disabled:opacity-25 disabled:hover:bg-transparent transition-colors'
-            >
-              <ChevronLeft size={16} aria-hidden='true' />
-            </button>
-
-            {/* Numbered pages are desktop-only — at 375px they cannot all fit
-                at a 44px touch target, so mobile gets the counter below. */}
-            <div className='hidden sm:flex items-center gap-1'>
-              {pageWindow(currentPage, totalPages).map((item, i) =>
-                item === 'gap' ? (
-                  <span key={`gap-${i}`} className='px-1 text-white/25 text-xs' aria-hidden='true'>…</span>
-                ) : (
-                  <button
-                    key={item}
-                    type='button'
-                    onClick={() => goToPage(item)}
-                    aria-label={`Page ${item}`}
-                    aria-current={item === currentPage ? 'page' : undefined}
-                    className={`min-w-11 min-h-11 rounded-md text-xs font-medium tabular-nums transition-colors ${
-                      item === currentPage
-                        ? 'bg-stride-yellow-accent text-copy-black'
-                        : 'text-white/60 hover:text-white hover:bg-white/8'
-                    }`}
-                  >
-                    {item}
-                  </button>
-                )
-              )}
-            </div>
-
-            <p className='sm:hidden px-2 text-white/60 text-xs font-medium tabular-nums' aria-live='polite'>
-              Page {currentPage} of {totalPages}
-            </p>
-
-            <button
-              type='button'
-              onClick={() => goToPage(currentPage + 1)}
-              disabled={currentPage === totalPages}
-              aria-label='Next page'
-              className='flex items-center justify-center min-w-11 min-h-11 rounded-md text-white/60 hover:text-white hover:bg-white/8 disabled:opacity-25 disabled:hover:bg-transparent transition-colors'
-            >
-              <ChevronRight size={16} aria-hidden='true' />
-            </button>
-          </div>
-        </nav>
+                )}
+              </div>
+            )
+          })}
+        </div>
       )}
+
+      <Pager
+        label='User list pages'
+        page={currentPage}
+        totalPages={totalPages}
+        start={sliceStart}
+        shown={visible.length}
+        total={filtered.length}
+        onPage={goToPage}
+        className='mt-5'
+      />
     </div>
   )
 }

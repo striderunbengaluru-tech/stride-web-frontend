@@ -567,7 +567,7 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
       {/* ── Banner image cropper modal ── */}
       {cropSrc && (
         <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-6'>
-          <div className='bg-stride-purple-primary border border-white/15 rounded-xl p-3 w-full max-w-sm flex flex-col gap-2.5'>
+          <div className='bg-stride-purple-primary border border-white/15 rounded-md p-3 w-full max-w-sm flex flex-col gap-2.5'>
             <p className='text-white/60 text-xs px-1'>Drag to reposition · Fixed 3:4 poster ratio</p>
             <div className='flex justify-center overflow-hidden rounded-lg'>
               <ReactCrop crop={crop} onChange={setCrop} aspect={3 / 4} keepSelection style={{ maxHeight: '50vh', maxWidth: '100%' }}>
@@ -605,18 +605,18 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
       {/* ── Cancel confirmation modal (portal) ── */}
       {cancelModalOpen && cancelModalMounted && createPortal(
         <div className='fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4' onClick={() => setCancelModalOpen(false)}>
-          <div className='bg-stride-purple-primary border border-white/15 rounded-2xl p-6 w-full max-w-sm shadow-2xl' onClick={e => e.stopPropagation()}>
+          <div className='bg-stride-purple-primary border border-white/15 rounded-lg p-6 w-full max-w-sm shadow-2xl' onClick={e => e.stopPropagation()}>
             <div className='w-12 h-12 rounded-full bg-stride-yellow-accent/15 flex items-center justify-center mb-4'>
               <AlertTriangle size={20} className='text-stride-yellow-accent' />
             </div>
-            <h2 className='text-white font-bold text-lg mb-1'>Discard your changes?</h2>
+            <h2 className='text-white font-semibold text-base mb-1'>Discard your changes?</h2>
             <p className='text-white/60 text-sm mb-1'>Anything you&apos;ve typed here will be lost.</p>
             <p className='text-white/40 text-xs mb-6'>This action cannot be undone.</p>
             <div className='flex gap-3'>
-              <button onClick={() => setCancelModalOpen(false)} className='flex-1 py-2.5 rounded-xl border border-white/15 text-white/70 text-sm hover:border-white/30 transition-colors'>
+              <button onClick={() => setCancelModalOpen(false)} className='flex-1 py-2.5 rounded-md border border-white/15 text-white/70 text-sm hover:border-white/30 transition-colors'>
                 Keep editing
               </button>
-              <button onClick={() => router.push('/admin/events')} className='flex-1 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white font-semibold text-sm transition-colors'>
+              <button onClick={() => router.push('/admin/events')} className='flex-1 py-2.5 rounded-md bg-red-500 hover:bg-red-600 text-white font-semibold text-sm transition-colors'>
                 Yes, discard
               </button>
             </div>
@@ -651,7 +651,7 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
               setIsDirty(false)
             }}
             onInput={markDirty}
-            className='space-y-5 lg:pr-2'
+            className='space-y-4 lg:pr-2'
           >
 
             {formError && (
@@ -671,9 +671,9 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
             <input type='hidden' name='status' value={status} />
 
             {/* ── STATUS PILLS ── */}
-            <div className='bg-white/4 border border-white/10 rounded-2xl px-4 py-4 sm:px-5 sm:py-5'>
+            <div className='border border-white/10 rounded-lg p-4'>
               <div className='flex items-center gap-2 mb-3'>
-                <p className='text-white/40 text-[10px] font-bold font-mono uppercase tracking-widest'>Event status</p>
+                <p className='text-sm font-semibold text-white'>Event status</p>
                 <HelpHint text='PUBLISHED: visible to everyone on /events. DRAFT: visible only in admin. CANCELLED: shown in admin with a red badge, hidden from runners.' />
               </div>
               <div className='grid grid-cols-3 gap-2'>
@@ -1080,7 +1080,7 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
                         onDragOver={(e) => handlePkgDragOver(e, i)}
                         onDrop={() => handlePkgDrop(i)}
                         onDragEnd={resetPkgDrag}
-                        className={`bg-white/5 border rounded-xl p-3 space-y-2.5 transition-colors ${
+                        className={`bg-white/3 border rounded-md p-3 space-y-2.5 transition-colors ${
                           pkgDragOver === i ? 'border-stride-yellow-accent/50' : 'border-white/10'
                         }`}
                       >
@@ -1161,7 +1161,7 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
                         {packagesProgressive && (
                           <div className='flex flex-wrap items-center gap-2 pt-1'>
                             <span className='text-white/40 text-xs shrink-0'>Availability</span>
-                            <div className='flex gap-0.5 bg-white/5 border border-white/10 rounded-lg p-0.5'>
+                            <div className='flex gap-0.5 bg-white/3 border border-white/10 rounded-md p-0.5'>
                               {([
                                 { value: TIER_GATES.AUTO,   label: 'Auto' },
                                 { value: TIER_GATES.OPEN,   label: 'Open' },
@@ -1176,7 +1176,7 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
                                     onClick={() => updatePackage(i, { gate: option.value })}
                                     className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors min-h-8 ${
                                       active
-                                        ? 'bg-stride-yellow-accent text-copy-black'
+                                        ? 'bg-white/12 text-white'
                                         : 'text-white/50 hover:text-white'
                                     }`}
                                   >
@@ -1201,7 +1201,7 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
                       <button
                         type='button'
                         onClick={addPackage}
-                        className='flex items-center gap-1.5 text-stride-yellow-accent text-xs font-semibold min-h-11'
+                        className='flex items-center gap-1.5 px-3 rounded-md border border-dashed border-white/20 hover:border-white/40 text-white/60 hover:text-white text-xs font-medium min-h-11 sm:min-h-9 transition-colors'
                       >
                         <Plus size={14} /> Add package
                       </button>
@@ -1323,7 +1323,7 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
                             ? 'border-stride-yellow-accent bg-stride-yellow-accent/5'
                             : isDragging
                             ? 'border-white/10 opacity-40'
-                            : 'border-white/10 bg-white/5'
+                            : 'border-white/10 bg-white/3'
                         }`}
                       >
                         <button type='button' className='shrink-0 mt-2.5 text-white/30 hover:text-white/60 cursor-grab active:cursor-grabbing' aria-label='Drag to reorder'>
@@ -1424,7 +1424,7 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
                   })}
                 </div>
 
-                <button type='button' onClick={addField} className='self-start flex items-center gap-1.5 px-3 py-2 rounded-lg border border-dashed border-white/20 hover:border-stride-yellow-accent/50 text-white/50 hover:text-white/80 text-xs transition-colors'>
+                <button type='button' onClick={addField} className='self-start flex items-center gap-1.5 px-3 min-h-11 sm:min-h-9 rounded-md border border-dashed border-white/20 hover:border-white/40 text-white/60 hover:text-white text-xs font-medium transition-colors'>
                   <Plus size={13} />
                   Add field
                 </button>
@@ -1450,7 +1450,7 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
                     onDragOver={e => handleImageDragOver(e, i)}
                     onDrop={() => handleImageDrop(i)}
                     onDragEnd={resetImageDrag}
-                    className={`relative rounded-xl overflow-hidden border group h-28 cursor-grab active:cursor-grabbing transition-all ${
+                    className={`relative rounded-md overflow-hidden border group h-28 cursor-grab active:cursor-grabbing transition-all ${
                       imgDragOver === i && imgDragSrc !== i
                         ? 'border-stride-yellow-accent scale-105'
                         : imgDragSrc === i
@@ -1469,7 +1469,7 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
                   </div>
                 ))}
                 {pendingUploads.map((u) => (
-                  <div key={u.id} className='h-28 w-28 rounded-xl border border-white/15 bg-white/5 flex flex-col items-center justify-center gap-2 shrink-0 px-2'>
+                  <div key={u.id} className='h-28 w-28 rounded-md border border-white/15 bg-white/5 flex flex-col items-center justify-center gap-2 shrink-0 px-2'>
                     {u.status === 'error' ? (
                       <>
                         <p className='text-red-400 text-[10px] text-center leading-tight line-clamp-2'>{u.error ?? 'Upload failed'}</p>
@@ -1496,7 +1496,7 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
                   </div>
                 ))}
                 {bannerImages.length + pendingUploads.length < 5 && (
-                  <button type='button' onClick={openFilePickerForAdd} disabled={pendingUploads.some(u => u.status === 'uploading')} className='h-28 w-20 rounded-xl border-2 border-dashed border-white/20 hover:border-stride-yellow-accent/50 text-white/40 hover:text-white/60 transition-colors flex flex-col items-center justify-center gap-1 shrink-0 disabled:opacity-40 disabled:cursor-not-allowed'>
+                  <button type='button' onClick={openFilePickerForAdd} disabled={pendingUploads.some(u => u.status === 'uploading')} className='h-28 w-20 rounded-md border border-dashed border-white/20 hover:border-white/40 text-white/45 hover:text-white transition-colors flex flex-col items-center justify-center gap-1 shrink-0 disabled:opacity-40 disabled:cursor-not-allowed'>
                     <Plus size={20} />
                     <span className='text-xs'>Add</span>
                   </button>
@@ -1506,12 +1506,12 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
             </Widget>
 
             {/* Actions */}
-            <div className='flex flex-wrap items-center gap-3 pt-2'>
+            <div className='flex flex-wrap items-center gap-2 border-t border-white/10 pt-4'>
               <SubmitButton label={submitLabel} />
               <button
                 type='button'
                 onClick={() => setCancelModalOpen(true)}
-                className='text-white/60 hover:text-white px-5 py-3 rounded-md border border-white/15 hover:border-white/30 transition-colors text-sm min-h-11 flex items-center'
+                className='text-white/70 hover:text-white px-4 rounded-md border border-white/15 hover:border-white/30 transition-colors text-sm min-h-11 sm:min-h-9 flex items-center'
               >
                 Cancel
               </button>
@@ -1530,7 +1530,7 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
           title='Drag to resize'
           aria-hidden='true'
         >
-          <div className='w-px h-full bg-white/10 group-hover:bg-stride-yellow-accent/50 transition-colors' />
+          <div className='w-px h-full bg-white/10 group-hover:bg-white/40 transition-colors' />
         </div>
 
         {/* ── Right: Live Preview (desktop only) ── */}

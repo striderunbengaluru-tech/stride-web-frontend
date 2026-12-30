@@ -59,6 +59,8 @@ type EventRow = {
   imageUrl: string | null
   /** Registering is a free application Stride approves. */
   invite_only: boolean | null
+  /** A Slay Run Club event. */
+  is_slay_event: boolean | null
   /**
    * Resolved here rather than in the card: the packages live in a JSON column,
    * and deriving the label server-side keeps the parse off the client and

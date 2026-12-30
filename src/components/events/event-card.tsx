@@ -3,10 +3,12 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { useState, useEffect } from 'react'
+import clsx from 'clsx'
 import { MapPin } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { formatDateShortIST, formatTimeIST, istCalendarDaysUntil } from '@/lib/utils/ist'
 import { InviteOnlyBadge } from './invite-only-badge'
+import { SlayBadge } from '@/components/slay/slay-badge'
 
 type EventCardProps = {
   name: string
@@ -25,6 +27,8 @@ type EventCardProps = {
   coverUrl: string | null
   /** Renders the shimmering INVITE ONLY badge over the poster. */
   inviteOnly?: boolean
+  /** A Slay Run Club event: shows the Slay wordmark beside the invite-only badge. */
+  slay?: boolean
 }
 
 /**
@@ -80,7 +84,7 @@ function useCountdown(eventDate: Date | null): string | null {
   return text
 }
 
-export function EventCard({ name, subtitle, slug, eventDate, location, priceLabel, isFree, coverUrl, inviteOnly = false }: EventCardProps) {
+export function EventCard({ name, subtitle, slug, eventDate, location, priceLabel, isFree, coverUrl, inviteOnly = false, slay = false }: EventCardProps) {
   const countdown = useCountdown(eventDate)
   const isPast = eventDate ? eventDate < new Date() : false
 
@@ -117,7 +121,8 @@ export function EventCard({ name, subtitle, slug, eventDate, location, priceLabe
             the artwork instead of padding it out with dead space. */}
         <div
           style={{ aspectRatio: String(ratio ?? DEFAULT_POSTER_RATIO) }}
-          className='relative shrink-0 bg-white/5 overflow-hidden'
+          // Pulses as a placeholder until the poster has loaded and been measured.
+          className={clsx('relative shrink-0 bg-white/5 overflow-hidden', coverUrl && ratio === null && 'animate-pulse')}
         >
           {coverUrl ? (
             <>
@@ -161,9 +166,10 @@ export function EventCard({ name, subtitle, slug, eventDate, location, priceLabe
 
           {/* Scarcity marker, over the artwork where it reads from across a
               grid. Above the past overlay so it survives the dimming. */}
-          {inviteOnly && (
-            <div className='absolute top-2.5 left-2.5 z-10'>
-              <InviteOnlyBadge size='sm' />
+          {(inviteOnly || slay) && (
+            <div className='absolute top-2.5 left-2.5 right-2.5 z-10 flex flex-wrap items-center gap-1.5'>
+              {inviteOnly && <InviteOnlyBadge size='sm' />}
+              {slay && <SlayBadge />}
             </div>
           )}
         </div>

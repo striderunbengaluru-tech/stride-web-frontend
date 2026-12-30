@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { EventCard } from './event-card'
 import { useWebMcpTools } from '@/hooks/use-web-mcp-tools'
 import { toolJson, toolError } from '@/lib/webmcp'
@@ -23,6 +24,8 @@ type Event = {
   imageUrl: string | null
   /** Registering is a free application Stride approves. Drives the card badge. */
   invite_only: boolean | null
+  /** A Slay Run Club event. Drives the Slay badge beside it. */
+  is_slay_event: boolean | null
   /** Resolved on the server so package events read "From ₹X", not "Free". */
   priceLabel: string
   isFree: boolean
@@ -36,6 +39,12 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'all', label: 'All' },
 ]
 
+/** Three rows on desktop. The archive is long; nobody needs all of it at once. */
+const PAGE_SIZE = 9
+
+const PAGER_BUTTON =
+  'inline-flex min-h-11 items-center gap-1.5 rounded-md border border-white/15 px-4 text-sm font-semibold text-white/80 transition-colors hover:border-white/35 hover:text-white disabled:opacity-30 disabled:hover:border-white/15 disabled:hover:text-white/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-stride-yellow-accent/60'
+
 const container = {
   hidden: {},
   show: { transition: { staggerChildren: 0.06 } },
@@ -48,6 +57,9 @@ const cardItem = {
 
 export function EventsClient({ events }: { events: Event[] }) {
   const [filter, setFilter] = useState<Filter>('upcoming')
+  // 1-based, and reset whenever the tab changes.
+  const [page, setPage] = useState(1)
+  const listTop = useRef<HTMLDivElement>(null)
   const now = useMemo(() => new Date(), [])
   const router = useRouter()
 
@@ -67,6 +79,22 @@ export function EventsClient({ events }: { events: Event[] }) {
     // "All" leads with what's still to come and pushes the archive to the end.
     return [...upcoming, ...past]
   }, [events, filter, now])
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+
+  function showFilter(next: Filter) {
+    setFilter(next)
+    setPage(1)
+  }
+
+  function goToPage(next: number) {
+    setPage(Math.min(Math.max(next, 1), totalPages))
+    // Start the new page from its first card. Without this the visitor is left
+    // looking at the foot of the grid, where the button they pressed was.
+    listTop.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }
 
   const counts = useMemo(() => ({
     upcoming: events.filter(e => !e.event_date || new Date(e.event_date) >= now).length,
@@ -93,7 +121,7 @@ export function EventsClient({ events }: { events: Event[] }) {
       },
       execute: (args) => {
         const when = (args.when as Filter) ?? 'upcoming'
-        if (['upcoming', 'past', 'all'].includes(when)) setFilter(when)
+        if (['upcoming', 'past', 'all'].includes(when)) showFilter(when)
 
         const query = typeof args.query === 'string' ? args.query.trim().toLowerCase() : ''
         const time = (e: Event) => (e.event_date ? new Date(e.event_date).getTime() : Number.POSITIVE_INFINITY)
@@ -160,13 +188,14 @@ export function EventsClient({ events }: { events: Event[] }) {
   ])
 
   return (
-    <div>
+    // scroll-mt clears the fixed navbar when a page change scrolls here.
+    <div ref={listTop} className='scroll-mt-28'>
       {/* Filter tabs */}
       <div className='flex gap-1.5 mb-10 bg-white/5 border border-white/8 rounded-2xl p-1.5 w-fit'>
         {FILTERS.map(({ key, label }) => (
           <button
             key={key}
-            onClick={() => setFilter(key)}
+            onClick={() => showFilter(key)}
             /* WebMCP tool attributes. They survive server rendering, so a
                static scanner and a browser agent both see that this control
                exists without executing anything — which is the half of WebMCP
@@ -212,14 +241,14 @@ export function EventsClient({ events }: { events: Event[] }) {
           </motion.div>
         ) : (
           <motion.div
-            key={filter}
+            key={`${filter}-${currentPage}`}
             className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10'
             variants={container}
             initial='hidden'
             animate='show'
             exit={{ opacity: 0, transition: { duration: 0.15 } }}
           >
-            {filtered.map(event => (
+            {visible.map(event => (
               <motion.div key={event.id} variants={cardItem}>
                 <EventCard
                   name={event.name}
@@ -231,12 +260,29 @@ export function EventsClient({ events }: { events: Event[] }) {
                   isFree={event.isFree}
                   coverUrl={event.imageUrl}
                   inviteOnly={event.invite_only ?? false}
+                  slay={event.is_slay_event === true}
                 />
               </motion.div>
             ))}
           </motion.div>
         )}
       </AnimatePresence>
+
+      {totalPages > 1 && (
+        <nav aria-label='Event pages' className='mt-12 flex items-center justify-between gap-3'>
+          <button type='button' onClick={() => goToPage(currentPage - 1)} disabled={currentPage === 1} className={PAGER_BUTTON}>
+            <ChevronLeft size={16} aria-hidden='true' />
+            Previous
+          </button>
+          <p className='font-mono text-sm tabular-nums text-white/55' aria-live='polite'>
+            Page {currentPage} of {totalPages}
+          </p>
+          <button type='button' onClick={() => goToPage(currentPage + 1)} disabled={currentPage === totalPages} className={PAGER_BUTTON}>
+            Next
+            <ChevronRight size={16} aria-hidden='true' />
+          </button>
+        </nav>
+      )}
     </div>
   )
 }

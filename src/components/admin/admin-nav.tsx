@@ -31,29 +31,38 @@ function StravaNavIcon({ size, className }: { size?: number; strokeWidth?: numbe
   return <StravaIcon size={size} className={className} />
 }
 
+type NavChild = { href: string; label: string }
 type NavItem = {
   href: string
   label: string
   icon: LucideIcon | typeof StravaNavIcon
   exact?: boolean
+  /** Pages inside this section, listed under it while the section is open. */
+  children?: NavChild[]
 }
 type NavGroup = { label: string; items: NavItem[] }
 
 const CHECK_IN: NavItem = { href: '/admin/check-in', label: 'Check-in', icon: ScanLine }
 
-// Grouped so every section stays visible as the portal grows — a flat tab
-// strip pushed the last tabs off-screen. Check-in is pinned above the groups.
+const DASHBOARD: NavItem = { href: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true }
+
+// Grouped by what an admin is doing rather than by table: running events,
+// deciding who gets in, looking after members, and the shop. Check-in and the
+// dashboard sit above the groups — one is the job on run day, the other is home.
 const NAV_GROUPS: NavGroup[] = [
-  { label: 'Overview', items: [
-    { href: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true },
-  ] },
   { label: 'Events', items: [
-    { href: '/admin/events',        label: 'Events',        icon: CalendarDays },
-    { href: '/admin/race-calendar', label: 'Race calendar', icon: Flag },
+    { href: '/admin/events', label: 'Events', icon: CalendarDays, children: [
+      { href: '/admin/events',     label: 'All events' },
+      { href: '/admin/events/new', label: 'New event' },
+    ] },
+    { href: '/admin/race-calendar', label: 'Race calendar', icon: Flag, children: [
+      { href: '/admin/race-calendar',     label: 'All races' },
+      { href: '/admin/race-calendar/new', label: 'New race' },
+    ] },
   ] },
   { label: 'Approvals', items: [
-    { href: '/admin/stride', label: 'Stride approvals', icon: MessageCircle },
-    { href: '/admin/slay',   label: 'Slay approvals',   icon: Zap },
+    { href: '/admin/stride', label: 'Stride applications', icon: MessageCircle },
+    { href: '/admin/slay',   label: 'Slay applications',   icon: Zap },
   ] },
   { label: 'Members', items: [
     { href: '/admin/users',      label: 'Users',      icon: Users },
@@ -69,40 +78,90 @@ const NAV_GROUPS: NavGroup[] = [
 const LEAD_LINKS = ['/admin/events']
 
 function isActive(pathname: string, { href, exact }: NavItem) {
-  return exact ? pathname === href : pathname.startsWith(href)
+  return exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`)
 }
 
+/** Trailing slashes differ between a typed URL and a client navigation. */
+function samePath(pathname: string, href: string) {
+  return pathname.replace(/\/$/, '') === href
+}
+
+// One row: 44px in the mobile drawer for thumbs, 32px in the desktop sidebar.
+// The current page is marked with a lighter surface, not with brand yellow —
+// yellow is kept for Check-in, the one action in this column.
+const ROW = 'flex items-center rounded-md px-2 min-h-11 md:min-h-8 text-sm md:text-[13px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stride-yellow-accent/40'
+const ROW_ACTIVE = 'bg-white/8 text-white font-medium'
+const ROW_IDLE = 'text-white/60 hover:bg-white/4 hover:text-white'
+
 /** Active item stays a plain Link with aria-current; inactive ones show a spinner while loading. */
-function NavItemLink({ item, active, onNavigate }: { item: NavItem; active: boolean; onNavigate?: () => void }) {
+function NavItemLink({ item, active, current, onNavigate }: {
+  item: NavItem
+  /** This item's section is open. */
+  active: boolean
+  /** This exact page is the one on screen. */
+  current: boolean
+  onNavigate?: () => void
+}) {
   const { href, label, icon: Icon } = item
-  const className = clsx(
-    'flex items-center gap-2.5 rounded-md px-3 min-h-10 text-sm transition-colors',
-    active
-      ? 'text-stride-yellow-accent font-semibold'
-      : 'text-white/65 font-medium hover:text-white',
-  )
+  const className = clsx(ROW, active ? ROW_ACTIVE : ROW_IDLE)
   const inner = (
-    <>
-      <Icon size={16} strokeWidth={active ? 2.25 : 1.75} className='shrink-0' />
-      <span className='truncate'>{label}</span>
-    </>
+    <span className='flex min-w-0 items-center gap-2'>
+      <Icon size={15} strokeWidth={1.75} className={clsx('shrink-0', active ? 'text-white' : 'text-white/45')} />
+      <span className='line-clamp-1'>{label}</span>
+    </span>
   )
   if (active) {
-    return <Link href={href} className={className} aria-current='page' onClick={onNavigate}>{inner}</Link>
+    return <Link href={href} className={className} aria-current={current ? 'page' : undefined} onClick={onNavigate}>{inner}</Link>
   }
-  return <NavLoadingLink href={href} className={className} onClick={onNavigate}>{inner}</NavLoadingLink>
+  return <NavLoadingLink href={href} pendingClassName='text-white' className={className} onClick={onNavigate}>{inner}</NavLoadingLink>
+}
+
+/** The pages inside an open section, hung off a hairline under its row. */
+function NavChildren({ items, pathname, onNavigate }: { items: NavChild[]; pathname: string; onNavigate?: () => void }) {
+  return (
+    <ul className='mt-0.5 ml-[15px] flex flex-col gap-0.5 border-l border-white/10 pl-2.5'>
+      {items.map(child => {
+        const current = samePath(pathname, child.href)
+        return (
+          <li key={child.href}>
+            <Link
+              href={child.href}
+              aria-current={current ? 'page' : undefined}
+              onClick={onNavigate}
+              className={clsx(ROW, current ? 'text-white font-medium' : 'text-white/50 hover:bg-white/4 hover:text-white')}
+            >
+              <span className='line-clamp-1'>{child.label}</span>
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+function NavRow({ item, pathname, onNavigate }: { item: NavItem; pathname: string; onNavigate?: () => void }) {
+  const active = isActive(pathname, item)
+  // With sub-pages listed beneath it, the section row is a heading for them:
+  // the sub-page carries the "you are here" mark instead.
+  const hasChildren = Boolean(item.children?.length)
+  return (
+    <li>
+      <NavItemLink item={item} active={active} current={active && !hasChildren} onNavigate={onNavigate} />
+      {active && item.children && <NavChildren items={item.children} pathname={pathname} onNavigate={onNavigate} />}
+    </li>
+  )
 }
 
 function CheckInButton({ active, onNavigate }: { active: boolean; onNavigate?: () => void }) {
   const className = clsx(
-    'flex items-center justify-center gap-2 rounded-md px-3 min-h-11 text-sm font-bold bg-stride-yellow-accent text-copy-black transition-colors',
+    'flex items-center justify-center gap-2 rounded-md px-3 min-h-11 md:min-h-9 text-sm font-semibold bg-stride-yellow-accent text-copy-black transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60',
     active
       ? 'ring-2 ring-stride-yellow-accent/40 ring-offset-2 ring-offset-stride-purple-primary'
       : 'hover:bg-stride-yellow-accent/90',
   )
   const inner = (
     <>
-      <ScanLine size={16} strokeWidth={2.5} className='shrink-0' />
+      <ScanLine size={15} strokeWidth={2.25} className='shrink-0' />
       Check-in
     </>
   )
@@ -116,20 +175,25 @@ function CheckInButton({ active, onNavigate }: { active: boolean; onNavigate?: (
   )
 }
 
-function NavGroups({ groups, pathname, onNavigate }: { groups: NavGroup[]; pathname: string; onNavigate?: () => void }) {
+function NavGroups({ top, groups, pathname, onNavigate }: {
+  /** Ungrouped rows shown above the first group. */
+  top: NavItem[]
+  groups: NavGroup[]
+  pathname: string
+  onNavigate?: () => void
+}) {
   return (
-    <div className='flex flex-col gap-5'>
+    <div className='flex flex-col gap-4'>
+      {top.length > 0 && (
+        <ul className='flex flex-col gap-0.5'>
+          {top.map(item => <NavRow key={item.href} item={item} pathname={pathname} onNavigate={onNavigate} />)}
+        </ul>
+      )}
       {groups.map(group => (
         <div key={group.label}>
-          <p className='px-3 mb-1.5 text-[11px] font-mono font-semibold uppercase tracking-widest text-white/50'>
-            {group.label}
-          </p>
+          <p className='px-2 mb-1 text-[11px] font-medium text-white/40'>{group.label}</p>
           <ul className='flex flex-col gap-0.5'>
-            {group.items.map(item => (
-              <li key={item.href}>
-                <NavItemLink item={item} active={isActive(pathname, item)} onNavigate={onNavigate} />
-              </li>
-            ))}
+            {group.items.map(item => <NavRow key={item.href} item={item} pathname={pathname} onNavigate={onNavigate} />)}
           </ul>
         </div>
       ))}
@@ -137,15 +201,25 @@ function NavGroups({ groups, pathname, onNavigate }: { groups: NavGroup[]; pathn
   )
 }
 
+/** Outline, not a yellow fill: it labels the session, it is not something to press. */
 function RoleBadge({ isLead }: { isLead: boolean }) {
   return (
-    <span className='inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-widest text-copy-black bg-stride-yellow-accent'>
+    <span className='inline-flex shrink-0 items-center rounded border border-white/15 px-1.5 py-px text-[10px] font-medium uppercase tracking-wide text-white/70'>
       {isLead ? 'Lead' : 'Admin'}
     </span>
   )
 }
 
-export function AdminNav({ role }: { role: Role }) {
+/**
+ * "Hey Asha" — first name only. The viewer's name falls back to their email
+ * when the profile has none, and an address is not something to greet with.
+ */
+function greeting(name: string) {
+  const first = name.trim().split(/\s+/)[0] ?? ''
+  return first && !first.includes('@') ? `Hey ${first}` : 'Hey'
+}
+
+export function AdminNav({ role, name }: { role: Role; name: string }) {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -158,11 +232,12 @@ export function AdminNav({ role }: { role: Role }) {
         .map(g => ({ ...g, items: g.items.filter(i => LEAD_LINKS.includes(i.href)) }))
         .filter(g => g.items.length > 0)
     : NAV_GROUPS
+  const top = isLead ? [] : [DASHBOARD]
 
   const checkInActive = isActive(pathname, CHECK_IN)
   const current = checkInActive
     ? CHECK_IN
-    : groups.flatMap(g => g.items).find(i => isActive(pathname, i))
+    : [...top, ...groups.flatMap(g => g.items)].find(i => isActive(pathname, i))
 
   useEffect(() => {
     if (!menuOpen) return
@@ -176,13 +251,14 @@ export function AdminNav({ role }: { role: Role }) {
   return (
     <>
       {/* ── Desktop / tablet: sticky grouped sidebar ── */}
-      <aside className='hidden md:block self-start sticky top-28 h-[calc(100dvh-7rem)] w-60 shrink-0 overflow-y-auto border-r border-white/10 bg-white/4'>
-        <nav aria-label='Admin' className='flex flex-col gap-5 p-4'>
-          <div className='px-3'>
+      <aside className='hidden md:block self-start sticky top-28 h-[calc(100dvh-7rem)] w-56 shrink-0 overflow-y-auto border-r border-white/10'>
+        <nav aria-label='Admin' className='flex flex-col gap-4 p-3'>
+          <div className='flex items-center justify-between gap-2 px-2 pt-1'>
+            <p className='min-w-0 line-clamp-1 break-all text-[13px] font-semibold text-white'>{greeting(name)}</p>
             <RoleBadge isLead={isLead} />
           </div>
           <CheckInButton active={checkInActive} />
-          <NavGroups groups={groups} pathname={pathname} />
+          <NavGroups top={top} groups={groups} pathname={pathname} />
         </nav>
       </aside>
 
@@ -196,7 +272,7 @@ export function AdminNav({ role }: { role: Role }) {
             onClick={() => setMenuOpen(open => !open)}
             aria-expanded={menuOpen}
             aria-controls='admin-mobile-menu'
-            className='inline-flex items-center gap-1.5 rounded-md px-3 min-h-11 text-sm font-medium text-white/80 hover:text-white hover:bg-white/8 aria-expanded:text-stride-yellow-accent transition-colors'
+            className='inline-flex items-center gap-1.5 rounded-md px-3 min-h-11 text-sm font-medium text-white/80 hover:text-white hover:bg-white/8 aria-expanded:bg-white/8 aria-expanded:text-white transition-colors'
           >
             {menuOpen ? <X size={18} /> : <Menu size={18} />}
             Menu
@@ -214,9 +290,9 @@ export function AdminNav({ role }: { role: Role }) {
             <nav
               id='admin-mobile-menu'
               aria-label='Admin'
-              className='absolute inset-x-0 top-full max-h-[70dvh] overflow-y-auto bg-stride-purple-primary/95 backdrop-blur-xl border-b border-white/15 shadow-xl shadow-black/30 p-4'
+              className='absolute inset-x-0 top-full max-h-[70dvh] overflow-y-auto bg-stride-purple-primary/95 backdrop-blur-xl border-b border-white/15 shadow-xl shadow-black/30 p-3'
             >
-              <NavGroups groups={groups} pathname={pathname} onNavigate={closeMenu} />
+              <NavGroups top={top} groups={groups} pathname={pathname} onNavigate={closeMenu} />
             </nav>
           </>
         )}

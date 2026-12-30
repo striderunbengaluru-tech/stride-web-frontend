@@ -1,3 +1,4 @@
+import { AdminPageHeader } from '@/components/admin/admin-ui'
 import { notFound } from 'next/navigation'
 import { adminClient } from '@/lib/supabase/admin'
 import { EventForm } from '@/components/admin/event-form'
@@ -55,7 +56,7 @@ export default async function EditEventPage({ params }: Props){
 
   return (
     <div>
-      <h1 className='text-3xl font-bold text-white mb-6'>Edit Event</h1>
+      <AdminPageHeader title='Edit event' summary='Changes apply as soon as you save.' />
       <EventForm
         action={action}
         submitLabel='Save Changes'

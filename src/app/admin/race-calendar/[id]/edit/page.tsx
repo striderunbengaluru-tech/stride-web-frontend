@@ -1,3 +1,4 @@
+import { AdminPageHeader } from '@/components/admin/admin-ui'
 import { notFound } from 'next/navigation'
 import { adminClient } from '@/lib/supabase/admin'
 import { RaceForm } from '@/components/admin/race-form'
@@ -34,7 +35,7 @@ export default async function EditRacePage({ params }: Props) {
 
   return (
     <div>
-      <h1 className='text-3xl font-bold text-white mb-6'>Edit Race</h1>
+      <AdminPageHeader title='Edit race' summary='Changes apply as soon as you save.' />
       <RaceForm
         action={updateRaceAction.bind(null, id)}
         submitLabel='Save Changes'

@@ -1,5 +1,6 @@
 import { isChoiceFieldType, type AdditionalField } from '@/types/event'
 import type { Attendee } from '@/types/admin-registrations'
+import { compareShowUp, matchesPaidFilter, showUpBucket, type PaidFilter, type UserStats } from '@/lib/admin/user-stats'
 
 // Filtering and sorting for one event's participant list in the admin panel.
 // Pure functions over data the page already holds, so the panel, the "select
@@ -18,12 +19,15 @@ export type AttendeeFilters = {
   coupon: string
   checkIn: '' | 'in' | 'out'
   packageName: string
+  /** Show-up band key from SHOW_UP_BUCKETS, or SHOW_UP_NA ('' = any). */
+  showUp: string
+  paid: PaidFilter
   /** Custom choice question id → the option to match ('' = any). */
   answers: Record<string, string>
 }
 
 export const EMPTY_FILTERS: AttendeeFilters = {
-  search: '', status: '', gender: '', coupon: '', checkIn: '', packageName: '', answers: {},
+  search: '', status: '', gender: '', coupon: '', checkIn: '', packageName: '', showUp: '', paid: '', answers: {},
 }
 
 export type SortKey =
@@ -31,6 +35,7 @@ export type SortKey =
   | 'name-asc' | 'name-desc'
   | 'runs-desc' | 'runs-asc'
   | 'age-asc' | 'age-desc'
+  | 'showup-desc' | 'showup-asc'
   | `field:${string}`
 
 export const DEFAULT_SORT: SortKey = 'registered-desc'
@@ -39,6 +44,11 @@ export const DEFAULT_SORT: SortKey = 'registered-desc'
 export function couponKey(code: string | null): string | null {
   const trimmed = code?.trim()
   return trimmed ? trimmed.toUpperCase() : null
+}
+
+/** The attendee's show-up inputs in the shape lib/admin/user-stats works with. */
+export function showUpStats(a: Attendee): Pick<UserStats, 'signups' | 'checkIns'> {
+  return { signups: a.signups, checkIns: a.check_ins }
 }
 
 /** One runner's answer to one question, or null when blank or missing. */
@@ -55,7 +65,7 @@ export function filterableFields(fields: AdditionalField[]): AdditionalField[] {
 }
 
 export function countActiveFilters(filters: AttendeeFilters): number {
-  const base = [filters.status, filters.gender, filters.coupon, filters.checkIn, filters.packageName]
+  const base = [filters.status, filters.gender, filters.coupon, filters.checkIn, filters.packageName, filters.showUp, filters.paid]
     .filter(Boolean).length
   return base + Object.values(filters.answers).filter(Boolean).length
 }
@@ -96,6 +106,8 @@ export function filterAttendees(
     matchesCoupon(a, filters.coupon) &&
     (!filters.checkIn || (filters.checkIn === 'in') === Boolean(a.checked_in_at)) &&
     (!filters.packageName || a.packages.some(p => p.name === filters.packageName)) &&
+    (!filters.showUp || showUpBucket(showUpStats(a)) === filters.showUp) &&
+    matchesPaidFilter(a.paid_user, filters.paid) &&
     Object.entries(filters.answers).every(([id, wanted]) => {
       const field = byId.get(id)
       return !field || matchesAnswer(a, field, wanted)
@@ -145,6 +157,8 @@ function comparatorFor(sort: SortKey, fields: AdditionalField[]): (a: Attendee, 
     case 'runs-asc': return (a, b) => a.runs_completed - b.runs_completed
     case 'age-asc': return (a, b) => nullsLast(a.age, b.age, (x, y) => x - y)
     case 'age-desc': return (a, b) => nullsLast(a.age, b.age, (x, y) => y - x)
+    case 'showup-desc': return (a, b) => compareShowUp(showUpStats(a), showUpStats(b), 'desc')
+    case 'showup-asc': return (a, b) => compareShowUp(showUpStats(a), showUpStats(b), 'asc')
     default: {
       const field = fields.find(f => `field:${f.id}` === sort)
       return field ? compareByField(field) : (a, b) => byTime(b, a)

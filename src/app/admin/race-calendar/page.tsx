@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { Plus } from 'lucide-react'
+import { AdminPageHeader, StatStrip } from '@/components/admin/admin-ui'
 import { adminClient } from '@/lib/supabase/admin'
 import { RacesAdminClient, type AdminRaceRow } from '@/components/admin/races-admin-client'
 import { requireFullAdmin } from '@/lib/auth/admin-access'
@@ -71,32 +73,29 @@ export default async function AdminRaceCalendarPage() {
 
   return (
     <div>
-      <div className='flex items-center justify-between mb-6 gap-4'>
-        <div>
-          <h1 className='text-3xl font-bold text-white'>Race calendar</h1>
-          <p className='text-white/40 text-sm mt-1'>Third-party races Stride points runners to. {rows.length} total · {published} published · {upcoming} upcoming</p>
-        </div>
-        <Link
-          href='/admin/race-calendar/new'
-          className='bg-stride-yellow-accent text-copy-black font-semibold px-5 py-2.5 rounded-md hover:bg-stride-yellow-accent/90 transition-colors text-sm min-h-11 flex items-center gap-2 shrink-0'
-        >
-          + New Race
-        </Link>
-      </div>
+      <AdminPageHeader
+        title='Race calendar'
+        summary='Third-party races Stride points runners to.'
+        action={
+          <Link
+            href='/admin/race-calendar/new'
+            className='inline-flex min-h-11 sm:min-h-9 items-center gap-1.5 rounded-md bg-stride-yellow-accent px-4 text-sm font-semibold text-copy-black transition-colors hover:bg-stride-yellow-accent/90'
+          >
+            <Plus size={15} aria-hidden='true' />
+            New race
+          </Link>
+        }
+      />
 
-      <div className='grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6'>
-        {[
+      <StatStrip
+        className='mb-5'
+        stats={[
           { label: 'Total races', value: rows.length },
           { label: 'Published', value: published },
           { label: 'Upcoming', value: upcoming },
           { label: 'With coupon', value: withCoupon },
-        ].map(s => (
-          <div key={s.label} className='bg-white/5 border border-white/10 rounded-2xl p-4'>
-            <p className='text-white/40 text-xs'>{s.label}</p>
-            <p className='text-2xl font-bold text-stride-yellow-accent mt-1'>{s.value}</p>
-          </div>
-        ))}
-      </div>
+        ]}
+      />
 
       <RacesAdminClient races={rows} todayKey={todayKey} />
     </div>

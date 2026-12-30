@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import {
   ChevronDown, ChevronUp, CheckCircle, Download, Loader2, Phone, AlertCircle, MapPin,
   Cake, UserRound, Mail, CalendarPlus, Ticket, Check, X, ClipboardList, Tag,
-  Mars, Venus, TicketPercent,
+  Mars, Venus, TicketPercent, Gauge, Banknote, UsersRound,
 } from 'lucide-react'
 import { approveRegistrationsAction, rejectRegistrationsAction, revokeApprovalsAction } from '@/lib/actions/admin'
 import type { EventWithAttendees, Attendee } from '@/types/admin-registrations'
@@ -19,8 +19,11 @@ import { formatDateNumericIST, formatTimeIST, formatDateTimeIST } from '@/lib/ut
 import { priceLabel as priceOf } from '@/lib/utils/money'
 import { toCsv, downloadCsv, safeFilenamePart, csvTimestamp, CSV_EMPTY } from '@/lib/utils/csv'
 import { AttendeeFilterBar } from '@/components/admin/attendee-filter-bar'
+import { PaidBadge, ShowUpBadge } from '@/components/admin/user-signals'
+import { ICON_BUTTON, ROW_HOVER } from '@/components/admin/admin-ui'
+import { showUpPercent } from '@/lib/admin/user-stats'
 import {
-  DEFAULT_SORT, EMPTY_FILTERS, answerText, couponKey, filterAttendees, sortAttendees,
+  DEFAULT_SORT, EMPTY_FILTERS, answerText, couponKey, filterAttendees, showUpStats, sortAttendees,
   type AttendeeFilters, type SortKey,
 } from '@/lib/admin/attendee-filters'
 
@@ -159,20 +162,6 @@ function attendeeCsvRow(a: Attendee, fields: AdditionalField[]): (string | numbe
   ]
 }
 
-function CapacityBar({ confirmed, capacity }: { confirmed: number; capacity: number | null }) {
-  if (!capacity) return <span className='text-white/30 text-xs tabular-nums font-mono'>{confirmed} registered</span>
-  const pct = Math.min(100, Math.round((confirmed / capacity) * 100))
-  const color = pct >= 90 ? 'bg-red-500' : pct >= 60 ? 'bg-stride-yellow-accent' : 'bg-green-500'
-  return (
-    <div className='flex items-center gap-2'>
-      <div className='w-16 bg-white/10 rounded-full h-1.5 overflow-hidden'>
-        <div className={`${color} h-1.5 rounded-full`} style={{ width: `${pct}%` }} />
-      </div>
-      <span className='text-white/50 text-xs tabular-nums font-mono'>{confirmed}/{capacity}</span>
-    </div>
-  )
-}
-
 /**
  * The four numbers an admin working through an invite-only run needs side by
  * side. Applications are unlimited but approvals are capped at capacity, so
@@ -219,15 +208,11 @@ function ApplicationStats({ event }: { event: EventWithAttendees }) {
   ]
 
   return (
-    <div className='grid grid-cols-2 sm:grid-cols-4 gap-2 px-4 py-3 border-b border-white/8 bg-white/2'>
+    <div className='grid grid-cols-2 gap-px border-b border-white/10 bg-white/10 sm:grid-cols-4'>
       {tiles.map(tile => (
-        <div
-          key={tile.label}
-          title={tile.hint}
-          className='bg-white/5 border border-white/10 rounded-xl px-3 py-2.5'
-        >
-          <p className='text-white/40 text-[11px] leading-tight'>{tile.label}</p>
-          <p className={`text-xl font-bold tabular-nums font-mono mt-0.5 ${tile.tone}`}>{tile.value}</p>
+        <div key={tile.label} title={tile.hint} className='bg-stride-purple-primary px-4 py-3'>
+          <p className='text-white/45 text-[11px] leading-tight'>{tile.label}</p>
+          <p className={`text-lg font-semibold tabular-nums font-mono mt-0.5 ${tile.tone}`}>{tile.value}</p>
         </div>
       ))}
     </div>
@@ -290,7 +275,7 @@ function ConfirmedBreakdown({ attendees, filters, onFilter }: {
   ]
 
   return (
-    <div className='flex flex-wrap gap-2 px-4 py-3 border-b border-white/8'>
+    <div className='flex flex-wrap gap-2 px-4 py-3 border-b border-white/10'>
       {tiles.map(({ key, label, value, Icon, tone, hint, active, apply }) => (
         <button
           type='button'
@@ -298,14 +283,14 @@ function ConfirmedBreakdown({ attendees, filters, onFilter }: {
           title={hint}
           onClick={apply}
           aria-pressed={active}
-          className={`flex items-center gap-2 min-w-0 min-h-11 border rounded-xl px-3 py-2 transition-colors ${
+          className={`flex items-center gap-2 min-w-0 min-h-11 sm:min-h-9 border rounded-md px-3 py-1.5 transition-colors ${
             active
-              ? 'bg-stride-yellow-accent/10 border-stride-yellow-accent/60'
-              : 'bg-white/5 border-white/10 hover:border-stride-yellow-accent/50'
+              ? 'bg-white/8 border-white/35'
+              : 'bg-white/3 border-white/10 hover:border-white/25'
           }`}
         >
           <Icon size={16} className={`${tone} shrink-0`} aria-hidden='true' />
-          <span className={`text-lg font-bold tabular-nums font-mono ${tone}`}>{value}</span>
+          <span className={`text-sm font-semibold tabular-nums font-mono ${tone}`}>{value}</span>
           <span className='text-white/40 text-[11px] line-clamp-1 break-all'>{label}</span>
         </button>
       ))}
@@ -337,6 +322,8 @@ export function EventRegistrationsPanel({ event }: { event: EventWithAttendees }
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [decisionPending, setDecisionPending] = useState<'approve' | 'reject' | null>(null)
   const [revokingId, setRevokingId] = useState<string | null>(null)
+  /** The participant list can be folded away to reach the event details below it. */
+  const [listOpen, setListOpen] = useState(true)
 
   async function revoke(registrationId: string) {
     setRevokingId(registrationId)
@@ -501,185 +488,129 @@ export function EventRegistrationsPanel({ event }: { event: EventWithAttendees }
       <ConfirmedBreakdown
         attendees={event.attendees}
         filters={filters}
-        onFilter={patch => changeFilters({ ...filters, ...patch })}
+        // A tile leads to its people, so it also opens a folded list.
+        onFilter={patch => { changeFilters({ ...filters, ...patch }); setListOpen(true) }}
       />
       {event.invite_only && <ApplicationStats event={event} />}
 
-      {event.attendees.length > 0 && (
-        <AttendeeFilterBar
-          eventId={event.id}
-          attendees={event.attendees}
-          fields={event.custom_fields}
-          packageNames={event.package_names}
-          filters={filters}
-          sort={sort}
-          onFiltersChange={changeFilters}
-          onSortChange={setSort}
-        />
-      )}
+      {/* Collapsing the list leaves the headline numbers above and the event's
+          own details below in one view, without scrolling past every runner. */}
+      <button
+        type='button'
+        onClick={() => setListOpen(o => !o)}
+        aria-expanded={listOpen}
+        aria-controls={`participants-${event.id}`}
+        className={`flex w-full min-h-11 items-center gap-2 px-4 py-2 text-left ${ROW_HOVER} focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stride-yellow-accent/40`}
+      >
+        <UsersRound size={14} className='text-white/45 shrink-0' aria-hidden='true' />
+        <span className='text-sm font-medium text-white'>Participants</span>
+        <span className='text-xs font-mono tabular-nums text-white/45'>{event.attendees.length}</span>
+        <span className='ml-auto flex items-center gap-1.5 text-xs text-white/55'>
+          {listOpen ? 'Hide list' : 'Show list'}
+          {listOpen ? <ChevronUp size={14} aria-hidden='true' /> : <ChevronDown size={14} aria-hidden='true' />}
+        </span>
+      </button>
 
-      {/* Export toolbar */}
-      <div className='flex items-center gap-3 px-4 py-3 border-b border-white/8'>
-        <div className='min-w-0'>
-          <p className='text-white/50 text-xs'>
-            {narrowed
-              ? `Showing ${visibleAttendees.length} of ${event.attendees.length} participants`
-              : `${event.attendees.length} participant${event.attendees.length === 1 ? '' : 's'}`}
-          </p>
-          <p className='text-white/30 text-[11px]'>CSV exports confirmed only ({exportable.length})</p>
-        </div>
-        <button
-          type='button'
-          onClick={exportConfirmed}
-          disabled={exporting || exportable.length === 0}
-          className='ml-auto inline-flex shrink-0 items-center gap-2 min-h-11 px-3.5 rounded-md bg-stride-yellow-accent text-copy-black text-xs font-semibold hover:bg-stride-yellow-accent/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
-        >
-          {exporting
-            ? <Loader2 size={14} className='animate-spin' aria-hidden='true' />
-            : <Download size={14} aria-hidden='true' />}
-          {exporting ? 'Preparing…' : 'Download CSV'}
-        </button>
-      </div>
-
-      {/* Application review bar. Only appears while there is something
-          decidable, so an ordinary paid event's attendee list is untouched. */}
-      {decidableIds.length > 0 && (
-        <div className='flex flex-wrap items-center gap-3 px-4 py-3 border-b border-white/8 bg-amber-400/5'>
-          <label className='flex items-center gap-2 cursor-pointer select-none min-h-11'>
-            <input
-              type='checkbox'
-              checked={allDecidableSelected}
-              ref={el => { if (el) el.indeterminate = someDecidableSelected && !allDecidableSelected }}
-              onChange={() => setSelectedIds(new Set(allDecidableSelected ? [] : decidableIds))}
-              className='accent-stride-yellow-accent w-4 h-4 shrink-0'
+      {listOpen && (
+        <div id={`participants-${event.id}`} className='border-t border-white/10'>
+          {event.attendees.length > 0 && (
+            <AttendeeFilterBar
+              eventId={event.id}
+              attendees={event.attendees}
+              fields={event.custom_fields}
+              packageNames={event.package_names}
+              filters={filters}
+              sort={sort}
+              onFiltersChange={changeFilters}
+              onSortChange={setSort}
             />
-            <span className='text-white/60 text-xs'>
-              Select all {decidableIds.length} awaiting review
-            </span>
-          </label>
+          )}
 
-          {selectedIds.size > 0 && (
-            <div className='flex items-center gap-2 ml-auto'>
-              <button
-                type='button'
-                onClick={() => decide('approve')}
-                disabled={decisionPending !== null}
-                className='inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-md bg-green-500/20 border border-green-500/40 text-green-300 text-xs font-semibold hover:bg-green-500/30 disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
-              >
-                {decisionPending === 'approve'
-                  ? <Loader2 size={13} className='animate-spin' aria-hidden='true' />
-                  : <Check size={13} aria-hidden='true' />}
-                Approve ({selectedIds.size})
-              </button>
-              <button
-                type='button'
-                onClick={() => decide('reject')}
-                disabled={decisionPending !== null}
-                className='inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-md bg-white/8 border border-white/20 text-white/70 text-xs font-semibold hover:bg-white/12 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
-              >
-                {decisionPending === 'reject'
-                  ? <Loader2 size={13} className='animate-spin' aria-hidden='true' />
-                  : <X size={13} aria-hidden='true' />}
-                Reject ({selectedIds.size})
-              </button>
+          {/* Export toolbar */}
+          <div className='flex items-center gap-3 px-4 py-3 border-b border-white/10'>
+            <div className='min-w-0'>
+              <p className='text-white/50 text-xs'>
+                {narrowed
+                  ? `Showing ${visibleAttendees.length} of ${event.attendees.length} participants`
+                  : `${event.attendees.length} participant${event.attendees.length === 1 ? '' : 's'}`}
+              </p>
+              <p className='text-white/30 text-[11px]'>CSV exports confirmed only ({exportable.length})</p>
+            </div>
+            <button
+              type='button'
+              onClick={exportConfirmed}
+              disabled={exporting || exportable.length === 0}
+              className='ml-auto inline-flex shrink-0 items-center gap-2 min-h-11 sm:min-h-9 px-3 rounded-md bg-stride-yellow-accent text-copy-black text-xs font-semibold hover:bg-stride-yellow-accent/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
+            >
+              {exporting
+                ? <Loader2 size={14} className='animate-spin' aria-hidden='true' />
+                : <Download size={14} aria-hidden='true' />}
+              {exporting ? 'Preparing…' : 'Download CSV'}
+            </button>
+          </div>
+
+          {/* Application review bar. Only appears while there is something
+              decidable, so an ordinary paid event's attendee list is untouched. */}
+          {decidableIds.length > 0 && (
+            <div className='flex flex-wrap items-center gap-3 px-4 py-2 border-b border-white/10 bg-amber-400/5'>
+              <label className='flex items-center gap-2 cursor-pointer select-none min-h-11'>
+                <input
+                  type='checkbox'
+                  checked={allDecidableSelected}
+                  ref={el => { if (el) el.indeterminate = someDecidableSelected && !allDecidableSelected }}
+                  onChange={() => setSelectedIds(new Set(allDecidableSelected ? [] : decidableIds))}
+                  className='accent-stride-yellow-accent w-4 h-4 shrink-0'
+                />
+                <span className='text-white/60 text-xs'>
+                  Select all {decidableIds.length} awaiting review
+                </span>
+              </label>
+
+              {selectedIds.size > 0 && (
+                <div className='flex items-center gap-2 ml-auto'>
+                  <button
+                    type='button'
+                    onClick={() => decide('approve')}
+                    disabled={decisionPending !== null}
+                    className='inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-md bg-green-500/20 border border-green-500/40 text-green-300 text-xs font-semibold hover:bg-green-500/30 disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
+                  >
+                    {decisionPending === 'approve'
+                      ? <Loader2 size={13} className='animate-spin' aria-hidden='true' />
+                      : <Check size={13} aria-hidden='true' />}
+                    Approve ({selectedIds.size})
+                  </button>
+                  <button
+                    type='button'
+                    onClick={() => decide('reject')}
+                    disabled={decisionPending !== null}
+                    className='inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-md bg-white/8 border border-white/20 text-white/70 text-xs font-semibold hover:bg-white/12 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
+                  >
+                    {decisionPending === 'reject'
+                      ? <Loader2 size={13} className='animate-spin' aria-hidden='true' />
+                      : <X size={13} aria-hidden='true' />}
+                    Reject ({selectedIds.size})
+                  </button>
+                </div>
+              )}
             </div>
           )}
-        </div>
-      )}
 
-      {visibleAttendees.length === 0 ? (
-        <p className='text-white/30 text-sm px-4 py-5 text-center'>
-          {narrowed ? 'No participants match these filters.' : 'No registrations for this event yet.'}
-        </p>
-      ) : (
-        <div className='divide-y divide-white/4'>
-            {visibleAttendees.map(a => {
-              const tier = getMilestone(a.runs_completed)
-              const isOpen = expandedAttendeeId === a.registration_id
-              const contactHref = telHref(a.contact_number)
-              const emergencyHref = telHref(a.emergency_contact_number)
-
-              return (
-                <div key={a.registration_id}>
-                  <div className='flex items-center gap-3 px-4 py-3 hover:bg-white/2'>
-
-                    {/* Selection — only for a row that can
-                        actually be decided. A spacer keeps the
-                        avatars in one column when some rows in
-                        the list are already decided. */}
-                    {decidableIds.length > 0 && (
-                      a.status === DECIDABLE_STATUS ? (
-                        <input
-                          type='checkbox'
-                          checked={selectedIds.has(a.registration_id)}
-                          onChange={() => toggleSelected(a.registration_id)}
-                          aria-label={`Select ${a.full_name ?? 'applicant'} for approval or rejection`}
-                          className='accent-stride-yellow-accent w-4 h-4 shrink-0 cursor-pointer'
-                        />
-                      ) : (
-                        <span className='w-4 shrink-0' aria-hidden='true' />
-                      )
-                    )}
-
-                    {/* Avatar */}
-                    <Avatar url={a.avatar_url} name={a.full_name} size='sm' />
-
-                    {/* Runner info — name, email, mobile */}
-                    <div className='flex-1 min-w-0'>
-                      <div className='flex items-center gap-1.5 flex-wrap'>
-                        <p className='font-medium text-sm truncate text-white/80'>
-                          {a.full_name ?? '—'}
-                        </p>
-                        {a.runner_tag && <RunnerTagBadge tag={a.runner_tag} size='xs' />}
-                      </div>
-                      <p className='text-white/30 text-xs truncate'>{a.email ?? '—'}</p>
-                      {contactHref ? (
-                        <a
-                          href={contactHref}
-                          onClick={e => e.stopPropagation()}
-                          className='text-stride-yellow-accent/80 text-xs hover:underline underline-offset-2'
-                        >
-                          {a.contact_number}
-                        </a>
-                      ) : (
-                        <p className='text-white/20 text-xs'>No contact number</p>
-                      )}
-                      {(couponKey(a.coupon_code) || sortField) && (
-                        <div className='flex flex-wrap items-center gap-1.5 mt-1'>
-                          {couponKey(a.coupon_code) && (
-                            <span className='inline-flex items-center gap-1 text-[10px] font-bold font-mono px-1.5 py-0.5 rounded-md bg-stride-yellow-accent/15 text-stride-yellow-accent'>
-                              <TicketPercent size={10} aria-hidden='true' />
-                              {couponKey(a.coupon_code)}
-                              {a.coupon_percent != null && <span className='font-normal opacity-80'>· {a.coupon_percent}%</span>}
-                            </span>
-                          )}
-                          {sortField && (
-                            <span className='text-[11px] px-1.5 py-0.5 rounded-md bg-white/8 text-white/70 line-clamp-1 break-all'>
-                              {answerText(a, sortField) ?? 'Not answered'}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                      {a.packages.length > 0 && (
-                        <p className='text-stride-yellow-accent/70 text-xs mt-1 line-clamp-1'>
-                          {a.packages.map(p => p.name).join(' + ')}
-                          {a.amount_due_paise != null && (
-                            <span className='text-white/30'> · {priceOf(a.amount_due_paise)}</span>
-                          )}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Milestone tier — badge always, name where there's room */}
-                    <div className='flex items-center gap-1.5 shrink-0'>
-                      <TierBadge tier={tier} size='sm' />
-                      <span className='hidden md:line-clamp-1 text-white/50 text-xs font-medium'>
-                        {tier.label}
-                      </span>
-                    </div>
-
-                    {/* Status + check-in */}
-                    <div className='shrink-0 text-right'>
+          {visibleAttendees.length === 0 ? (
+            <p className='text-white/30 text-sm px-4 py-5 text-center'>
+              {narrowed ? 'No participants match these filters.' : 'No registrations for this event yet.'}
+            </p>
+          ) : (
+            <div className='divide-y divide-white/10'>
+                {visibleAttendees.map(a => {
+                  const tier = getMilestone(a.runs_completed)
+                  const isOpen = expandedAttendeeId === a.registration_id
+                  const contactHref = telHref(a.contact_number)
+                  const emergencyHref = telHref(a.emergency_contact_number)
+                  // Rendered twice: as a right-hand column from sm up, and as a line
+                  // under the name on a phone, where a third column left no room
+                  // for the name itself.
+                  const statusBlock = (
+                    <>
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${STATUS_PILL[a.status] ?? 'bg-white/10 text-white/50'}`}>
                         {STATUS_TEXT[a.status] ?? a.status}
                       </span>
@@ -688,132 +619,234 @@ export function EventRegistrationsPanel({ event }: { event: EventWithAttendees }
                           type='button'
                           onClick={e => { e.stopPropagation(); revoke(a.registration_id) }}
                           disabled={revokingId === a.registration_id}
-                          className='block ml-auto mt-1 text-[11px] font-semibold text-red-300 hover:text-red-200 underline underline-offset-2 disabled:opacity-50 min-h-6'
+                          className='sm:block sm:ml-auto sm:mt-1 text-[11px] font-semibold text-red-300 hover:text-red-200 underline underline-offset-2 disabled:opacity-50 min-h-6'
                         >
                           {revokingId === a.registration_id ? 'Revoking…' : 'Revoke'}
                         </button>
                       )}
                       {a.checked_in_at ? (
-                        <p className='text-green-400 text-xs mt-1 flex items-center justify-end gap-1'>
-                          <CheckCircle size={9} />
+                        <p className='text-green-400 text-xs sm:mt-1 flex items-center sm:justify-end gap-1'>
+                          <CheckCircle size={9} aria-hidden='true' />
                           {fmtTime(a.checked_in_at)}
                         </p>
                       ) : (
-                        <p className='text-white/20 text-xs mt-1'>{fmtDate(a.registered_at)}</p>
+                        <p className='text-white/35 text-xs sm:mt-1'>{fmtDate(a.registered_at)}</p>
                       )}
-                    </div>
+                    </>
+                  )
 
-                    {/* Details toggle */}
-                    <button
-                      type='button'
-                      onClick={() => setExpandedAttendeeId(isOpen ? null : a.registration_id)}
-                      aria-expanded={isOpen}
-                      aria-label={isOpen ? 'Hide participant details' : 'Show participant details'}
-                      className='text-white/25 hover:text-white/60 transition-colors shrink-0 p-1.5 rounded-lg hover:bg-white/5'
-                    >
-                      {isOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                    </button>
-                  </div>
+                  return (
+                    <div key={a.registration_id}>
+                      <div className={`flex items-center gap-3 px-4 py-2.5 ${ROW_HOVER}`}>
 
-                  {/* Full participant details */}
-                  {isOpen && (
-                    <div className='px-4 pb-4 pt-1 bg-white/2 border-t border-white/5'>
-                      <div className='grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 pt-3'>
-                        <Fact
-                          icon={<Mail size={12} />}
-                          label='Email'
-                          value={a.email ?? CSV_EMPTY}
-                          href={mailtoHref(a.email)}
-                        />
-                        <Fact icon={<UserRound size={12} />} label='Username' value={a.username ? `@${a.username}` : CSV_EMPTY} />
-                        <Fact icon={<Cake size={12} />} label='Age' value={a.age !== null ? `${a.age} years` : CSV_EMPTY} />
-                        <Fact
-                          icon={<UserRound size={12} />}
-                          label='Gender'
-                          value={a.gender ? GENDER_LABEL[a.gender] ?? a.gender : CSV_EMPTY}
-                        />
-                        <Fact
-                          icon={<Phone size={12} />}
-                          label='Contact'
-                          value={a.contact_number ?? CSV_EMPTY}
-                          href={contactHref}
-                        />
-                        <Fact
-                          icon={<AlertCircle size={12} />}
-                          label='Emergency contact'
-                          value={a.emergency_contact_number ?? CSV_EMPTY}
-                          href={emergencyHref}
-                        />
-                        <Fact icon={<MapPin size={12} />} label='Location' value={a.location ?? CSV_EMPTY} />
-                        <Fact
-                          icon={<TierBadge tier={tier} size='xs' />}
-                          label='Tier'
-                          value={`${tier.label} · ${a.runs_completed} runs`}
-                        />
-                        <Fact
-                          icon={<CalendarPlus size={12} />}
-                          label='Registered'
-                          value={formatDateTimeIST(a.registered_at)}
-                        />
-                        <Fact
-                          icon={<CheckCircle size={12} />}
-                          label='Checked in'
-                          value={a.checked_in_at ? formatDateTimeIST(a.checked_in_at) : 'Not yet'}
-                        />
-                        {a.packages.length > 0 && (
-                          <Fact
-                            icon={<Ticket size={12} />}
-                            label='Packages'
-                            value={`${a.packages.map(p => p.name).join(' + ')}${
-                              a.amount_due_paise != null ? ` · ${priceOf(a.amount_due_paise)}` : ''
-                            }`}
-                          />
+                        {/* Selection — only for a row that can
+                            actually be decided. A spacer keeps the
+                            avatars in one column when some rows in
+                            the list are already decided. */}
+                        {decidableIds.length > 0 && (
+                          a.status === DECIDABLE_STATUS ? (
+                            <input
+                              type='checkbox'
+                              checked={selectedIds.has(a.registration_id)}
+                              onChange={() => toggleSelected(a.registration_id)}
+                              aria-label={`Select ${a.full_name ?? 'applicant'} for approval or rejection`}
+                              className='accent-stride-yellow-accent w-4 h-4 shrink-0 cursor-pointer'
+                            />
+                          ) : (
+                            <span className='w-4 shrink-0' aria-hidden='true' />
+                          )
                         )}
-                        {/* Only for the few who redeemed one. The
-                            amount above is already discounted, so
-                            this says what came off and why. */}
-                        {a.coupon_code && (
-                          <Fact
-                            icon={<Tag size={12} />}
-                            label='Coupon'
-                            value={`${a.coupon_code}${
-                              a.coupon_percent != null ? ` · ${a.coupon_percent}% off` : ''
-                            }${
-                              a.discount_paise != null ? ` · ${priceOf(a.discount_paise)} saved` : ''
-                            }`}
-                          />
-                        )}
+
+                        {/* Avatar */}
+                        <Avatar url={a.avatar_url} name={a.full_name} size='sm' />
+
+                        {/* Runner info — name, email, mobile */}
+                        <div className='flex-1 min-w-0'>
+                          <div className='flex items-center gap-1.5 flex-wrap'>
+                            <p className='font-medium text-sm truncate text-white'>
+                              {a.full_name ?? '—'}
+                            </p>
+                            {a.runner_tag && <RunnerTagBadge tag={a.runner_tag} size='xs' />}
+                            <PaidBadge paidEvents={a.paid_events} confirmedEvents={a.confirmed_events} />
+                            <ShowUpBadge stats={showUpStats(a)} />
+                          </div>
+                          <p className='text-white/40 text-xs truncate'>{a.email ?? '—'}</p>
+                          {contactHref ? (
+                            <a
+                              href={contactHref}
+                              onClick={e => e.stopPropagation()}
+                              className='text-stride-yellow-accent/80 text-xs hover:underline underline-offset-2'
+                            >
+                              {a.contact_number}
+                            </a>
+                          ) : (
+                            <p className='text-white/20 text-xs'>No contact number</p>
+                          )}
+                          {(couponKey(a.coupon_code) || sortField) && (
+                            <div className='flex flex-wrap items-center gap-1.5 mt-1'>
+                              {couponKey(a.coupon_code) && (
+                                <span className='inline-flex items-center gap-1 text-[10px] font-bold font-mono px-1.5 py-0.5 rounded-md bg-stride-yellow-accent/15 text-stride-yellow-accent'>
+                                  <TicketPercent size={10} aria-hidden='true' />
+                                  {couponKey(a.coupon_code)}
+                                  {a.coupon_percent != null && <span className='font-normal opacity-80'>· {a.coupon_percent}%</span>}
+                                </span>
+                              )}
+                              {sortField && (
+                                <span className='text-[11px] px-1.5 py-0.5 rounded-md bg-white/8 text-white/70 line-clamp-1 break-all'>
+                                  {answerText(a, sortField) ?? 'Not answered'}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          {a.packages.length > 0 && (
+                            <p className='text-stride-yellow-accent/70 text-xs mt-1 line-clamp-1'>
+                              {a.packages.map(p => p.name).join(' + ')}
+                              {a.amount_due_paise != null && (
+                                <span className='text-white/30'> · {priceOf(a.amount_due_paise)}</span>
+                              )}
+                            </p>
+                          )}
+                          <div className='sm:hidden mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1'>{statusBlock}</div>
+                        </div>
+
+                        {/* Milestone tier — badge always, name where there's room */}
+                        <div className='flex items-center gap-1.5 shrink-0'>
+                          <TierBadge tier={tier} size='sm' />
+                          <span className='hidden lg:line-clamp-1 text-white/50 text-xs font-medium'>
+                            {tier.label}
+                          </span>
+                        </div>
+
+                        {/* Status + check-in — its own column from sm up */}
+                        <div className='hidden sm:block shrink-0 text-right'>{statusBlock}</div>
+
+                        {/* Details toggle */}
+                        <button
+                          type='button'
+                          onClick={() => setExpandedAttendeeId(isOpen ? null : a.registration_id)}
+                          aria-expanded={isOpen}
+                          aria-label={isOpen ? 'Hide participant details' : 'Show participant details'}
+                          className={ICON_BUTTON}
+                        >
+                          {isOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                        </button>
                       </div>
 
-                      {/* Answers to the event's custom questions.
-                          Driven by the event's field list, not the
-                          response object's keys: an optional question
-                          the runner skipped still shows, and the order
-                          matches the form they filled in rather than
-                          JSON key order. */}
-                      {event.custom_fields.length > 0 && (
-                        <div className='mt-4 pt-3 border-t border-white/8'>
-                          <p className='text-white/25 text-[10px] font-bold font-mono uppercase tracking-widest mb-2.5'>
-                            Form responses
-                          </p>
-                          <div className='grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3'>
-                            {event.custom_fields.map(field => (
+                      {/* Full participant details */}
+                      {isOpen && (
+                        <div className='px-4 pb-4 pt-1 bg-white/2 border-t border-white/10'>
+                          <div className='grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 pt-3'>
+                            <Fact
+                              icon={<Mail size={12} />}
+                              label='Email'
+                              value={a.email ?? CSV_EMPTY}
+                              href={mailtoHref(a.email)}
+                            />
+                            <Fact icon={<UserRound size={12} />} label='Username' value={a.username ? `@${a.username}` : CSV_EMPTY} />
+                            <Fact icon={<Cake size={12} />} label='Age' value={a.age !== null ? `${a.age} years` : CSV_EMPTY} />
+                            <Fact
+                              icon={<UserRound size={12} />}
+                              label='Gender'
+                              value={a.gender ? GENDER_LABEL[a.gender] ?? a.gender : CSV_EMPTY}
+                            />
+                            <Fact
+                              icon={<Phone size={12} />}
+                              label='Contact'
+                              value={a.contact_number ?? CSV_EMPTY}
+                              href={contactHref}
+                            />
+                            <Fact
+                              icon={<AlertCircle size={12} />}
+                              label='Emergency contact'
+                              value={a.emergency_contact_number ?? CSV_EMPTY}
+                              href={emergencyHref}
+                            />
+                            <Fact icon={<MapPin size={12} />} label='Location' value={a.location ?? CSV_EMPTY} />
+                            <Fact
+                              icon={<TierBadge tier={tier} size='xs' />}
+                              label='Tier'
+                              value={`${tier.label} · ${a.runs_completed} runs`}
+                            />
+                            <Fact
+                              icon={<Gauge size={12} />}
+                              label='Show-up rate'
+                              value={(() => {
+                                const percent = showUpPercent(showUpStats(a))
+                                const record = `${a.check_ins} of ${a.signups} finished sign-ups`
+                                return percent === null ? `NA · ${record}` : `${percent}% · ${record}`
+                              })()}
+                            />
+                            <Fact
+                              icon={<Banknote size={12} />}
+                              label='Paid user'
+                              value={a.paid_user ? `Yes · paid for ${a.paid_events} of ${a.confirmed_events} confirmed events` : 'No paid event yet'}
+                            />
+                            <Fact
+                              icon={<CalendarPlus size={12} />}
+                              label='Registered'
+                              value={formatDateTimeIST(a.registered_at)}
+                            />
+                            <Fact
+                              icon={<CheckCircle size={12} />}
+                              label='Checked in'
+                              value={a.checked_in_at ? formatDateTimeIST(a.checked_in_at) : 'Not yet'}
+                            />
+                            {a.packages.length > 0 && (
                               <Fact
-                                key={field.id}
-                                icon={<ClipboardList size={12} />}
-                                label={field.label}
-                                value={answerFor(a.custom_responses, field)}
-                                href={field.type === 'link' ? linkHref(a.custom_responses[field.id]) : undefined}
+                                icon={<Ticket size={12} />}
+                                label='Packages'
+                                value={`${a.packages.map(p => p.name).join(' + ')}${
+                                  a.amount_due_paise != null ? ` · ${priceOf(a.amount_due_paise)}` : ''
+                                }`}
                               />
-                            ))}
+                            )}
+                            {/* Only for the few who redeemed one. The
+                                amount above is already discounted, so
+                                this says what came off and why. */}
+                            {a.coupon_code && (
+                              <Fact
+                                icon={<Tag size={12} />}
+                                label='Coupon'
+                                value={`${a.coupon_code}${
+                                  a.coupon_percent != null ? ` · ${a.coupon_percent}% off` : ''
+                                }${
+                                  a.discount_paise != null ? ` · ${priceOf(a.discount_paise)} saved` : ''
+                                }`}
+                              />
+                            )}
                           </div>
+
+                          {/* Answers to the event's custom questions.
+                              Driven by the event's field list, not the
+                              response object's keys: an optional question
+                              the runner skipped still shows, and the order
+                              matches the form they filled in rather than
+                              JSON key order. */}
+                          {event.custom_fields.length > 0 && (
+                            <div className='mt-4 pt-3 border-t border-white/8'>
+                              <p className='text-white/25 text-[10px] font-bold font-mono uppercase tracking-widest mb-2.5'>
+                                Form responses
+                              </p>
+                              <div className='grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3'>
+                                {event.custom_fields.map(field => (
+                                  <Fact
+                                    key={field.id}
+                                    icon={<ClipboardList size={12} />}
+                                    label={field.label}
+                                    value={answerFor(a.custom_responses, field)}
+                                    href={field.type === 'link' ? linkHref(a.custom_responses[field.id]) : undefined}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
-                  )}
-                </div>
-              )
-            })}
+                  )
+                })}
+            </div>
+          )}
         </div>
       )}
     </div>

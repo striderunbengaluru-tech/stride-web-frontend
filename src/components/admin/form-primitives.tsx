@@ -10,8 +10,10 @@ import { HelpHint } from '@/components/ui/help-hint'
 
 export type Status = 'DRAFT' | 'PUBLISHED' | 'CANCELLED'
 
+// A hairline box on a barely-there surface. Focus is a brighter border plus a
+// soft brand ring, so the field being typed in is the one thing that lights up.
 export const inputBase =
-  'bg-white/8 border border-white/20 rounded-lg px-4 py-2.5 text-white text-sm placeholder:text-white/25 focus:outline-none focus:border-stride-yellow-accent/70 focus:bg-white/10 transition-colors w-full'
+  'bg-white/3 border border-white/12 rounded-md px-3 py-2 min-h-11 sm:min-h-9 text-white text-sm placeholder:text-white/25 hover:border-white/20 focus:outline-none focus:border-white/40 focus:ring-2 focus:ring-stride-yellow-accent/25 transition-colors w-full'
 
 /** Input types that need the iOS overflow fix — see `.date-input-fix`. */
 export const TEMPORAL_INPUT_TYPES = new Set(['date', 'datetime-local', 'time', 'month', 'week'])
@@ -22,7 +24,7 @@ export function SubmitButton({ label }: { label: string }) {
     <button
       type='submit'
       disabled={pending}
-      className='bg-stride-yellow-accent text-copy-black font-semibold px-6 py-3 rounded-md hover:bg-stride-yellow-accent/90 transition-colors text-sm min-h-11 flex items-center gap-2 disabled:opacity-70'
+      className='bg-stride-yellow-accent text-copy-black font-semibold px-4 rounded-md hover:bg-stride-yellow-accent/90 transition-colors text-sm min-h-11 sm:min-h-9 flex items-center gap-2 disabled:opacity-70 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60'
     >
       {pending && <Spinner />}
       {pending ? 'Saving…' : label}
@@ -32,14 +34,14 @@ export function SubmitButton({ label }: { label: string }) {
 
 export function Widget({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
   return (
-    <section className='bg-white/4 border border-white/10 rounded-2xl px-4 py-4 sm:px-5 sm:py-5'>
-      <div className='flex items-center gap-2 mb-4'>
-        <span className='inline-flex w-7 h-7 rounded-lg bg-stride-yellow-accent/10 text-stride-yellow-accent items-center justify-center'>
-          {icon}
-        </span>
-        <h2 className='text-white font-bold text-sm font-mono uppercase tracking-widest'>{title}</h2>
+    // A titled panel: one hairline box, a header strip, then the fields. No
+    // fill and no overflow clipping, so help popovers can leave the panel.
+    <section className='rounded-lg border border-white/10'>
+      <div className='flex items-center gap-2 border-b border-white/10 px-4 py-2.5'>
+        <span className='inline-flex text-white/45' aria-hidden='true'>{icon}</span>
+        <h2 className='font-figtree text-sm font-semibold text-white'>{title}</h2>
       </div>
-      {children}
+      <div className='p-4'>{children}</div>
     </section>
   )
 }
@@ -47,25 +49,23 @@ export function Widget({ icon, title, children }: { icon: React.ReactNode; title
 export function StatusPill({
   active, onClick, icon, label, tone,
 }: { value: Status; active: boolean; onClick: () => void; icon: React.ReactNode; label: string; tone: 'green' | 'yellow' | 'red' }) {
-  const activeStyles =
-    tone === 'green'
-      ? 'bg-green-500/15 border-green-500 text-green-400 shadow-[0_0_0_3px_rgba(34,197,94,0.10)]'
-      : tone === 'yellow'
-      ? 'bg-stride-yellow-accent/15 border-stride-yellow-accent text-stride-yellow-accent shadow-[0_0_0_3px_rgba(225,208,63,0.10)]'
-      : 'bg-red-500/15 border-red-500 text-red-400 shadow-[0_0_0_3px_rgba(239,68,68,0.10)]'
+  // The chosen status is a lighter surface with white text; only its icon
+  // carries the colour, so three states don't read as three competing buttons.
+  const iconTone =
+    tone === 'green' ? 'text-emerald-400' : tone === 'yellow' ? 'text-stride-yellow-accent' : 'text-red-400'
 
   return (
     <button
       type='button'
       onClick={onClick}
       aria-pressed={active}
-      className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-bold transition-all duration-200 border ${
+      className={`flex items-center justify-center gap-1.5 min-h-11 sm:min-h-9 px-2 rounded-md text-xs font-medium transition-colors border focus:outline-none focus-visible:ring-2 focus-visible:ring-stride-yellow-accent/40 ${
         active
-          ? activeStyles
-          : 'bg-white/5 border-white/15 text-white/55 hover:border-white/25 hover:text-white/85'
+          ? 'bg-white/10 border-white/30 text-white'
+          : 'bg-transparent border-white/10 text-white/55 hover:border-white/20 hover:text-white'
       }`}
     >
-      {icon}
+      <span className={active ? iconTone : undefined}>{icon}</span>
       <span>{label}</span>
     </button>
   )
@@ -93,8 +93,8 @@ export function Field({ icon, label, name, type = 'text', as = 'input', defaultV
   return (
     <div className='flex flex-col gap-1.5 min-w-0'>
       <div className='flex items-center gap-1.5'>
-        {icon && <span className='text-white/40'>{icon}</span>}
-        <label className='text-white/70 text-sm font-medium'>
+        {icon && <span className='text-white/35'>{icon}</span>}
+        <label className='text-white/70 text-[13px] font-medium'>
           {label}
           {required && <span className='text-stride-yellow-accent ml-0.5'>*</span>}
         </label>

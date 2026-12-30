@@ -107,6 +107,8 @@ export type EventListRow = {
   is_test_event: boolean | null
   /** Drives the INVITE ONLY badge on listing cards. */
   invite_only: boolean | null
+  /** A Slay Run Club event. Drives the Slay badge on listing cards. */
+  is_slay_event: boolean | null
   /**
    * Needed for the headline price. Without these a package event reads as
    * `price_paise = 0` and every listing card claimed it was "Free" while the
@@ -198,14 +200,15 @@ export const getPublishedEvents = cache((): Promise<EventListRow[]> =>
     async () => {
       const query = adminClient
         .from('events')
-        .select('id, name, subtitle, slug, event_date, location, price_paise, cover_url, banner_images, is_test_event, invite_only, packages, packages_enabled, packages_progressive')
+        .select('id, name, subtitle, slug, event_date, location, price_paise, cover_url, banner_images, is_test_event, invite_only, is_slay_event, packages, packages_enabled, packages_progressive')
         .eq('status', 'PUBLISHED')
       if (!SHOW_TEST_EVENTS) query.eq('is_test_event', false)
 
       const { data } = await query.order('event_date', { ascending: true })
       return (data ?? []) as EventListRow[]
     },
-    ['published-events'],
+    // Versioned: rows cached before is_slay_event was selected lack the column.
+    ['published-events-v2'],
     { tags: [EVENTS_TAG], revalidate: EVENTS_LIST_REVALIDATE }
   )()
 )

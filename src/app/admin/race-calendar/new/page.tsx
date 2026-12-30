@@ -1,3 +1,4 @@
+import { AdminPageHeader } from '@/components/admin/admin-ui'
 import { RaceForm } from '@/components/admin/race-form'
 import { createRaceAction } from '@/lib/actions/admin-races'
 import { requireFullAdmin } from '@/lib/auth/admin-access'
@@ -10,7 +11,7 @@ export default async function NewRacePage() {
 
   return (
     <div>
-      <h1 className='text-3xl font-bold text-white mb-6'>New Race</h1>
+      <AdminPageHeader title='New race' summary='Saved as a draft until you set the status to Published.' />
       <RaceForm action={createRaceAction} submitLabel='Create Race' />
     </div>
   )

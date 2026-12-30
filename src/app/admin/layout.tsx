@@ -8,7 +8,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // decide what they may do inside it, because a layout has no idea which route
   // rendered beneath it. Every page therefore states its own requirement:
   // requireFullAdmin() on all of them except check-in.
-  const { role } = await requirePortalAccess()
+  const { role, actorName } = await requirePortalAccess()
 
   return (
     <div className='min-h-screen bg-stride-purple-primary'>
@@ -20,7 +20,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       {/* pt-28 clears the fixed main site navbar (top-4 + min-h-[60px] = 76px, +36px margin) */}
       {/* Sidebar beside the content from md up; on mobile the nav is a top bar. */}
       <div className='pt-28 md:flex'>
-        <AdminNav role={role} />
+        <AdminNav role={role} name={actorName} />
         <div className='flex-1 min-w-0'>
           {/* Success toast after an event or race save redirect */}
           <Suspense fallback={null}>
