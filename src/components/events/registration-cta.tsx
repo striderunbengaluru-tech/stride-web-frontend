@@ -117,6 +117,8 @@ type SharedProps = {
   razorpayKeyId?: string
   /** Registering is a free application Stride approves. */
   inviteOnly: boolean
+  /** Stepped registration form. Slay events only for now. */
+  stepped?: boolean
 }
 
 type DesktopExtras = {
@@ -208,6 +210,7 @@ export function RegistrationCtaDesktop(props: SharedProps & DesktopExtras) {
         packagesProgressive={props.packagesProgressive}
         razorpayKeyId={props.razorpayKeyId}
         inviteOnly={props.inviteOnly}
+        stepped={props.stepped}
       />
     </>
   )
@@ -270,6 +273,7 @@ export function RegistrationCtaMobile(props: SharedProps & MobileExtras) {
         packagesProgressive={props.packagesProgressive}
       razorpayKeyId={props.razorpayKeyId}
       inviteOnly={props.inviteOnly}
+      stepped={props.stepped}
     />
       </div>
     </div>

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import type { Metadata } from 'next'
 import ReactMarkdown from 'react-markdown'
+import clsx from 'clsx'
 import { CheckCircle2, MapPin, ArrowRight, Hourglass, XCircle } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { adminClient } from '@/lib/supabase/admin'
@@ -19,6 +20,10 @@ import { formatDateShortIST, formatTimeIST } from '@/lib/utils/ist'
 import { priceLabel as priceOf } from '@/lib/utils/money'
 import { sumPackageAmountPaise, type SelectedPackage } from '@/types/event'
 import { VIEWABLE_REGISTRATION_STATUSES } from '@/lib/events/invite-only'
+import { getEventBySlug } from '@/lib/data/events'
+import { anton } from '@/app/join-slay/anton'
+import '@/app/join-slay/slay.css'
+import { SlayScroll } from '@/components/slay/slay-scroll'
 
 // Re-fetch on every visit. Confirmation state is per-user, not cacheable, and
 // we want to always reflect the live registration row.
@@ -29,9 +34,15 @@ type Props = {
   searchParams: Promise<{ wallet?: string }>
 }
 
-export const metadata: Metadata = {
-  title: 'Booking Confirmed — Stride Run Club',
-  description: 'Your event registration is confirmed.',
+// Only the club name varies, and it comes from the event's cached public row —
+// nothing about the registration is read here.
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params
+  const event = await getEventBySlug(slug)
+  const description = 'Your event registration is confirmed.'
+  return event?.is_slay_event
+    ? { title: { absolute: 'Booking Confirmed — Slay Run Club' }, description }
+    : { title: 'Booking Confirmed — Stride Run Club', description }
 }
 
 // Event times are always IST — see @/lib/utils/event-date.
@@ -70,7 +81,7 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
     adminClient
       .from('event_registrations')
       .select(
-        'id, user_id, status, amount_paid_paise, razorpay_payment_id, selected_packages, events!inner(name, slug, subtitle, event_date, end_date, location, banner_images, price_paise, distance_km, confirmation_text, invite_only)'
+        'id, user_id, status, amount_paid_paise, razorpay_payment_id, selected_packages, events!inner(name, slug, subtitle, event_date, end_date, location, banner_images, price_paise, distance_km, confirmation_text, invite_only, is_slay_event)'
       )
       .eq('id', regId)
       .single(),
@@ -107,6 +118,11 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
   // a relationship-shape surprise can't crash the page.
   const event = Array.isArray(registration.events) ? registration.events[0] : registration.events
   if (!event) notFound()
+
+  // Slay Run Club events wear Slay's colours and type here as on the event
+  // page: slay.css re-points the brand tokens for anything under `.slay-event`.
+  const slay = event.is_slay_event === true
+  const codePrefix = slay ? 'SLAY' : 'STRIDE'
 
   // Invite-only runs use the admin's confirmation text as the note that sits
   // with an application while it awaits a decision. Once the spot is held that
@@ -172,7 +188,10 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
   // would have killed the view() timeline of every <Reveal> below, silently
   // disabling the scroll reveal on this page.
   return (
-    <main className='relative min-h-screen bg-stride-purple-primary ambient-glow pb-20'>
+    <div className={clsx(slay && `${anton.variable} slay-page slay-event`)}>
+    {slay && <SlayScroll />}
+    <main className={clsx('relative min-h-screen bg-stride-purple-primary pb-20', !slay && 'ambient-glow')}>
+      {slay && <div className='slay-event-glow pointer-events-none absolute inset-0' aria-hidden='true' />}
 
       <div className='relative z-10 pt-28 sm:pt-32'>
 
@@ -202,7 +221,7 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
                 )}
               </div>
             </div>
-            <h1 className='text-3xl sm:text-4xl font-bold text-white leading-tight'>
+            <h1 className={clsx('text-white', slay ? 'font-slay text-5xl uppercase leading-[0.95] sm:text-6xl' : 'text-3xl sm:text-4xl font-bold leading-tight')}>
               {isConfirmed ? 'Booking confirmed'
                 : isRejected ? 'Not selected for this run'
                 : 'Application submitted'}
@@ -212,7 +231,7 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
                 ? 'Thank you for applying — we hope to see you at the next one.'
                 : <>
                     {isApplication ? 'Application code' : 'Confirmation code'}
-                    <span className='font-mono text-white/70 ml-1'>STRIDE-{registration.id.slice(0, 8).toUpperCase()}</span>
+                    <span className='font-mono text-white/70 ml-1'>{codePrefix}-{registration.id.slice(0, 8).toUpperCase()}</span>
                   </>}
             </p>
           </div>
@@ -411,6 +430,7 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
               eventDistanceKm={event.distance_km ?? null}
               eventSlug={event.slug}
               eventBannerUrl={eventBannerUrl}
+              brand={slay ? 'slay' : 'stride'}
             />
           </div>
         </Reveal>
@@ -478,5 +498,6 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
 
       </div>
     </main>
+    </div>
   )
 }

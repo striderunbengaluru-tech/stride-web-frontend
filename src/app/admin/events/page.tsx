@@ -20,7 +20,7 @@ export default async function AdminEventsPage(){
 
   let eventsQuery = adminClient
     .from('events')
-    .select('id, name, subtitle, slug, status, event_date, end_date, location, price_paise, capacity, banner_images, cover_url, created_at, updated_at, created_by, updated_by, invite_only, registrations_closed, packages, packages_enabled')
+    .select('id, name, subtitle, slug, status, event_date, end_date, location, price_paise, capacity, banner_images, cover_url, created_at, updated_at, created_by, updated_by, invite_only, registrations_closed, packages, packages_enabled, is_slay_event')
     .order('event_date', { ascending: false })
   if (ownerRole) eventsQuery = eventsQuery.eq('owner_role', ownerRole)
 
@@ -105,6 +105,7 @@ export default async function AdminEventsPage(){
       checkedInCount: checkedInByEvent.get(e.id) ?? 0,
       appliedCount: appliedByEvent.get(e.id) ?? 0,
       inviteOnly: e.invite_only ?? false,
+      slay: e.is_slay_event === true,
       registrationsClosed: e.registrations_closed ?? false,
       // Reuses the `packages` already parsed above. Deriving the label from
       // pricePaise alone showed "Free" for every package event, since packages

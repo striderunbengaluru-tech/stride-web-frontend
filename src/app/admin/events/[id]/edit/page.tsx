@@ -78,6 +78,7 @@ export default async function EditEventPage({ params }: Props){
           priceRupees: event.price_paise / 100,
           showSpotsLeft: event.show_spots_left ?? false,
           isTestEvent: event.is_test_event ?? false,
+          isSlayEvent: event.is_slay_event ?? false,
           inviteOnly: event.invite_only ?? false,
           registrationsClosed: event.registrations_closed ?? false,
           confirmationEmailEnabled: event.confirmation_email_enabled ?? false,

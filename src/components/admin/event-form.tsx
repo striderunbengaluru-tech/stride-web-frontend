@@ -11,7 +11,7 @@ import {
   X, Plus, Eye, ChevronDown, Pencil, GripVertical, Trash2,
   Activity, Calendar, MapPin, Ticket, ImageIcon, AlertTriangle,
   CheckCircle2, PauseCircle, XCircle, Type, Gauge,
-  Hash, IndianRupee, Users, Link2, Route, Clock, FileText, RotateCcw, FlaskConical,
+  Hash, IndianRupee, Users, Link2, Route, Clock, FileText, RotateCcw, FlaskConical, Zap,
   Boxes, ListChecks, Scale, Star, TrendingUp, Mail, Tag,
 } from 'lucide-react'
 import type { EventFormData, EventActionResult } from '@/lib/validations/admin'
@@ -107,6 +107,7 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
   const [difficulty, setDifficulty] = useState(defaultValues.difficulty ?? '')
   const [showSpotsLeft, setShowSpotsLeft] = useState(defaultValues.showSpotsLeft ?? false)
   const [isTestEvent, setIsTestEvent] = useState(defaultValues.isTestEvent ?? false)
+  const [isSlayEvent, setIsSlayEvent] = useState(defaultValues.isSlayEvent ?? false)
   const [inviteOnly, setInviteOnly] = useState(defaultValues.inviteOnly ?? false)
   const [registrationsClosed, setRegistrationsClosed] = useState(defaultValues.registrationsClosed ?? false)
   // Off by default, deliberately — see the switch's help text.
@@ -553,6 +554,7 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
     const previewData = {
       name, subtitle, pricePaise, eventDate, location, details, bannerImages, distanceKm, difficulty,
       packages: packagesEnabled ? packages : [], packagesMultiSelect,
+      slay: isSlayEvent,
     }
     try { sessionStorage.setItem('event_form_preview', JSON.stringify(previewData)) } catch {}
     window.open('/admin/events/preview', '_blank')
@@ -681,6 +683,21 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
                   icon={<PauseCircle size={14} />} label='Draft' tone='yellow' />
                 <StatusPill value='CANCELLED' active={status === 'CANCELLED'} onClick={() => { setStatus('CANCELLED'); markDirty() }}
                   icon={<XCircle size={14} />} label='Cancelled' tone='red' />
+              </div>
+
+              {/* Brand — which club's look the public page wears */}
+              <div className='flex items-center justify-between gap-3 mt-4 pt-4 border-t border-white/10'>
+                <div className='flex items-center gap-1.5'>
+                  <Zap size={14} className='text-white/40' />
+                  <label className='text-white/70 text-sm font-medium'>Slay Run Club event</label>
+                  <HelpHint text='Shows this event page in Slay Run Club branding: black background, pink and lime, the Slay logo in the navbar. Every field and the whole registration flow stay exactly the same. Off means a regular Stride event.' />
+                </div>
+                <Switch
+                  checked={isSlayEvent}
+                  onCheckedChange={(v) => { setIsSlayEvent(v); markDirty() }}
+                  label='Slay Run Club event, shown in Slay branding'
+                />
+                <input type='hidden' name='isSlayEvent' value={isSlayEvent ? 'true' : 'false'} />
               </div>
 
               {/* Test event — lives with status because both control visibility */}
@@ -1532,6 +1549,7 @@ export function EventForm({ action, defaultValues = {}, submitLabel, pendingAppl
             slug={previewSlug}
             distanceKm={distanceKm}
             difficulty={difficulty}
+            slay={isSlayEvent}
           />
         </div>
       </div>

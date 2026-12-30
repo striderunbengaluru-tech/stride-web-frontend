@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { ParticipantDetailsModal } from '@/components/events/participant-details-modal'
+import { ParticipantDetailsSteppedModal } from '@/components/events/participant-details-stepped-modal'
 import { PayApprovedModal } from '@/components/events/pay-approved-modal'
 import { formatRupees } from '@/lib/utils/money'
 import type { ViewerState } from '@/components/events/registration-cta'
@@ -78,6 +79,8 @@ type Props = {
   /** Opens one tier at a time — see resolveTierAvailability in @/types/event. */
   packagesProgressive?: boolean
   razorpayKeyId?: string
+  /** Open the stepped registration form instead of the single-page one. */
+  stepped?: boolean
 }
 
 export function RegisterButton({
@@ -101,7 +104,9 @@ export function RegisterButton({
   packageSpotsTaken,
   packagesProgressive,
   razorpayKeyId,
+  stepped = false,
 }: Props) {
+  const DetailsModal = stepped ? ParticipantDetailsSteppedModal : ParticipantDetailsModal
   // The params are read here client-side so the server page never touches
   // searchParams. Never auto-open for past events.
   const searchParams = useSearchParams()
@@ -273,7 +278,7 @@ export function RegisterButton({
         <span className='relative z-10'>{inviteOnly ? 'Join the Waitlist' : 'Join here'}</span>
       </button>
 
-      <ParticipantDetailsModal
+      <DetailsModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         eventId={eventId}

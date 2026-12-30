@@ -3,13 +3,17 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import ReactMarkdown from 'react-markdown'
-import { Calendar, MapPin, Monitor, Smartphone, Lock, Ticket, Gauge, Activity } from 'lucide-react'
+import { MapPin, Monitor, Smartphone, Lock, Ticket, Gauge, Activity } from 'lucide-react'
 import {
   istLocalToUtcIso, formatDateLongIST, formatTimeIST,
   formatMonthIST, formatDayIST,
 } from '@/lib/utils/ist'
 import { eventPriceLabel, priceLabel as priceOf } from '@/lib/utils/money'
 import type { EventPackage } from '@/types/event'
+import clsx from 'clsx'
+import { anton } from '@/app/join-slay/anton'
+import '@/app/join-slay/slay.css'
+import { SlayEventFacts } from '@/components/slay/slay-event-facts'
 
 type Props = {
   name: string
@@ -25,6 +29,8 @@ type Props = {
   /** Empty when the event is priced with a single fixed amount. */
   packages?: EventPackage[]
   packagesMultiSelect?: boolean
+  /** Slay Run Club branding, mirroring the public page's `is_slay_event` look. */
+  slay?: boolean
 }
 
 // IST-pinned like the public page, so the preview can't disagree with what a
@@ -55,7 +61,7 @@ type ViewMode = 'mobile' | 'desktop'
 // Renders the same Luma-style layout as the public event page:
 // - Mobile: image on top, content stacked below
 // - Desktop: image left (~44%), content right
-function PreviewContent({ name, subtitle, pricePaise, eventDate, location, details, bannerImages, distanceKm, difficulty, packages = [], packagesMultiSelect = false, layout }: Omit<Props, 'slug'> & { layout: ViewMode }) {
+function PreviewContent({ name, subtitle, pricePaise, eventDate, location, details, bannerImages, distanceKm, difficulty, packages = [], packagesMultiSelect = false, slay = false, layout }: Omit<Props, 'slug'> & { layout: ViewMode }) {
   const hasImage = bannerImages.length > 0
   const dateLong = formatDateLong(eventDate)
   const startTime = formatTime(eventDate)
@@ -65,6 +71,7 @@ function PreviewContent({ name, subtitle, pricePaise, eventDate, location, detai
   const ctaLabel = hasPackages
     ? 'Register — choose a package'
     : pricePaise === 0 ? 'RSVP Free' : `Register — ${priceLabel}`
+  const eyebrow = clsx('font-bold font-mono uppercase tracking-widest', slay ? 'text-slay-pink' : 'text-white/40')
   const distance = distanceKm !== undefined && distanceKm !== null && distanceKm !== '' ? distanceKm : null
 
   const imageBlock = (
@@ -82,13 +89,32 @@ function PreviewContent({ name, subtitle, pricePaise, eventDate, location, detai
   const contentBlock = (
     <div className='px-4 sm:px-5 pt-5 pb-6'>
       {/* Title */}
-      <h2 className='text-2xl font-bold text-white leading-tight tracking-tight'>
+      <h2 className={clsx('text-white', slay ? 'font-slay text-[2.5rem] uppercase leading-[0.94]' : 'text-2xl font-bold leading-tight tracking-tight')}>
         {name || <span className='text-white/20'>Your event name</span>}
       </h2>
-      {subtitle && <p className='text-white/55 text-sm mt-2 leading-snug'>{subtitle}</p>}
+      {subtitle && <p className={clsx('text-white/55 leading-snug', slay ? 'text-lg mt-3' : 'text-sm mt-2')}>{subtitle}</p>}
+
+      {/* Slay sets the facts as its own rows — the component the public page
+          renders, so the two cannot drift apart. */}
+      {slay && (
+        <SlayEventFacts
+          distanceKm={distance ? Number(distance) || null : null}
+          difficulty={difficulty || null}
+          month={dateLong ? formatMonth(eventDate) : null}
+          day={dateLong ? formatDay(eventDate) : null}
+          dateLong={dateLong}
+          startTime={startTime}
+          endTime={null}
+          location={location || null}
+          locationUrl={null}
+          postRunLocation={null}
+          postRunLocationUrl={null}
+          routeUrl={null}
+        />
+      )}
 
       {/* Distance + difficulty pills */}
-      {(distance || difficulty) && (
+      {!slay && (distance || difficulty) && (
         <div className='flex flex-wrap gap-1.5 mt-3'>
           {distance && (
             <span className='inline-flex items-center gap-1.5 bg-white/8 border border-white/15 rounded-full px-2.5 py-1 text-white/80 text-[10px] font-semibold'>
@@ -106,7 +132,7 @@ function PreviewContent({ name, subtitle, pricePaise, eventDate, location, detai
       )}
 
       {/* When & Where card */}
-      <div className='mt-5 rounded-xl border border-white/10 bg-white/4 overflow-hidden'>
+      <div className={clsx('mt-5 rounded-xl border border-white/10 bg-white/4 overflow-hidden', slay && 'hidden')}>
         {dateLong && (
           <div className='flex items-start gap-3 px-3.5 py-3 border-b border-white/8'>
             <div className='w-9 h-9 rounded-lg bg-white/8 border border-white/12 flex flex-col items-center justify-center shrink-0 leading-none gap-0.5'>
@@ -114,7 +140,7 @@ function PreviewContent({ name, subtitle, pricePaise, eventDate, location, detai
               <span className='text-white font-bold text-xs leading-none'>{formatDay(eventDate)}</span>
             </div>
             <div className='flex-1 min-w-0'>
-              <p className='text-white/40 text-[9px] font-bold font-mono uppercase tracking-widest mb-0.5'>When</p>
+              <p className={clsx(eyebrow, 'text-[9px] mb-0.5')}>When</p>
               <p className='text-white font-semibold text-[13px] truncate'>{dateLong}</p>
               {startTime && <p className='text-white/50 text-[11px] mt-0.5'>{startTime}</p>}
             </div>
@@ -126,7 +152,7 @@ function PreviewContent({ name, subtitle, pricePaise, eventDate, location, detai
               <MapPin size={13} className='text-white/50' />
             </div>
             <div className='flex-1 min-w-0'>
-              <p className='text-white/40 text-[9px] font-bold font-mono uppercase tracking-widest mb-0.5'>Where</p>
+              <p className={clsx(eyebrow, 'text-[9px] mb-0.5')}>Where</p>
               <p className='text-white font-semibold text-[13px] truncate'>{location}</p>
             </div>
           </div>
@@ -134,7 +160,7 @@ function PreviewContent({ name, subtitle, pricePaise, eventDate, location, detai
       </div>
 
       {/* Registration mock */}
-      <div className='mt-3 rounded-xl border border-white/15 bg-white/3 overflow-hidden'>
+      <div className={clsx('rounded-xl border border-white/15 bg-white/3 overflow-hidden', slay ? 'mt-6' : 'mt-3')}>
         <div className='px-3.5 py-2 border-b border-white/8 flex items-center justify-between'>
           <span className='inline-flex items-center gap-1.5 text-white/50 text-[10px] font-bold font-mono uppercase tracking-widest'>
             <Ticket size={11} /> Registration
@@ -170,7 +196,7 @@ function PreviewContent({ name, subtitle, pricePaise, eventDate, location, detai
       {/* About */}
       {details && (
         <div className='mt-5'>
-          <p className='text-white/40 text-[10px] font-bold font-mono uppercase tracking-widest mb-2'>About Event</p>
+          <p className={clsx(eyebrow, 'text-[10px] mb-2')}>About Event</p>
           <div className='prose prose-invert prose-sm max-w-none prose-p:text-white/75 prose-p:leading-relaxed prose-p:text-[12px] prose-headings:text-white prose-headings:font-bold prose-headings:text-sm prose-a:text-stride-yellow-accent prose-strong:text-white prose-li:text-white prose-li:text-[12px] prose-ul:my-1.5 prose-ol:my-1.5 [&_ul>li::marker]:text-stride-yellow-accent [&_ol>li::marker]:text-stride-yellow-accent'>
             <ReactMarkdown>{details}</ReactMarkdown>
           </div>
@@ -181,27 +207,32 @@ function PreviewContent({ name, subtitle, pricePaise, eventDate, location, detai
 
   if (layout === 'mobile') {
     return (
-      <div className='bg-stride-purple-primary'>
-        {imageBlock}
-        {contentBlock}
+      <div className='relative bg-stride-purple-primary'>
+        {slay && <div className='slay-event-glow pointer-events-none absolute inset-0' aria-hidden='true' />}
+        <div className='relative'>
+          {imageBlock}
+          {contentBlock}
+        </div>
       </div>
     )
   }
 
   // Desktop: two-column
   return (
-    <div className='bg-stride-purple-primary flex'>
-      <div className='w-[44%] shrink-0'>{imageBlock}</div>
-      <div className='flex-1 min-w-0 pt-2'>{contentBlock}</div>
+    <div className='relative bg-stride-purple-primary flex'>
+      {slay && <div className='slay-event-glow pointer-events-none absolute inset-0' aria-hidden='true' />}
+      <div className='relative w-[44%] shrink-0'>{imageBlock}</div>
+      <div className='relative flex-1 min-w-0 pt-2'>{contentBlock}</div>
     </div>
   )
 }
 
-export function EventPreview({ name, subtitle, pricePaise, eventDate, location, details, bannerImages, slug, distanceKm, difficulty, packages, packagesMultiSelect }: Props) {
+export function EventPreview({ name, subtitle, pricePaise, eventDate, location, details, bannerImages, slug, distanceKm, difficulty, packages, packagesMultiSelect, slay = false }: Props) {
   const [viewMode, setViewMode] = useState<ViewMode>('mobile')
 
   const urlSlug = slug || 'your-event-name'
   const fullUrl = `strideclub.in/events/${urlSlug}`
+  const slayTheme = slay && `${anton.variable} slay-theme`
 
   return (
     <div className='rounded-2xl overflow-hidden border border-white/15 bg-white/5'>
@@ -236,7 +267,7 @@ export function EventPreview({ name, subtitle, pricePaise, eventDate, location, 
       {viewMode === 'mobile' ? (
         /* Mobile — phone shell with browser bar showing the real URL */
         <div className='bg-[#0e0518] p-4 flex justify-center'>
-          <div className='w-full max-w-[360px] rounded-[2rem] overflow-hidden border border-white/20 shadow-2xl bg-stride-purple-primary'>
+          <div className={clsx('w-full max-w-[360px] rounded-[2rem] overflow-hidden border border-white/20 shadow-2xl bg-stride-purple-primary', slayTheme)}>
             {/* Phone status bar */}
             <div className='bg-black/60 px-5 py-1.5 flex items-center justify-between'>
               <span className='text-white/70 text-[10px] font-semibold tabular-nums'>9:41</span>
@@ -255,14 +286,14 @@ export function EventPreview({ name, subtitle, pricePaise, eventDate, location, 
               name={name} subtitle={subtitle} pricePaise={pricePaise} eventDate={eventDate}
               location={location} details={details} bannerImages={bannerImages}
               distanceKm={distanceKm} difficulty={difficulty}
-              packages={packages} packagesMultiSelect={packagesMultiSelect}
+              packages={packages} packagesMultiSelect={packagesMultiSelect} slay={slay}
               layout='mobile'
             />
           </div>
         </div>
       ) : (
         /* Desktop — browser chrome with the real URL */
-        <div className='bg-[#0e0518]'>
+        <div className={clsx('bg-[#0e0518]', slayTheme)}>
           <div className='flex items-center gap-2 px-4 py-2 border-b border-white/8'>
             <div className='flex items-center gap-1.5'>
               <span className='w-2.5 h-2.5 rounded-full bg-red-500/60' />
@@ -278,7 +309,7 @@ export function EventPreview({ name, subtitle, pricePaise, eventDate, location, 
             name={name} subtitle={subtitle} pricePaise={pricePaise} eventDate={eventDate}
             location={location} details={details} bannerImages={bannerImages}
             distanceKm={distanceKm} difficulty={difficulty}
-            packages={packages} packagesMultiSelect={packagesMultiSelect}
+            packages={packages} packagesMultiSelect={packagesMultiSelect} slay={slay}
             layout='desktop'
           />
         </div>

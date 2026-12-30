@@ -209,7 +209,7 @@ export async function createEventAction(_prev: EventActionResult, formData: Form
   const parsed = eventSchema.safeParse(raw)
   if (!parsed.success) return firstFormIssue(parsed.error.issues, EVENT_FIELD_ORDER)
 
-  const { name, eventDate, endDate, locationUrl, postRunLocation, postRunLocationUrl, stravaRouteUrl, priceRupees, confirmationText, termsText, bannerImages, additionalFields, packages, packagesEnabled, packagesMultiSelect, packagesProgressive, distanceKm, difficulty, showSpotsLeft, isTestEvent, inviteOnly, registrationsClosed, confirmationEmailEnabled, termsPrechecked, couponsEnabled, ...rest } = parsed.data
+  const { name, eventDate, endDate, locationUrl, postRunLocation, postRunLocationUrl, stravaRouteUrl, priceRupees, confirmationText, termsText, bannerImages, additionalFields, packages, packagesEnabled, packagesMultiSelect, packagesProgressive, distanceKm, difficulty, showSpotsLeft, isTestEvent, isSlayEvent, inviteOnly, registrationsClosed, confirmationEmailEnabled, termsPrechecked, couponsEnabled, ...rest } = parsed.data
 
   const fieldsError = additionalFieldsError(additionalFields)
   if (fieldsError) return fieldsError
@@ -254,6 +254,7 @@ export async function createEventAction(_prev: EventActionResult, formData: Form
     difficulty: difficulty?.trim() || null,
     show_spots_left: showSpotsLeft,
     is_test_event: isTestEvent,
+    is_slay_event: isSlayEvent,
     invite_only: inviteOnly,
     registrations_closed: registrationsClosed,
     confirmation_email_enabled: confirmationEmailEnabled,
@@ -308,7 +309,7 @@ export async function updateEventAction(id: string, _prev: EventActionResult, fo
   const parsed = eventSchema.safeParse(raw)
   if (!parsed.success) return firstFormIssue(parsed.error.issues, EVENT_FIELD_ORDER)
 
-  const { name, eventDate, endDate, locationUrl, postRunLocation, postRunLocationUrl, stravaRouteUrl, priceRupees, confirmationText, termsText, bannerImages, additionalFields, packages, packagesEnabled, packagesMultiSelect, packagesProgressive, distanceKm, difficulty, showSpotsLeft, isTestEvent, inviteOnly, registrationsClosed, confirmationEmailEnabled, termsPrechecked, couponsEnabled, capacity, ...rest } = parsed.data
+  const { name, eventDate, endDate, locationUrl, postRunLocation, postRunLocationUrl, stravaRouteUrl, priceRupees, confirmationText, termsText, bannerImages, additionalFields, packages, packagesEnabled, packagesMultiSelect, packagesProgressive, distanceKm, difficulty, showSpotsLeft, isTestEvent, isSlayEvent, inviteOnly, registrationsClosed, confirmationEmailEnabled, termsPrechecked, couponsEnabled, capacity, ...rest } = parsed.data
 
   const fieldsError = additionalFieldsError(additionalFields)
   if (fieldsError) return fieldsError
@@ -351,6 +352,7 @@ export async function updateEventAction(id: string, _prev: EventActionResult, fo
     difficulty: difficulty?.trim() || null,
     show_spots_left: showSpotsLeft,
     is_test_event: isTestEvent,
+    is_slay_event: isSlayEvent,
     invite_only: inviteOnly,
     registrations_closed: registrationsClosed,
     confirmation_email_enabled: confirmationEmailEnabled,

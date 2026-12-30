@@ -8,6 +8,7 @@ import { PendingButton } from '@/components/admin/pending-button'
 import { formatDateNumericIST, formatTimeIST } from '@/lib/utils/ist'
 import { EventRegistrationsPanel } from '@/components/admin/event-registrations-panel'
 import type { EventWithAttendees } from '@/types/admin-registrations'
+import { SlayBadge } from '@/components/slay/slay-badge'
 
 export type AdminEventRow = {
   id: string
@@ -26,6 +27,8 @@ export type AdminEventRow = {
   /** Invite-only applications still awaiting a decision. */
   appliedCount: number
   inviteOnly: boolean
+  /** A Slay Run Club event; everything else is Stride's. */
+  slay: boolean
   /** Admin has closed new sign-ups, whether or not capacity is reached. */
   registrationsClosed: boolean
   /** Resolved server-side so a package event reads "From ₹X", not "Free". */
@@ -42,6 +45,18 @@ export type AdminEventRow = {
 }
 
 type StatusFilter = 'ALL' | 'PUBLISHED' | 'DRAFT' | 'CANCELLED'
+
+type ClubFilter = 'ALL' | 'STRIDE' | 'SLAY'
+
+const CLUB_FILTERS: { key: ClubFilter; label: string }[] = [
+  { key: 'ALL', label: 'All clubs' },
+  { key: 'STRIDE', label: 'Stride' },
+  { key: 'SLAY', label: 'Slay' },
+]
+
+const FILTER_PILL = 'min-h-9 px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap'
+const FILTER_PILL_ON = 'bg-stride-yellow-accent text-copy-black shadow-sm'
+const FILTER_PILL_OFF = 'text-white/50 hover:text-white'
 
 const STATUS_STYLES: Record<string, string> = {
   PUBLISHED: 'bg-green-500/15 text-green-400',
@@ -163,15 +178,29 @@ export function EventsAdminClient({ events, registrations }: Props) {
   const [deleteTarget, setDeleteTarget] = useState<AdminEventRow | null>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
+  const [clubFilter, setClubFilter] = useState<ClubFilter>('ALL')
+
+  const clubCounts = useMemo(() => {
+    const slay = events.filter(e => e.slay).length
+    return { ALL: events.length, STRIDE: events.length - slay, SLAY: slay }
+  }, [events])
+
+  // The club filter narrows first, so the status counts beside it describe
+  // what is actually on screen.
+  const clubEvents = useMemo(
+    () => (clubFilter === 'ALL' ? events : events.filter(e => e.slay === (clubFilter === 'SLAY'))),
+    [events, clubFilter],
+  )
+
   const statusCounts = useMemo(() => ({
-    ALL:       events.length,
-    PUBLISHED: events.filter(e => e.status === 'PUBLISHED').length,
-    DRAFT:     events.filter(e => e.status === 'DRAFT').length,
-    CANCELLED: events.filter(e => e.status === 'CANCELLED').length,
-  }), [events])
+    ALL:       clubEvents.length,
+    PUBLISHED: clubEvents.filter(e => e.status === 'PUBLISHED').length,
+    DRAFT:     clubEvents.filter(e => e.status === 'DRAFT').length,
+    CANCELLED: clubEvents.filter(e => e.status === 'CANCELLED').length,
+  }), [clubEvents])
 
   const filtered = useMemo(() => {
-    let result = events
+    let result = clubEvents
     if (statusFilter !== 'ALL') result = result.filter(e => e.status === statusFilter)
     const q = search.trim().toLowerCase()
     if (q) result = result.filter(e =>
@@ -180,7 +209,7 @@ export function EventsAdminClient({ events, registrations }: Props) {
       e.location?.toLowerCase().includes(q)
     )
     return result
-  }, [events, search, statusFilter])
+  }, [clubEvents, search, statusFilter])
 
   return (
     <>
@@ -190,7 +219,7 @@ export function EventsAdminClient({ events, registrations }: Props) {
 
       <div className='space-y-4'>
         {/* Search + status filter */}
-        <div className='flex flex-col sm:flex-row gap-3'>
+        <div className='flex flex-col lg:flex-row gap-3'>
           <div className='relative flex-1'>
             <Search size={15} className='absolute left-3.5 top-1/2 -translate-y-1/2 text-white/30 pointer-events-none' />
             <input
@@ -200,6 +229,20 @@ export function EventsAdminClient({ events, registrations }: Props) {
               onChange={e => setSearch(e.target.value)}
               className='w-full bg-white/8 border border-white/20 rounded-xl pl-10 pr-4 py-2.5 text-white text-sm placeholder:text-white/25 focus:outline-none focus:border-stride-yellow-accent/60 transition-colors'
             />
+          </div>
+          <div role='group' aria-label='Filter by club' className='flex gap-1 bg-white/5 border border-white/10 rounded-xl p-1 shrink-0 flex-wrap'>
+            {CLUB_FILTERS.map(({ key, label }) => (
+              <button
+                key={key}
+                type='button'
+                onClick={() => setClubFilter(key)}
+                aria-pressed={clubFilter === key}
+                className={`${FILTER_PILL} ${clubFilter === key ? FILTER_PILL_ON : FILTER_PILL_OFF}`}
+              >
+                {label}
+                <span className='ml-1 opacity-60'>({clubCounts[key]})</span>
+              </button>
+            ))}
           </div>
           <div className='flex gap-1 bg-white/5 border border-white/10 rounded-xl p-1 shrink-0 flex-wrap'>
             {(['ALL', 'PUBLISHED', 'DRAFT', 'CANCELLED'] as StatusFilter[]).map(s => (
@@ -223,7 +266,7 @@ export function EventsAdminClient({ events, registrations }: Props) {
         {filtered.length === 0 && (
           <div className='bg-white/5 border border-white/10 rounded-2xl p-16 text-center'>
             <p className='text-white/30 text-sm'>
-              {search || statusFilter !== 'ALL' ? 'No events match your search.' : 'No events yet. Create your first event.'}
+              {search || statusFilter !== 'ALL' || clubFilter !== 'ALL' ? 'No events match your search.' : 'No events yet. Create your first event.'}
             </p>
           </div>
         )}
@@ -262,6 +305,7 @@ export function EventsAdminClient({ events, registrations }: Props) {
                       {isPast && event.status === 'PUBLISHED' && (
                         <span className='text-[10px] px-2 py-0.5 rounded-md bg-white/8 text-white/30 shrink-0'>Completed</span>
                       )}
+                      {event.slay && <SlayBadge className='shrink-0' />}
                       {event.inviteOnly && (
                         <span
                           title='Invite-only: registering is a free application you approve under this event’s registrations.'

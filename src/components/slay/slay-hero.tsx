@@ -2,6 +2,7 @@
 
 import { useRef } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import clsx from 'clsx'
 import { SLAY_APPLICATIONS_OPEN, SLAY_HERO_PHOTOS, SLAY_INTRO } from '@/content/slay'
 import { SLAY_LOGOS } from '@/content/slay-photos'
@@ -16,6 +17,9 @@ const FADE_S = 1.2
  * LATE_HYDRATION_MS guard in SectionReveal.
  */
 const LATE_HYDRATION_MS = 1200
+
+const SECONDARY_CTA =
+  'inline-flex min-h-14 items-center justify-center rounded-full border-2 border-copy-white/70 px-4 text-center font-slay text-lg uppercase tracking-wide transition-colors hover:border-slay-pink hover:bg-slay-pink hover:text-copy-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slay-lime sm:px-8 sm:text-xl'
 
 export function SlayHero() {
   const root = useRef<HTMLElement>(null)
@@ -95,21 +99,25 @@ export function SlayHero() {
         <p className='slay-hero-fade mt-6 max-w-xl text-lg leading-relaxed text-copy-white/90 sm:text-xl'>
           {SLAY_INTRO}
         </p>
-        <div className='slay-hero-fade mt-8 flex flex-col gap-3 sm:flex-row'>
+        <div className='slay-hero-fade mt-8 grid grid-cols-2 gap-3 sm:flex sm:flex-row'>
           {SLAY_APPLICATIONS_OPEN && (
             <a
               href='#join'
-              className='inline-flex min-h-14 items-center justify-center rounded-full bg-slay-lime px-8 font-slay text-xl uppercase tracking-wide text-copy-black transition-transform hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slay-lime'
+              className='col-span-2 inline-flex min-h-14 items-center justify-center rounded-full bg-slay-lime px-8 font-slay text-xl uppercase tracking-wide text-copy-black transition-transform hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slay-lime'
             >
               Join now
             </a>
           )}
           <a
             href='#experiences'
-            className='inline-flex min-h-14 items-center justify-center rounded-full border-2 border-copy-white/70 px-8 font-slay text-xl uppercase tracking-wide transition-colors hover:border-slay-pink hover:bg-slay-pink hover:text-copy-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slay-lime'
+            className={SECONDARY_CTA}
           >
             What we do
           </a>
+          {/* The way back to Stride: the full calendar, Slay runs included. */}
+          <Link href='/events' className={SECONDARY_CTA}>
+            View all events
+          </Link>
         </div>
       </div>
     </section>

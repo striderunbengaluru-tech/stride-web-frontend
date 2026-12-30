@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Spinner } from '@/components/ui/spinner'
 import { InstagramIcon, WhatsAppIcon } from '@/components/ui/brand-icons'
-import { buildStoryCanvas } from '@/components/events/story-banner-download'
+import { buildStoryCanvas, type StoryBrand } from '@/components/events/story-banner-download'
 
 type Props = {
   eventName: string
@@ -14,14 +14,21 @@ type Props = {
   eventDistanceKm: number | null
   eventSlug: string
   eventBannerUrl: string | null
+  /** Whose run it is: sets the club named in the message and the story's look. */
+  brand?: StoryBrand
 }
 
-const STRIDE_HANDLE = '@stride_runclub_bengaluru'
+/** How each club is named in a share. Slay has no handle on file, so it goes by name. */
+const SHARE_COPY: Record<StoryBrand, { club: string; mention: string; filePrefix: string; opener: string }> = {
+  stride: { club: 'Stride Run Club', mention: '@stride_runclub_bengaluru', filePrefix: 'stride', opener: '🏃' },
+  slay: { club: 'Slay Run Club', mention: 'Slay Run Club', filePrefix: 'slay', opener: '💖' },
+}
 
 export function ShareConfirmation({
   eventName, eventDate, eventDateLabel, eventTimeLabel,
-  eventLocation, eventDistanceKm, eventSlug, eventBannerUrl,
+  eventLocation, eventDistanceKm, eventSlug, eventBannerUrl, brand = 'stride',
 }: Props) {
+  const copy = SHARE_COPY[brand]
   const [generatingImage, setGeneratingImage] = useState(false)
   // Build the share URL from the live address bar so it always reflects the
   // current environment (localhost / staging / production) — not a baked-in host.
@@ -40,7 +47,7 @@ export function ShareConfirmation({
   ].filter(Boolean) as string[]
 
   const whatsappText = [
-    `🏃 I'm running ${eventName} with Stride Run Club!`,
+    `${copy.opener} I'm running ${eventName} with ${copy.club}!`,
     ...(detailLines.length ? ['', ...detailLines] : []),
     '',
     `Come run with me 👉 ${eventUrl}`,
@@ -55,17 +62,18 @@ export function ShareConfirmation({
         eventDate,
         eventLocation,
         eventBannerUrl,
+        brand,
       })
       if (!blob) return
 
-      const file = new File([blob], `stride-${eventSlug}.png`, { type: 'image/png' })
+      const file = new File([blob], `${copy.filePrefix}-${eventSlug}.png`, { type: 'image/png' })
 
       if (typeof navigator !== 'undefined' && navigator.canShare?.({ files: [file] })) {
         try {
           await navigator.share({
             files: [file],
             title: eventName,
-            text: `I'm running ${eventName} with ${STRIDE_HANDLE}`,
+            text: `I'm running ${eventName} with ${copy.mention}`,
           })
           return
         } catch {
@@ -77,7 +85,7 @@ export function ShareConfirmation({
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `stride-${eventSlug}.png`
+      a.download = `${copy.filePrefix}-${eventSlug}.png`
       document.body.appendChild(a)
       a.click()
       document.body.removeChild(a)

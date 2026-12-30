@@ -30,6 +30,13 @@ import { graph, sportsEventNode, breadcrumbNode } from '@/lib/json-ld'
 import { getEvent as getPublicEvent } from '@/lib/mcp/data'
 import { PRODUCTION_SITE_URL } from '@/lib/site-url'
 import { EventTools } from '@/components/webmcp/page-tools'
+import clsx from 'clsx'
+import { anton } from '@/app/join-slay/anton'
+import '@/app/join-slay/slay.css'
+import { SlayEventTitle } from '@/components/slay/slay-event-title'
+import { SlayEventFacts } from '@/components/slay/slay-event-facts'
+import { SLAY_TAGLINE } from '@/content/slay'
+import { SlayScroll } from '@/components/slay/slay-scroll'
 
 type Props = {
   params: Promise<{ slug: string }>
@@ -83,12 +90,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
   if (!ogImage) ogImage = event.cover_url ?? null
 
-  const title = `${event.name} — Stride Run Club`
-  const description = event.subtitle ?? `Join us for ${event.name} with the Stride Run Club community in Bengaluru.`
+  const club = event.is_slay_event ? 'Slay Run Club' : 'Stride Run Club'
+  const title = `${event.name} — ${club}`
+  const description = event.subtitle ?? `Join us for ${event.name} with the ${club} community in Bengaluru.`
   const canonicalUrl = `${process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.strideclub.in'}/events/${slug}`
 
   return {
-    title,
+    // Absolute for Slay, so the root template does not append "| Stride Run Club".
+    title: event.is_slay_event ? { absolute: title } : title,
     description,
     alternates: {
       canonical: canonicalUrl,
@@ -97,7 +106,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: {
       type: 'website',
       url: canonicalUrl,
-      siteName: 'Stride Run Club',
+      siteName: club,
       title,
       description,
       images: ogImage ? [{ url: ogImage, alt: event.name }] : undefined,
@@ -135,6 +144,15 @@ export default async function EventDetailPage({ params }: Props) {
   // Capacity gates approvals, not applications — so the page must not close
   // itself, quote a price, or advertise a spot count.
   const inviteOnly = event.invite_only === true
+
+  // Slay Run Club branding. Presentation only: the same fields, the same
+  // registration flow, the same components — `.slay-event` re-points the Stride
+  // colour tokens for everything on (and portaled out of) this page, see
+  // slay.css. The few class switches below cover what a token swap cannot:
+  // the display face, the pink eyebrows and the backdrop.
+  const slay = event.is_slay_event === true
+  const club = slay ? 'Slay Run Club' : 'Stride Run Club'
+  const eyebrowTone = slay ? 'text-slay-pink' : 'text-white/40'
 
   // An admin can close sign-ups without capacity being reached — a paused run
   // reads exactly like a sold-out one, including for invite-only applications,
@@ -224,7 +242,11 @@ export default async function EventDetailPage({ params }: Props) {
     : null
 
   return (
-    <main className='relative min-h-screen bg-stride-purple-primary overflow-clip pb-32 sm:pb-20'>
+    <div className={clsx(slay && `${anton.variable} slay-page slay-event`)}>
+    <main className={clsx('relative min-h-screen bg-stride-purple-primary overflow-clip', slay ? 'pb-10 sm:pb-12' : 'pb-32 sm:pb-20')}>
+
+      {/* Smooth scroll, Slay pages only — Stride events keep native scrolling. */}
+      {slay && <SlayScroll />}
 
       {eventJsonLd && <JsonLd data={eventJsonLd} />}
 
@@ -236,7 +258,9 @@ export default async function EventDetailPage({ params }: Props) {
       <BfcacheRefresh />
 
       {/* Run-club backdrop — track lanes, route line, grain */}
-      <TrackBackdrop />
+      {slay
+        ? <div className='slay-event-glow pointer-events-none absolute inset-0' aria-hidden='true' />
+        : <TrackBackdrop />}
 
       {/* Floating back-to-top — surfaces the "All Events" link on long pages */}
       <BackToTop />
@@ -286,15 +310,19 @@ export default async function EventDetailPage({ params }: Props) {
                 <InviteOnlyBadge size='md' />
               </div>
             )}
-            <h1 className='text-4xl sm:text-5xl font-bold text-white leading-[1.05] tracking-tight'>
-              {event.name}
-            </h1>
+            {slay ? (
+              <SlayEventTitle>{event.name}</SlayEventTitle>
+            ) : (
+              <h1 className='text-4xl sm:text-5xl font-bold text-white leading-[1.05] tracking-tight'>
+                {event.name}
+              </h1>
+            )}
             {event.subtitle && (
               <p className='text-white/50 text-lg mt-3 leading-relaxed'>{event.subtitle}</p>
             )}
 
-            {/* Distance + Difficulty pills */}
-            {(event.distance_km || event.difficulty) && (
+            {/* Distance + Difficulty pills (Slay sets these in its spec sheet below) */}
+            {!slay && (event.distance_km || event.difficulty) && (
               <div className='flex flex-wrap gap-2 mt-4'>
                 {event.distance_km && (
                   <span className='inline-flex items-center gap-1.5 bg-white/8 border border-white/15 rounded-full px-3 py-1 text-white/80 text-xs font-semibold'>
@@ -312,8 +340,28 @@ export default async function EventDetailPage({ params }: Props) {
             )}
           </Reveal>
 
+          {/* Slay: the same facts as the two cards below, as one spec sheet */}
+          {slay && (
+            <Reveal>
+              <SlayEventFacts
+                distanceKm={event.distance_km}
+                difficulty={event.difficulty}
+                month={event.event_date ? formatMonthIST(event.event_date) : null}
+                day={event.event_date ? formatDayIST(event.event_date) : null}
+                dateLong={dateLong}
+                startTime={startTime}
+                endTime={endTime}
+                location={event.location}
+                locationUrl={event.location_url}
+                postRunLocation={event.post_run_location}
+                postRunLocationUrl={event.post_run_location_url}
+                routeUrl={event.strava_route_url}
+              />
+            </Reveal>
+          )}
+
           {/* ── When & Where (clubbed) ── */}
-          {(dateLong || event.location) && (
+          {!slay && (dateLong || event.location) && (
             <Reveal>
               <div className='mt-7 rounded-2xl border border-white/10 bg-white/4 overflow-hidden'>
                 {dateLong && event.event_date && (
@@ -379,7 +427,7 @@ export default async function EventDetailPage({ params }: Props) {
           )}
 
           {/* ── Post run meetup spot + Route (clubbed) ── */}
-          {(event.post_run_location_url || event.post_run_location || event.strava_route_url) && (
+          {!slay && (event.post_run_location_url || event.post_run_location || event.strava_route_url) && (
             <Reveal>
               <div className='mt-3 rounded-2xl border border-white/10 bg-white/4 overflow-hidden'>
                 {(event.post_run_location_url || event.post_run_location) && (
@@ -438,7 +486,7 @@ export default async function EventDetailPage({ params }: Props) {
           {event.details && (
             <Reveal>
               <div className='mt-8'>
-                <p className='text-white/40 text-xs font-bold font-mono uppercase tracking-widest mb-4'>About the experience</p>
+                <p className={clsx(eyebrowTone, 'text-xs font-bold font-mono uppercase tracking-widest mb-4')}>About the experience</p>
                 <div className='prose prose-invert prose-sm max-w-none prose-p:text-white/75 prose-p:leading-relaxed prose-headings:text-white prose-headings:font-bold prose-a:text-stride-yellow-accent prose-strong:text-white prose-li:text-white prose-ul:my-2 prose-ol:my-2 [&_ul>li::marker]:text-stride-yellow-accent [&_ol>li::marker]:text-stride-yellow-accent'>
                   <ReactMarkdown>{event.details}</ReactMarkdown>
                 </div>
@@ -450,7 +498,7 @@ export default async function EventDetailPage({ params }: Props) {
           {event.location && (
             <Reveal>
               <div className='mt-8'>
-                <p className='text-white/40 text-xs font-bold font-mono uppercase tracking-widest mb-4'>Meet here</p>
+                <p className={clsx(eyebrowTone, 'text-xs font-bold font-mono uppercase tracking-widest mb-4')}>Meet here</p>
                 <MapEmbed locationName={event.location} locationUrl={event.location_url} />
               </div>
             </Reveal>
@@ -460,7 +508,7 @@ export default async function EventDetailPage({ params }: Props) {
           <Reveal>
             <div className='hidden sm:block mt-10 rounded-2xl border border-white/15 bg-white/3 overflow-hidden'>
               <div className='px-5 py-3 border-b border-white/8'>
-                <p className='text-white/50 text-xs font-bold font-mono uppercase tracking-widest'>Registration</p>
+                <p className={clsx(slay ? 'text-slay-pink' : 'text-white/50', 'text-xs font-bold font-mono uppercase tracking-widest')}>Registration</p>
               </div>
               <div className='px-5 py-5'>
                 <Suspense
@@ -490,6 +538,7 @@ export default async function EventDetailPage({ params }: Props) {
                     packagesProgressive={event.packages_progressive === true}
                     inviteOnly={inviteOnly}
                     razorpayKeyId={process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID}
+                    stepped={slay}
                     priceLabel={priceLabel}
                     spotsLine={spotsLine}
                   />
@@ -504,7 +553,7 @@ export default async function EventDetailPage({ params }: Props) {
               url={shareUrl}
               text={[
                 'Hey!',
-                'I am attending this experience with Stride Run Club 🏃',
+                `I am attending this experience with ${club} 🏃`,
                 event.name,
                 dateLong || startTime ? `When: ${[dateLong, startTime].filter(Boolean).join(', ')}` : null,
                 event.location ? `Where: ${event.location}` : null,
@@ -542,10 +591,19 @@ export default async function EventDetailPage({ params }: Props) {
                     packagesProgressive={event.packages_progressive === true}
                 inviteOnly={inviteOnly}
                 razorpayKeyId={process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID}
+                    stepped={slay}
               />
         </Suspense>
       </div>
 
     </main>
+    {/* Slay's sign-off. The site footer follows it, with every footer link,
+        already in Slay's colours through the token swap. */}
+    {slay && (
+      <p className='bg-slay-ink px-4 pb-6 pt-2 text-center font-slay text-[clamp(2rem,11.5vw,9rem)] whitespace-nowrap uppercase leading-none text-slay-pink'>
+        {SLAY_TAGLINE}
+      </p>
+    )}
+    </div>
   )
 }

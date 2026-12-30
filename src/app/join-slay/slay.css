@@ -1,5 +1,6 @@
 /*
- * /join-slay only. The scroll effects are adapted from Made With GSAP
+ * The Slay Run Club pages: /join-slay, Slay-branded event pages, and the admin
+ * event preview. The scroll effects are adapted from Made With GSAP
  * (065 Triple marquee parallax, 032 Text on a curved path, 031 Scrolling
  * sections, 042 Card deck, 035 Smooth thumbnails). Their 3D rules live
  * here rather than in utilities because Tailwind v4 emits no CSS for
@@ -16,7 +17,8 @@ body:has(.slay-page) {
  * only exists inside this route, and the unlayered `h1…h6` rule in
  * globals.css would beat a Tailwind utility anyway — this selector outranks it.
  */
-.slay-page .font-slay {
+.slay-page .font-slay,
+.slay-theme .font-slay {
   font-family: var(--font-anton), 'Arial Narrow', sans-serif;
   font-weight: 400;
 }
@@ -87,4 +89,48 @@ body:has(.slay-page) {
 
 @media (min-width: 768px) {
   .slay-arc textPath { font-size: 170px; }
+}
+
+/* ── Slay-branded event pages ─────────────────────────────────────── */
+
+/*
+ * A Slay event is the Stride event page, re-skinned. Every component on it
+ * (registration panel, modals, share button, the navbar above it) is styled
+ * with the Stride tokens, so the brand is swapped by re-pointing those tokens
+ * rather than by forking each component. On <body> for the public page, so the
+ * modals portaled out of <main> and the site navbar follow too; on the element
+ * itself for the admin preview, so the rest of the admin stays Stride.
+ */
+body:has(.slay-event),
+.slay-theme {
+  --color-stride-yellow-accent: var(--color-slay-lime);
+  --color-stride-purple-primary: var(--color-slay-ink);
+  --color-stride-bg: var(--color-slay-ink);
+}
+
+/* The navbar carries both logos; a Slay event page shows Slay's. */
+body:has(.slay-event) .nav-logo-stride { display: none; }
+body:has(.slay-event) .nav-logo-slay { display: flex; }
+
+/* One soft pink wash behind the poster. Static, and the only decoration. */
+.slay-event-glow {
+  background:
+    radial-gradient(60rem 36rem at 12% -6%, color-mix(in oklab, var(--color-slay-pink) 22%, transparent), transparent 70%),
+    radial-gradient(40rem 28rem at 100% 38%, color-mix(in oklab, var(--color-slay-lime) 6%, transparent), transparent 70%);
+}
+
+/* Modals are portaled out of `.slay-page`, so they miss its heading rule and
+   would fall back to the Stride serif. `.font-slay` still outranks this. */
+body:has(.slay-event) :is(h1, h2, h3, h4) {
+  font-family: var(--font-figtree), sans-serif;
+}
+
+/* Registration steps: the step being shown fades in. A step goes from
+   display:none to shown, which restarts the animation on every switch. */
+@keyframes slay-step-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .slay-step { animation: slay-step-in 240ms ease-out; }
 }

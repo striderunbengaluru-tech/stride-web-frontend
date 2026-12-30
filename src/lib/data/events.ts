@@ -38,7 +38,7 @@ const EVENT_DETAIL_COLUMNS =
   'post_run_location, post_run_location_url, strava_route_url, capacity, price_paise, ' +
   'cover_url, banner_images, additional_fields, terms_and_conditions, terms_prechecked, distance_km, ' +
   'difficulty, show_spots_left, is_test_event, invite_only, registrations_closed, ' +
-  'packages, packages_enabled, packages_multi_select, packages_progressive, coupons_enabled'
+  'packages, packages_enabled, packages_multi_select, packages_progressive, coupons_enabled, is_slay_event'
 
 export type EventDetailRow = {
   id: string
@@ -86,6 +86,12 @@ export type EventDetailRow = {
   packages_progressive: boolean | null
   /** Master switch for coupon codes. The codes themselves are never read here. */
   coupons_enabled: boolean | null
+  /**
+   * Branding only. A Slay Run Club event has exactly the same fields and
+   * registration flow as a Stride one; its page is rendered in Slay's palette
+   * and type instead.
+   */
+  is_slay_event: boolean | null
 }
 
 export type EventListRow = {

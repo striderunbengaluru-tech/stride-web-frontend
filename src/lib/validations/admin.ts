@@ -95,6 +95,9 @@ export const eventSchema = z.object({
   // its status. Used to exercise features against real data without the live
   // site showing it.
   isTestEvent: z.preprocess((v) => v === 'true' || v === 'on' || v === true, z.boolean()),
+  // Slay Run Club branding for the public event page. Changes no field and no
+  // rule — only how the page looks.
+  isSlayEvent: z.preprocess((v) => v === 'true' || v === 'on' || v === true, z.boolean()),
   // Registering becomes a free application an admin approves. Price and
   // packages are ignored while it's on but stay on the row, so the price rule
   // in superRefine still applies — the admin states the price the event will

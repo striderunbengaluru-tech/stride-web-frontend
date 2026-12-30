@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { NavbarLogo } from './navbar-logo'
+import { NavbarLogo, NavbarSlayLogo } from './navbar-logo'
 import { NavbarAuth } from './navbar-auth'
 
 // Sync server component — no cookies()/auth here. The auth-dependent corner
@@ -26,10 +26,21 @@ const Navbar = () => {
             is odd, which rasterizes the SVG blurry on mobile. */}
         <Link
           href='/'
-          className='absolute inset-0 mx-auto w-fit flex items-center sm:static sm:mx-0 sm:w-auto shrink-0'
+          className='nav-logo-stride absolute inset-0 mx-auto w-fit flex items-center sm:static sm:mx-0 sm:w-auto shrink-0'
           aria-label='Stride Run Club home'
         >
           <NavbarLogo />
+        </Link>
+        {/* Slay Run Club's mark, in the same slot. Hidden everywhere except a
+            Slay-branded event page, where slay.css swaps the two — the navbar
+            is part of the static shell and cannot know which event it sits
+            above, so the page announces itself and CSS does the rest. */}
+        <Link
+          href='/join-slay'
+          className='nav-logo-slay absolute inset-0 mx-auto w-fit hidden items-center sm:static sm:mx-0 sm:w-auto shrink-0'
+          aria-label='Slay Run Club'
+        >
+          <NavbarSlayLogo />
         </Link>
 
         {/* Auth corner — user menu or logged-out CTAs, resolved client-side */}

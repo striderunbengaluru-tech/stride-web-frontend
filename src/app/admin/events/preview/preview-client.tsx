@@ -16,6 +16,7 @@ type PreviewData = {
   bannerImages: string[]
   packages?: EventPackage[]
   packagesMultiSelect?: boolean
+  slay?: boolean
 }
 
 // Client half of the preview route. The payload is handed over through

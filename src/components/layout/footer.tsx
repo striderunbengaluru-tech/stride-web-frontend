@@ -127,7 +127,7 @@ export default function Footer() {
         </div>
 
         {/* ── Bottom bar — copyright + analytics choice + payments badge ── */}
-        <div className='mx-6 mt-12 pt-6 border-t border-white/10 flex flex-col gap-4 sm:mx-10 sm:flex-row sm:items-center sm:justify-between md:mx-14'>
+        <div className='mx-6 mt-12 py-6 border-t border-white/10 flex flex-col gap-4 sm:mx-10 sm:flex-row sm:items-center sm:justify-between md:mx-14'>
           <div className='flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-6'>
             <p className='text-white/70 text-xs font-figtree'>
               &copy; {new Date().getFullYear()} Stride Run Club, Bengaluru
