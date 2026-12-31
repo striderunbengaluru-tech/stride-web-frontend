@@ -23,6 +23,30 @@ const WORD_TEXT = {
 } as const
 
 /**
+ * The word, with two no-break spaces on each side. They are the second guard
+ * against the cut "t" described below: they widen the text's own box past the
+ * tail of the "t" and the swash of the "S". The spaces are equal on both sides
+ * and the word is anchored at its middle, so it does not move.
+ */
+const WORD = '\u00A0\u00A0Select\u00A0\u00A0'
+
+/**
+ * An unpainted rectangle the size of the whole drawing, placed beside the word
+ * in every group that is masked or faded. Safari sizes the layer for a masked
+ * or fading element from its box, and the box of a line of text stops where
+ * the last letter's advance does. A script face swings past that, so without
+ * this the tail of the "t" was cut off straight. The rectangle makes the box
+ * big enough for the whole word.
+ */
+const WORD_ROOM = {
+  x: -WORD_BOX.width / 4,
+  y: -WORD_BOX.height / 4,
+  width: WORD_BOX.width * 1.5,
+  height: WORD_BOX.height * 1.5,
+  className: 'fill-transparent',
+} as const
+
+/**
  * The word "Select" in the script face, with the gold foil fill, revealed by the
  * `select-write-pen` strokes in globals.css. Decorative: the h1 carries the name.
  *
@@ -69,12 +93,14 @@ function HandwrittenSelect() {
           ))}
         </mask>
       </defs>
-      <text {...WORD_TEXT} mask='url(#select-write-mask)'>
-        Select
-      </text>
-      <text {...WORD_TEXT} className={`${WORD_TEXT.className} select-write-final`}>
-        Select
-      </text>
+      <g mask='url(#select-write-mask)'>
+        <rect {...WORD_ROOM} />
+        <text {...WORD_TEXT}>{WORD}</text>
+      </g>
+      <g className='select-write-final'>
+        <rect {...WORD_ROOM} />
+        <text {...WORD_TEXT}>{WORD}</text>
+      </g>
     </svg>
   )
 }
