@@ -103,19 +103,11 @@ body:has(.slay-page) {
  */
 body:has(.slay-event),
 .slay-theme {
-  /* The ground: black with a slight tinge of pink, flat. Declared here, not as
-     a theme token — Tailwind only emits theme variables that a utility uses.
-     White type on it is 16.8:1, lime 12.7:1. Copy on it is pure white; pink is
-     a fill, never type (4.2:1 here). */
-  --color-slay-ground: #321226;
+  /* The ground is Slay ink, flat. White type on it is 19.7:1, lime 14.9:1.
+     Copy is pure white; pink and lime are fills. */
   --color-stride-yellow-accent: var(--color-slay-lime);
-  --color-stride-purple-primary: var(--color-slay-ground);
-  --color-stride-bg: var(--color-slay-ground);
-}
-
-/* Overscroll shows the same ground. */
-body:has(.slay-event) {
-  background-color: var(--color-slay-ground);
+  --color-stride-purple-primary: var(--color-slay-ink);
+  --color-stride-bg: var(--color-slay-ink);
 }
 
 /* The navbar carries both logos; a Slay event page shows Slay's. */
