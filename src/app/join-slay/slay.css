@@ -103,147 +103,28 @@ body:has(.slay-page) {
  */
 body:has(.slay-event),
 .slay-theme {
-  /* The ground: a dull, deep pink. Declared here, not as a theme token —
-     Tailwind only emits theme variables that a utility uses. White type on it
-     is 12.6:1, lime 9.7:1. */
-  --color-slay-rose: #55233C;
+  /* The ground: black with a slight tinge of pink, flat. Declared here, not as
+     a theme token — Tailwind only emits theme variables that a utility uses.
+     White type on it is 16.8:1, lime 12.7:1. Copy on it is pure white; pink is
+     a fill, never type (4.2:1 here). */
+  --color-slay-ground: #321226;
   --color-stride-yellow-accent: var(--color-slay-lime);
-  --color-stride-purple-primary: var(--color-slay-rose);
-  --color-stride-bg: var(--color-slay-rose);
+  --color-stride-purple-primary: var(--color-slay-ground);
+  --color-stride-bg: var(--color-slay-ground);
 }
 
-/* Overscroll and the gap under the pinned backdrop show the same ground. */
+/* Overscroll shows the same ground. */
 body:has(.slay-event) {
-  background-color: var(--color-slay-rose);
+  background-color: var(--color-slay-ground);
 }
 
 /* The navbar carries both logos; a Slay event page shows Slay's. */
 body:has(.slay-event) .nav-logo-stride { display: none; }
 body:has(.slay-event) .nav-logo-slay { display: flex; }
 
-/*
- * The backdrop: a dull rose gradient, two slow swirls of pink, one small lime
- * glow, and film grain over the lot. The swirls are conic gradients blurred
- * once and then only rotated, so the blur is rasterised a single time and the
- * motion stays on the compositor. They are faint enough that white and lime
- * type on top still clear 4.5:1 at the brightest point.
- */
-.slay-backdrop {
-  --slay-rose-deep: #38142A;
-  overflow: hidden;
-  background: linear-gradient(165deg, #6C3150 0%, var(--color-slay-rose) 44%, var(--slay-rose-deep) 100%);
-}
-
-/* Public pages: pinned to the viewport while <main> scrolls past, and out of
-   the flow so the content starts at the top. It ends with <main>, so it never
-   reaches the footer the way a fixed layer would. */
-.slay-backdrop-pinned {
-  position: sticky;
-  top: 0;
-  height: 100lvh;
-  margin-bottom: -100lvh;
-}
-
-.slay-swirl {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(48px);
-}
-
-/* Arms of pink that thin out to nothing, so a turn reads as a swirl. */
-.slay-swirl-a {
-  top: -45vmax;
-  left: -40vmax;
-  width: 120vmax;
-  height: 120vmax;
-  background: conic-gradient(
-    from 20deg,
-    transparent 0deg,
-    color-mix(in oklab, var(--color-slay-pink) 42%, transparent) 55deg,
-    transparent 120deg,
-    color-mix(in oklab, var(--color-slay-pink-glow) 16%, transparent) 190deg,
-    transparent 250deg,
-    color-mix(in oklab, var(--color-slay-pink) 32%, transparent) 310deg,
-    transparent 360deg
-  );
-}
-
-.slay-swirl-b {
-  right: -50vmax;
-  bottom: -55vmax;
-  width: 110vmax;
-  height: 110vmax;
-  background: conic-gradient(
-    from 200deg,
-    transparent 0deg,
-    color-mix(in oklab, var(--color-slay-pink) 36%, transparent) 70deg,
-    transparent 150deg,
-    color-mix(in oklab, var(--color-slay-pink-glow) 14%, transparent) 230deg,
-    transparent 300deg
-  );
-}
-
-/* Lime over rose turns olive when it is large and faint, so this one is small
-   and screened on: it reads as light, not as a stain. */
-.slay-glow-lime {
-  position: absolute;
-  right: -12vmax;
-  bottom: -14vmax;
-  width: 40vmax;
-  height: 40vmax;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in oklab, var(--color-slay-lime) 13%, transparent), transparent);
-  mix-blend-mode: screen;
-}
-
-/* A phone's corner is a large share of its screen, so the glow is fainter
-   there; with room around it, it can be a little stronger. */
-@media (min-width: 640px) {
-  .slay-glow-lime {
-    background: radial-gradient(closest-side, color-mix(in oklab, var(--color-slay-lime) 22%, transparent), transparent);
-  }
-}
-
-/* Film grain: one SVG turbulence tile, static. */
-.slay-grain {
-  position: absolute;
-  inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  opacity: 0.34;
-  mix-blend-mode: overlay;
-}
-
-@keyframes slay-swirl { to { transform: rotate(360deg); } }
-
-@media (prefers-reduced-motion: no-preference) {
-  .slay-swirl-a { animation: slay-swirl 70s linear infinite; }
-  .slay-swirl-b { animation: slay-swirl 95s linear infinite reverse; }
-}
-
-/* ── Neon accents on the rose ground ──────────────────────────────── */
-
-/* The display title, with a hard pink drop like a two-colour print. */
-.slay-event h1.font-slay,
-.slay-theme h2.font-slay {
-  text-shadow: 0.045em 0.045em 0 var(--color-slay-pink);
-}
-
-/* The poster: lime edge at every width, and a pink glow under it. */
+/* The poster: a lime edge at every width. */
 .slay-event .event-hero-frame {
-  box-shadow:
-    0 0 0 2px var(--color-slay-lime),
-    0 24px 70px -12px color-mix(in oklab, var(--color-slay-pink) 85%, transparent);
-}
-
-/* The pinned backdrop stops where <main> does. Its last stretch fades to the
-   flat ground, so the sign-off and footer below meet it without a seam. */
-.slay-event main::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 16rem;
-  background: linear-gradient(transparent, var(--color-slay-rose));
-  pointer-events: none;
+  box-shadow: 0 0 0 2px var(--color-slay-lime);
 }
 
 /* Modals are portaled out of `.slay-page`, so they miss its heading rule and

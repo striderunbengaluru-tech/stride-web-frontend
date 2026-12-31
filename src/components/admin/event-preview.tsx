@@ -14,7 +14,6 @@ import clsx from 'clsx'
 import { anton } from '@/app/join-slay/anton'
 import '@/app/join-slay/slay.css'
 import { SlayEventFacts } from '@/components/slay/slay-event-facts'
-import { SlayBackdrop } from '@/components/slay/slay-backdrop'
 
 type Props = {
   name: string
@@ -72,11 +71,11 @@ function PreviewContent({ name, subtitle, pricePaise, eventDate, location, detai
   const ctaLabel = hasPackages
     ? 'Register — choose a package'
     : pricePaise === 0 ? 'RSVP Free' : `Register — ${priceLabel}`
-  const eyebrow = clsx('font-bold font-mono uppercase tracking-widest', slay ? 'text-slay-pink-glow' : 'text-white/40')
+  const eyebrow = clsx('font-bold font-mono uppercase tracking-widest', slay ? 'text-copy-white' : 'text-white/40')
   const distance = distanceKm !== undefined && distanceKm !== null && distanceKm !== '' ? distanceKm : null
 
   const imageBlock = (
-    <div className={clsx('relative w-full overflow-hidden aspect-square', !slay && 'bg-stride-purple-primary', layout === 'mobile' && 'max-h-[88vw]')}>
+    <div className={clsx('relative w-full overflow-hidden aspect-square', 'bg-stride-purple-primary', layout === 'mobile' && 'max-h-[88vw]')}>
       {hasImage ? (
         <Image src={bannerImages[0]} alt={name || 'Event'} fill className='object-contain' sizes='500px' unoptimized />
       ) : (
@@ -93,7 +92,7 @@ function PreviewContent({ name, subtitle, pricePaise, eventDate, location, detai
       <h2 className={clsx('text-white', slay ? 'font-slay text-[2.5rem] uppercase leading-[0.94]' : 'text-2xl font-bold leading-tight tracking-tight')}>
         {name || <span className='text-white/20'>Your event name</span>}
       </h2>
-      {subtitle && <p className={clsx('text-white/55 leading-snug', slay ? 'text-lg mt-3' : 'text-sm mt-2')}>{subtitle}</p>}
+      {subtitle && <p className={clsx('leading-snug', slay ? 'text-copy-white text-lg mt-3' : 'text-white/55 text-sm mt-2')}>{subtitle}</p>}
 
       {/* Slay sets the facts as its own rows — the component the public page
           renders, so the two cannot drift apart. */}
@@ -161,12 +160,12 @@ function PreviewContent({ name, subtitle, pricePaise, eventDate, location, detai
       </div>
 
       {/* Registration mock */}
-      <div className={clsx('rounded-xl border overflow-hidden', slay ? 'mt-6 border-white/20 bg-white/8' : 'mt-3 border-white/15 bg-white/3')}>
-        <div className='px-3.5 py-2 border-b border-white/8 flex items-center justify-between'>
-          <span className={clsx('inline-flex items-center gap-1.5 text-[10px] font-bold font-mono uppercase tracking-widest', slay ? 'text-slay-pink-glow' : 'text-white/50')}>
+      <div className={clsx('rounded-xl border overflow-hidden', slay ? 'mt-6 border-white/15 bg-white/4' : 'mt-3 border-white/15 bg-white/3')}>
+        <div className={clsx('px-3.5 py-2 flex items-center justify-between', slay ? 'bg-slay-pink' : 'border-b border-white/8')}>
+          <span className={clsx('inline-flex items-center gap-1.5 text-[10px] font-bold font-mono uppercase tracking-widest', slay ? 'text-copy-black' : 'text-white/50')}>
             <Ticket size={11} /> Registration
           </span>
-          <span className='text-white/30 text-[10px]'>Preview</span>
+          <span className={clsx('text-[10px]', slay ? 'text-copy-black/70' : 'text-white/30')}>Preview</span>
         </div>
         <div className='px-3.5 py-3.5'>
           <div className='flex items-center justify-between mb-2.5'>
@@ -209,7 +208,6 @@ function PreviewContent({ name, subtitle, pricePaise, eventDate, location, detai
   if (layout === 'mobile') {
     return (
       <div className='relative bg-stride-purple-primary'>
-        {slay && <SlayBackdrop />}
         <div className='relative'>
           {imageBlock}
           {contentBlock}
@@ -221,7 +219,6 @@ function PreviewContent({ name, subtitle, pricePaise, eventDate, location, detai
   // Desktop: two-column
   return (
     <div className='relative bg-stride-purple-primary flex'>
-      {slay && <SlayBackdrop />}
       <div className='relative w-[44%] shrink-0'>{imageBlock}</div>
       <div className='relative flex-1 min-w-0 pt-2'>{contentBlock}</div>
     </div>

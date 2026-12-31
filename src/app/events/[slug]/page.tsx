@@ -37,7 +37,6 @@ import { SlayEventTitle } from '@/components/slay/slay-event-title'
 import { SlayEventFacts } from '@/components/slay/slay-event-facts'
 import { SLAY_TAGLINE } from '@/content/slay'
 import { SlayScroll } from '@/components/slay/slay-scroll'
-import { SlayBackdrop } from '@/components/slay/slay-backdrop'
 
 type Props = {
   params: Promise<{ slug: string }>
@@ -153,7 +152,7 @@ export default async function EventDetailPage({ params }: Props) {
   // the display face, the pink eyebrows and the backdrop.
   const slay = event.is_slay_event === true
   const club = slay ? 'Slay Run Club' : 'Stride Run Club'
-  const eyebrowTone = slay ? 'text-slay-pink-glow' : 'text-white/40'
+  const eyebrowTone = slay ? 'text-copy-white' : 'text-white/40'
 
   // An admin can close sign-ups without capacity being reached — a paused run
   // reads exactly like a sold-out one, including for invite-only applications,
@@ -259,9 +258,7 @@ export default async function EventDetailPage({ params }: Props) {
       <BfcacheRefresh />
 
       {/* Run-club backdrop — track lanes, route line, grain */}
-      {slay
-        ? <SlayBackdrop pinned />
-        : <TrackBackdrop />}
+      {!slay && <TrackBackdrop />}
 
       {/* Floating back-to-top — surfaces the "All Events" link on long pages */}
       <BackToTop />
@@ -319,7 +316,7 @@ export default async function EventDetailPage({ params }: Props) {
               </h1>
             )}
             {event.subtitle && (
-              <p className='text-white/50 text-lg mt-3 leading-relaxed'>{event.subtitle}</p>
+              <p className={clsx(slay ? 'text-copy-white' : 'text-white/50', 'text-lg mt-3 leading-relaxed')}>{event.subtitle}</p>
             )}
 
             {/* Distance + Difficulty pills (Slay sets these in its spec sheet below) */}
@@ -488,7 +485,7 @@ export default async function EventDetailPage({ params }: Props) {
             <Reveal>
               <div className='mt-8'>
                 <p className={clsx(eyebrowTone, 'text-xs font-bold font-mono uppercase tracking-widest mb-4')}>About the experience</p>
-                <div className='prose prose-invert prose-sm max-w-none prose-p:text-white/75 prose-p:leading-relaxed prose-headings:text-white prose-headings:font-bold prose-a:text-stride-yellow-accent prose-strong:text-white prose-li:text-white prose-ul:my-2 prose-ol:my-2 [&_ul>li::marker]:text-stride-yellow-accent [&_ol>li::marker]:text-stride-yellow-accent'>
+                <div className={clsx('prose prose-invert prose-sm max-w-none prose-p:leading-relaxed prose-headings:text-white prose-headings:font-bold prose-a:text-stride-yellow-accent prose-strong:text-white prose-li:text-white prose-ul:my-2 prose-ol:my-2 [&_ul>li::marker]:text-stride-yellow-accent [&_ol>li::marker]:text-stride-yellow-accent', slay ? 'prose-p:text-copy-white' : 'prose-p:text-white/75')}>
                   <ReactMarkdown>{event.details}</ReactMarkdown>
                 </div>
               </div>
@@ -507,9 +504,9 @@ export default async function EventDetailPage({ params }: Props) {
 
           {/* ── Registration box — bottom of page (desktop). Mobile uses the sticky bar below. ── */}
           <Reveal>
-            <div className={clsx('hidden sm:block mt-10 rounded-2xl border overflow-hidden', slay ? 'border-white/20 bg-white/8' : 'border-white/15 bg-white/3')}>
-              <div className='px-5 py-3 border-b border-white/8'>
-                <p className={clsx(slay ? 'text-slay-pink-glow' : 'text-white/50', 'text-xs font-bold font-mono uppercase tracking-widest')}>Registration</p>
+            <div className={clsx('hidden sm:block mt-10 rounded-2xl border overflow-hidden', slay ? 'border-white/15 bg-white/4' : 'border-white/15 bg-white/3')}>
+              <div className={clsx('px-5 py-3', slay ? 'bg-slay-pink' : 'border-b border-white/8')}>
+                <p className={clsx(slay ? 'text-copy-black' : 'text-white/50', 'text-xs font-bold font-mono uppercase tracking-widest')}>Registration</p>
               </div>
               <div className='px-5 py-5'>
                 <Suspense

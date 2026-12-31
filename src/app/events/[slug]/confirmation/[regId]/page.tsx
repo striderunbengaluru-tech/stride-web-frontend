@@ -24,7 +24,6 @@ import { getEventBySlug } from '@/lib/data/events'
 import { anton } from '@/app/join-slay/anton'
 import '@/app/join-slay/slay.css'
 import { SlayScroll } from '@/components/slay/slay-scroll'
-import { SlayBackdrop } from '@/components/slay/slay-backdrop'
 
 // Re-fetch on every visit. Confirmation state is per-user, not cacheable, and
 // we want to always reflect the live registration row.
@@ -124,6 +123,7 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
   // page: slay.css re-points the brand tokens for anything under `.slay-event`.
   const slay = event.is_slay_event === true
   const codePrefix = slay ? 'SLAY' : 'STRIDE'
+  const eyebrowTone = slay ? 'text-copy-white' : 'text-white/50'
 
   // Invite-only runs use the admin's confirmation text as the note that sits
   // with an application while it awaits a decision. Once the spot is held that
@@ -192,7 +192,6 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
     <div className={clsx(slay && `${anton.variable} slay-page slay-event`)}>
     {slay && <SlayScroll />}
     <main className={clsx('relative min-h-screen bg-stride-purple-primary pb-20', !slay && 'ambient-glow')}>
-      {slay && <SlayBackdrop pinned />}
 
       <div className='relative z-10 pt-28 sm:pt-32'>
 
@@ -206,15 +205,15 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
               {/* The ping halo is a celebration. An application hasn't been
                   granted anything yet, and a rejection certainly hasn't. */}
               {isConfirmed && (
-                <div className='absolute w-20 h-20 rounded-full bg-green-500/12 animate-ping' style={{ animationDuration: '2.6s' }} aria-hidden='true' />
+                <div className={clsx('absolute w-20 h-20 rounded-full animate-ping', slay ? 'bg-slay-lime/12' : 'bg-green-500/12')} style={{ animationDuration: '2.6s' }} aria-hidden='true' />
               )}
               <div className={`relative w-16 h-16 rounded-full flex items-center justify-center border ${
-                isConfirmed ? 'bg-green-500/20 border-green-500/40'
+                isConfirmed ? (slay ? 'bg-slay-lime/15 border-slay-lime/50' : 'bg-green-500/20 border-green-500/40')
                 : isRejected ? 'bg-white/8 border-white/20'
                 : 'bg-stride-yellow-accent/15 border-stride-yellow-accent/40'
               }`}>
                 {isConfirmed ? (
-                  <CheckCircle2 className='text-green-400' size={28} strokeWidth={2.5} />
+                  <CheckCircle2 className={slay ? 'text-slay-lime' : 'text-green-400'} size={28} strokeWidth={2.5} />
                 ) : isRejected ? (
                   <XCircle className='text-white/50' size={28} strokeWidth={2.5} />
                 ) : (
@@ -227,12 +226,12 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
                 : isRejected ? 'Not selected for this run'
                 : 'Application submitted'}
             </h1>
-            <p className='text-white/45 text-sm mt-2'>
+            <p className={clsx(slay ? 'text-copy-white' : 'text-white/45', 'text-sm mt-2')}>
               {isRejected
                 ? 'Thank you for applying — we hope to see you at the next one.'
                 : <>
                     {isApplication ? 'Application code' : 'Confirmation code'}
-                    <span className='font-mono text-white/70 ml-1'>{codePrefix}-{registration.id.slice(0, 8).toUpperCase()}</span>
+                    <span className={clsx('font-mono ml-1', slay ? 'text-copy-white' : 'text-white/70')}>{codePrefix}-{registration.id.slice(0, 8).toUpperCase()}</span>
                   </>}
             </p>
           </div>
@@ -340,7 +339,7 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
                 which is one of the costliest things you can do on a low-end
                 phone. Desktop keeps the full glass effect. */}
             <div className='rounded-xl bg-white/10 backdrop-blur-sm md:backdrop-blur-md border border-white/15 px-5 py-4'>
-              <p className='text-white/50 text-[10px] font-bold font-mono uppercase tracking-widest mb-3'>
+              <p className={clsx(eyebrowTone, 'text-[10px] font-bold font-mono uppercase tracking-widest mb-3')}>
                 {selectedPackages.length > 0 ? 'Your package' : 'Payment'}
               </p>
 
@@ -398,7 +397,7 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
         {googleCalendarUrl && (
           <Reveal>
             <div>
-              <p className='text-white/50 text-[10px] font-bold font-mono uppercase tracking-widest mb-3'>Block your calendar</p>
+              <p className={clsx(eyebrowTone, 'text-[10px] font-bold font-mono uppercase tracking-widest mb-3')}>Block your calendar</p>
               <a
                 href={googleCalendarUrl}
                 target='_blank'
@@ -421,7 +420,7 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
         {/* Spread the word */}
         <Reveal>
           <div>
-            <p className='text-white/50 text-[10px] font-bold font-mono uppercase tracking-widest mb-3'>Spread the word</p>
+            <p className={clsx(eyebrowTone, 'text-[10px] font-bold font-mono uppercase tracking-widest mb-3')}>Spread the word</p>
             <ShareConfirmation
               eventName={event.name}
               eventDate={compactDate ?? null}
