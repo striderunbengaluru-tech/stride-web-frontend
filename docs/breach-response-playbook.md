@@ -17,14 +17,14 @@ A *breach* is any unauthorised access to, or loss, disclosure, alteration or des
 
 ## Contain
 
-1. **Leaked key or secret.** Rotate it right away in Supabase or Vercel (service role, Razorpay, Brevo, Strava, `CRON_SECRET`, `STRIDE_UNSUBSCRIBE_SECRET`), then redeploy.
+1. **Leaked key or secret.** Rotate it right away in Supabase or Vercel (service role, Razorpay, Brevo, `CRON_SECRET`, `STRIDE_UNSUBSCRIBE_SECRET`), then redeploy.
 2. **Compromised account.** Demote the role to `GUEST` in `users.role`, sign the account out in Supabase Auth, and revoke the Google session.
 3. **Exposed data.** Fix the RLS policy or storage path, or pull the route behind `guardPreviewFeature()`. Confirm the exposure is closed from a signed-out browser.
 4. **Preserve evidence.** Before anything changes, export the Supabase auth, API and storage logs and the Vercel logs for the incident window.
 
 ## Facts to collect (the Board report needs them)
 
-- Categories of data involved: profile, contact/DOB, emergency contacts, photos, payment IDs, Strava.
+- Categories of data involved: profile, contact/DOB, emergency contacts, photos, payment IDs.
 - Number of people affected, including any minors.
 - Start and end of exposure, and how the breach was discovered.
 - Likely consequences for the people affected.

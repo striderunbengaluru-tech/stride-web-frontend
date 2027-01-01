@@ -5,10 +5,7 @@ import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { Trophy, Crown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { getMilestone } from '@/lib/milestones'
-import { cn } from '@/lib/utils'
 import { TierBadge } from '@/components/ui/tier-badge'
-import { StravaIcon } from '@/components/ui/brand-icons'
-import { PoweredByStrava } from '@/components/ui/powered-by-strava'
 import type { LeaderboardRow, ViewerStanding } from '@/lib/leaderboard'
 
 // Per-place styling, index 0 = 1st: brand yellow, then cool slate, then bronze.
@@ -38,9 +35,6 @@ const PLACE = [
 
 const PAGE_SIZE = 10
 const EASE = [0.22, 1, 0.36, 1] as [number, number, number, number]
-const METRES_PER_KM = 1000
-
-const kmFormatter = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
 function initialsOf(user: Pick<LeaderboardRow, 'full_name' | 'username'>): string {
   return (user.full_name ?? user.username ?? '?')
@@ -52,28 +46,6 @@ function initialsOf(user: Pick<LeaderboardRow, 'full_name' | 'username'>): strin
 }
 
 const runLabel = (n: number) => `${n} ${n === 1 ? 'run' : 'runs'}`
-
-/**
- * Kilometres run this year, synced from Strava, shown beside the athlete's
- * name. Informational only — the board ranks by Stride runs. Renders nothing
- * for athletes who haven't connected Strava.
- */
-function StravaKm({ metres, className }: { metres: number | null; className?: string }) {
-  if (metres === null) return null
-  return (
-    <span
-      className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-white/85',
-        className
-      )}
-    >
-      <StravaIcon size={10} className='text-strava-orange' />
-      {kmFormatter.format(metres / METRES_PER_KM)} km
-      <span className='text-white/55' aria-hidden='true'>YTD</span>
-      <span className='sr-only'>run this year on Strava</span>
-    </span>
-  )
-}
 
 /**
  * `placeholder` forces the initials tile even when the member has a photo — used
@@ -138,14 +110,9 @@ function PodiumColumn({ user, rank }: { user: LeaderboardRow; rank: 1 | 2 | 3 })
         </span>
       </div>
 
-      {/* Name, with the Strava km directly beneath it — a podium column is too
-          narrow to hold both on one line. */}
-      <div className='flex flex-col items-center gap-1'>
-        <p className='text-white font-semibold text-sm text-center line-clamp-1 max-w-32 sm:max-w-40'>
-          {user.full_name ?? user.username}
-        </p>
-        <StravaKm metres={user.ytd_distance_m} />
-      </div>
+      <p className='text-white font-semibold text-sm text-center line-clamp-1 max-w-32 sm:max-w-40'>
+        {user.full_name ?? user.username}
+      </p>
 
       {/* Tier — public profiles only */}
       {isPublic && (
@@ -248,12 +215,9 @@ function YourPosition() {
         <p className='text-[10px] font-bold font-mono uppercase tracking-widest text-stride-yellow-accent/70'>
           Your position
         </p>
-        <div className='flex min-w-0 items-center gap-2'>
-          <p className='line-clamp-1 text-sm font-semibold text-white'>
-            {me.fullName ?? me.username}
-          </p>
-          <StravaKm metres={me.ytdDistanceM} />
-        </div>
+        <p className='line-clamp-1 text-sm font-semibold text-white'>
+          {me.fullName ?? me.username}
+        </p>
       </div>
       <span className='inline-flex shrink-0 items-center gap-1 text-xs text-white/60'>
         <TierBadge tier={tier} size='sm' />
@@ -294,12 +258,9 @@ function BoardTable({ rows, page }: { rows: LeaderboardRow[]; page: number }) {
                 <Avatar user={user} size='md' placeholder={!isPublic} />
               </div>
               <div className='min-w-0'>
-                <div className='flex min-w-0 items-center gap-2'>
-                  <p className='line-clamp-1 text-sm font-semibold text-white transition-colors group-hover:text-stride-yellow-accent'>
-                    {user.full_name ?? user.username}
-                  </p>
-                  <StravaKm metres={user.ytd_distance_m} />
-                </div>
+                <p className='line-clamp-1 text-sm font-semibold text-white transition-colors group-hover:text-stride-yellow-accent'>
+                  {user.full_name ?? user.username}
+                </p>
                 {/* Private profiles stop here — name and runs only */}
                 {isPublic && (
                   <div className='flex min-w-0 items-center gap-2'>
@@ -390,7 +351,6 @@ export default function LeaderboardClient({
   const podium = rows.slice(0, 3)
   const tableRows = rows.slice(3)
   const totalPages = Math.ceil(tableRows.length / PAGE_SIZE)
-  const showsStrava = rows.some(row => row.ytd_distance_m !== null)
 
   // Visual order 2nd | 1st | 3rd, so first place stands in the middle.
   const podiumOrder = [podium[1], podium[0], podium[2]]
@@ -446,15 +406,6 @@ export default function LeaderboardClient({
                 <> Showing the top {rows.length} of {totalAthletes} athletes.</>
               )}
             </p>
-            {showsStrava && (
-              <>
-                <p>
-                  The km beside a name is that athlete&rsquo;s running distance this year on Strava,
-                  from runs they share publicly. It doesn&rsquo;t affect the ranking.
-                </p>
-                <PoweredByStrava />
-              </>
-            )}
           </div>
         )}
       </section>

@@ -20,7 +20,7 @@ export async function GET() {
     return NextResponse.json({ signedIn: false } satisfies ViewerStanding, { status: 200 })
   }
 
-  // One row out of Postgres (plus the viewer's Strava km, if connected).
+  // One row out of Postgres.
   const runs = await getViewerRank(user.id)
 
   return NextResponse.json(

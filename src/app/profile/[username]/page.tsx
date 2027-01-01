@@ -21,15 +21,12 @@ import { EditSpecialtiesSection } from '@/components/profile/edit-specialties-se
 import { PromptsSection } from '@/components/profile/prompts-section'
 import { OfficialRunsSection } from '@/components/profile/official-runs-section'
 import { EventsAttendedSection } from '@/components/profile/events-attended-section'
-import { StravaSection } from '@/components/profile/strava-section'
 import { ChevronRight, ScanLine } from 'lucide-react'
 import { formatMonthYearIST } from '@/lib/utils/ist'
 import { isPortalRole } from '@/types/auth'
 
 type Props = {
   params: Promise<{ username: string }>
-  /** `strava_error` is set by /api/strava/callback when a connection fails. */
-  searchParams: Promise<{ strava_error?: string | string[] }>
 }
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.strideclub.in'
@@ -150,10 +147,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function ProfilePage({ params, searchParams }: Props) {
+export default async function ProfilePage({ params }: Props) {
   const { username } = await params
-  const { strava_error: stravaErrorParam } = await searchParams
-  const stravaError = typeof stravaErrorParam === 'string' ? stravaErrorParam : undefined
 
   const row = await getProfileRow(username)
 
@@ -400,11 +395,6 @@ export default async function ProfilePage({ params, searchParams }: Props) {
             <OfficialRunsSection initialRuns={officialRuns} isOwnProfile={isOwnProfile} />
           </div>
         </div>
-
-        {/* ── Strava ── owner always (connect prompt); others only once connected */}
-        <Suspense fallback={null}>
-          <StravaSection userId={row.id} isOwnProfile={isOwnProfile} errorCode={stravaError} />
-        </Suspense>
 
         {/* ── Account settings ── */}
         {isOwnProfile && (

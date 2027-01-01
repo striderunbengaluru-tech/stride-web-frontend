@@ -1,6 +1,6 @@
 # Privacy Policy - Stride Run Club Bengaluru
 
-*Effective Date: 13/10/2026* · See the [Changelog](#changelog) for what changed in this version.
+*Effective Date: 01/01/2027* · See the [Changelog](#changelog) for what changed in this version.
 
 This Privacy Policy is published in accordance with the Digital Personal Data Protection Act, 2023 ("DPDP Act"), the Information Technology Act, 2000, and the Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011 ("SPDI Rules"), and constitutes the notice required under Section 5 of the DPDP Act.
 
@@ -37,8 +37,8 @@ We collect only the Personal Data we need to run the club and the Service. This 
 
 - **Account details**: your name, email address, and profile photograph, received from Google when you sign in with your Google account.
 - **Profile details you choose to add**: your username, biography, location, specialties, social-media links, cover image, prompt photographs, and race history.
-- **Event registration details**: your full name, date of birth, gender, contact phone number, and the phone number of the emergency contact you nominate (see Section 3.4); your answers to any additional questions an event asks (for example, a T-shirt size); the packages and any coupon code you select; and your acceptance of the event's terms.
-- **Declarations**: the record that you made the medical fitness declaration at registration (see Section 3.5) and, for a participant under 18, the record that a parent or guardian consented (see Section 11).
+- **Event registration details**: your full name, date of birth, gender, contact phone number, and the phone number of the emergency contact you nominate (see Section 3.3); your answers to any additional questions an event asks (for example, a T-shirt size); the packages and any coupon code you select; and your acceptance of the event's terms.
+- **Declarations**: the record that you made the medical fitness declaration at registration (see Section 3.4) and, for a participant under 18, the record that a parent or guardian consented (see Section 11).
 - **Payment records**: for paid events, the amount, the payment status, and the order and payment identifiers issued by our payment gateway, Razorpay. Card and other payment-instrument details are entered directly with Razorpay and never reach us.
 - **Participation records**: your registrations, your check-in at events, your Stride Tag (the short code shown on your ticket and used at check-in), runs completed, and the milestones that follow from them.
 - **Marketing preference**: whether you have opted in to marketing email, and when (see Section 4.1).
@@ -49,15 +49,7 @@ We collect only the Personal Data we need to run the club and the Service. This 
 - **Usage data**: the pages you visit, the page that referred you, your browser and device type, and approximate location derived from your IP address, collected through the analytics tools described in Section 5.
 - **Cookies**: the cookies listed in Section 5 (Cookie Policy).
 
-3.3 Strava Connection (Optional)
-
-If You choose to connect Your Strava account, We receive, through Strava's official authorisation process and only with the permissions You approve on Strava: Your Strava athlete identifier, Your year-to-date running distance and run count, and the name, date, start time, distance, moving time, elevation gain and route map of Your most recent runs that You have shared with "Everyone" on Strava. We do not receive activities You have set to "Only You", route sections inside Your Strava privacy zones, heart-rate data, or Your Strava password.
-
-We use this data only to show Your kilometres this year on the Stride leaderboard and Your last five (5) public runs on Your Stride profile, where they are visible to other visitors in the same way as the rest of Your profile. We keep only Your five (5) most recent public runs, and the access credentials Strava issues to Us are stored encrypted. We do not use Strava data for advertising, and We do not share it with, or use it to train, any artificial-intelligence system.
-
-You may disconnect Strava at any time from Your profile, or by removing Stride Run Club from Your Strava settings. When You do, or when You delete Your Stride account, all Strava data We hold about You is permanently deleted.
-
-3.4 Emergency Contacts
+3.3 Emergency Contacts
 
 When you register for an event, we ask for the phone number of someone we can call if you are injured or unwell. That number is the Personal Data of another person, so:
 
@@ -66,7 +58,7 @@ When you register for an event, we ask for the phone number of someone we can ca
 - we do not ask for any other information about them; and
 - the number is kept with your account and erased with it (Sections 6 and 12). Your emergency contact may ask us to erase their number at any time using the details in Section 16.
 
-3.5 Health-Related Information
+3.4 Health-Related Information
 
 The only health-related information we collect is the record that you made the medical fitness declaration at registration — that is, that you confirmed you are fit to take part. We do not ask for, and you should not send us, details of any medical condition, medication, or medical records. Where information relating to your physical or physiological health is processed, we treat it as sensitive personal data under the SPDI Rules: we collect it only with your consent, use it only for the safe conduct of the event, and protect it with the security practices described in Section 10.
 
@@ -80,7 +72,7 @@ We use your Personal Data only for the following purposes:
 - To register you for runs and events, take payment where applicable, check you in, and record your runs completed and milestones
 - To run each event safely, including contacting you or your emergency contact in an emergency
 - To send you service email about your account and the events you have registered for (for example, booking confirmations, run-day details, and changes or cancellations) — these are not marketing and are sent whether or not you have opted in under Section 4.1
-- To show the leaderboard and, if you connect it, your Strava activity
+- To show the leaderboard
 - To respond to your questions and requests, including requests to exercise your rights
 - To understand how the Website is used and to improve it, using the analytics described in Section 5
 - To detect, prevent, and address technical issues, abuse, and security incidents
@@ -112,7 +104,6 @@ The cookies we set are:
 
 - **Authentication session cookies** (`sb-*`): first-party cookies set by our authentication provider (Supabase) to keep you securely signed in and to refresh your session. These are essential — without them, sign-in and every account feature of the Service would not function.
 - **Sign-in redirect cookie** (`stride_next`): a first-party cookie that remembers the page you were on when you began signing in with Google, so we can return you there afterwards. It expires automatically within ten (10) minutes and is deleted as soon as it is used.
-- **Security state cookie** (`strava_oauth_state`): a first-party cookie used solely to protect the optional Strava connection flow against cross-site request forgery (CSRF) attacks. It expires automatically within ten (10) minutes and is deleted as soon as it is used.
 - **Cookie notice cookie** (`stride_cookie_ack`): remembers that you have dismissed the cookie notice, so it is not shown again. It expires after one (1) year.
 - **Analytics choice cookie** (`stride_analytics_optout`): remembers that you have opted out of analytics, so Google Analytics is not loaded for you. It expires after one (1) year.
 - **Analytics cookies** (`_ga`, `_ga_*`): first-party cookies set by Google Analytics 4 to measure how the Service is used — which pages are visited, which links brought you here, and whether you are a returning visitor. They record aggregated usage, not the content of your account. They are **not** strictly necessary: refusing them affects nothing except our statistics. `_ga` and `_ga_*` expire after two (2) years, unless you clear them sooner. Google acts as our Service Provider for this data; it is not used for advertising, and we have not enabled Google Signals or ad personalisation. Google Analytics does not run on our administration pages.
@@ -158,7 +149,6 @@ Our Service Providers, and where they process your data, are:
 - **Google** (Sign in with Google, and Google Analytics): Google processes your sign-in, and the analytics data described in Section 5, on its global infrastructure, including in the United States.
 - **Brevo** (email delivery): your name and email address are processed by Brevo, in the European Union, to deliver the email we send you.
 - **Razorpay** (payments): payments are processed by Razorpay in India.
-- **Strava** (only if you connect it): data is exchanged with Strava in the United States, as described in Section 3.3.
 - **WalletWallet** (only if you add a ticket to your phone's wallet): the event's name, date, and venue and your Stride Tag are sent to WalletWallet to create the wallet pass.
 
 ## 8. Disclosure of Your Personal Data
@@ -219,7 +209,7 @@ Your profile photograph and all images you uploaded are permanently erased when 
 
 ## 10. Security of Your Personal Data
 
-We protect your Personal Data with reasonable security practices, including encrypted connections (HTTPS) for all traffic, access controls that restrict administrative access to a small number of club administrators, database-level access rules so that each Member can read and change only their own records, and encryption of the access credentials we receive from Strava. No method of transmission over the Internet, or method of electronic storage, is completely secure, so while we work hard to protect your Personal Data, we cannot guarantee its absolute security.
+We protect your Personal Data with reasonable security practices, including encrypted connections (HTTPS) for all traffic, access controls that restrict administrative access to a small number of club administrators, database-level access rules so that each Member can read and change only their own records. No method of transmission over the Internet, or method of electronic storage, is completely secure, so while we work hard to protect your Personal Data, we cannot guarantee its absolute security.
 
 ## 11. Children's Privacy
 
@@ -250,7 +240,6 @@ In accordance with Section 12 of the DPDP Act, you may exercise your right to er
 - the emergency-contact number you provided;
 - all photographs and images you have uploaded or that were obtained from your Google account;
 - all of your event registrations, declarations, and attendance history;
-- any Strava data and credentials;
 - your sign-in credentials, so that the account can no longer be accessed.
 
 The only data kept after deletion is the financial record of any payment you made, as required by law and described in Section 6.4.
@@ -309,6 +298,7 @@ We will acknowledge your grievance within forty-eight (48) hours of receipt and 
 
 ## Changelog
 
+- **01/01/2027.** Removed the Strava Connection section (formerly Section 3.3). Stride Run Club no longer offers a Strava connection: we no longer receive or hold Strava activity data, the access we held to connected Strava accounts has been revoked, and the data has been deleted. Sections 3.4 and 3.5 are renumbered 3.3 and 3.4.
 - **13/10/2026.** Listed every category of Personal Data we collect (Section 3), including emergency contacts, health-related declarations, Strava, and payment records. Made marketing email opt-in only, with an unsubscribe link in every marketing email (Section 4.1). Stated that we do not sell Personal Data. Described the analytics opt-out (Section 5). Added the retention of financial records required by tax law (Section 6.4). Rewrote Section 7 to name each Service Provider and where it processes data. Set out how club event photography is used and shared (Section 9.3), and corrected the description of profile visibility (Section 9.2). Added the Personal Data Breach section (Section 13). Removed template wording that described the club as a software service, and fixed the section numbering.
 - **23/09/2026.** Added the Strava Connection section (Section 3.3).
 - **26/08/2026.** Updated the Cookie Policy for Google Analytics.

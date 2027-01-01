@@ -48,12 +48,10 @@ export default async function LeaderboardPage() {
   // /api/leaderboard/me instead, so this stays cacheable for everyone.
   //
   // Ranking and the LIMIT both happen in Postgres, so this reads BOARD_SIZE
-  // rows rather than every athlete. Each row also carries the athlete's Strava
-  // km this year, shown beside their name (not ranked on).
+  // rows rather than every athlete.
   const { rows, totalAthletes } = await getLeaderboardTop(BOARD_SIZE)
 
-  // An ItemList of the board, without the Strava km — Strava's API terms keep
-  // its data out of anything built for machines to consume. Only athletes who keep their profile public are
+  // An ItemList of the board. Only athletes who keep their profile public are
   // named here: `profile_public: false` is a member asking not to be linked,
   // and putting them in structured data would republish exactly the identifier
   // they withheld — in the one format built to be copied elsewhere.
@@ -81,8 +79,7 @@ export default async function LeaderboardPage() {
   return (
     <>
       <JsonLd data={jsonLd} />
-      {/* WebMCP: the board as a tool, honouring the same privacy rule.
-          No Strava km here — Strava forbids passing its data to AI agents. */}
+      {/* WebMCP: the board as a tool, honouring the same privacy rule. */}
       <LeaderboardTools
         athletes={rows.map((row, index) => ({
           rank: index + 1,

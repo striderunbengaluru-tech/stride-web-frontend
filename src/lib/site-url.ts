@@ -9,8 +9,7 @@
  * `staging.strideclub.in` links to a real member.
  *
  * Anything describing the *current* deployment keeps using
- * `NEXT_PUBLIC_SITE_URL`: canonical tags, og:url, the sitemap, and the Strava
- * OAuth redirect (which has to match the origin the request came from).
+ * `NEXT_PUBLIC_SITE_URL`: canonical tags, og:url and the sitemap.
  */
 export const PRODUCTION_SITE_URL = 'https://www.strideclub.in'
 

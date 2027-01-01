@@ -1,7 +1,6 @@
 import { cache } from 'react'
 import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache'
 import { adminClient } from '@/lib/supabase/admin'
-import { getYtdDistanceByUsername } from '@/lib/strava/data'
 import { ADULT_AGE, requiresGuardianConsent } from '@/lib/utils/age'
 
 // Single source of truth for leaderboard reads, shared by the board itself and
@@ -51,16 +50,10 @@ export type LeaderboardRow = {
   runs_completed: number
   /** When false the entry shows a name and run count only — no photo, no link. */
   profile_public: boolean
-  /**
-   * Metres run this calendar year, synced from Strava — shown beside the name,
-   * never ranked on. Null when the athlete hasn't connected Strava (or Strava
-   * data isn't shown publicly; see STRAVA_PUBLIC_DISPLAY).
-   */
-  ytd_distance_m: number | null
 }
 
 /** A `leaderboard_top` row: the public fields plus the total, repeated per row. */
-type TopRow = Omit<LeaderboardRow, 'ytd_distance_m'> & { total_athletes: number }
+type TopRow = LeaderboardRow & { total_athletes: number }
 
 export type LeaderboardBoard = {
   rows: LeaderboardRow[]
@@ -74,7 +67,6 @@ export type ViewerRank = {
   username: string
   fullName: string | null
   avatarUrl: string | null
-  ytdDistanceM: number | null
 }
 
 // ── Under-18s ─────────────────────────────────────────────────────────────────
@@ -206,9 +198,6 @@ export const getLeaderboardTop = cache((limit: number): Promise<LeaderboardBoard
       const minorUsernames = new Set(minors.map(minor => minor.username))
       const ranked = (data ?? []) as TopRow[]
       const rows = ranked.filter(row => !minorUsernames.has(row.username)).slice(0, limit)
-      // Strava km for the athletes on this page of the board — one extra query,
-      // inside the same cache entry, so the board still costs ~8 reads a day.
-      const ytdByUsername = await getYtdDistanceByUsername(rows.map(row => row.username))
       return {
         // Projected field by field rather than spread-minus-total, so a column
         // added to the SQL function can never reach the client by default.
@@ -218,7 +207,6 @@ export const getLeaderboardTop = cache((limit: number): Promise<LeaderboardBoard
           avatar_url: row.avatar_url,
           runs_completed: row.runs_completed,
           profile_public: row.profile_public,
-          ytd_distance_m: ytdByUsername.get(row.username) ?? null,
         })),
         // Repeated on every row by the window function; an empty board has none.
         // It counts every users row, minors included, so they come off here too.
@@ -258,8 +246,6 @@ export const getViewerRank = cache((userId: string): Promise<ViewerRank | null> 
       const row = (data ?? [])[0]
       if (!row) return null
 
-      const ytdByUsername = await getYtdDistanceByUsername([row.username])
-
       // rank/total come back as bigint, which PostgREST serialises as a string.
       const rawRank = Number(row.rank)
       const minorsAhead = minorRanks.filter(minorRank => minorRank < rawRank).length
@@ -270,7 +256,6 @@ export const getViewerRank = cache((userId: string): Promise<ViewerRank | null> 
         username: row.username,
         fullName: row.full_name,
         avatarUrl: row.avatar_url,
-        ytdDistanceM: ytdByUsername.get(row.username) ?? null,
       }
     },
     ['leaderboard-rank', userId],

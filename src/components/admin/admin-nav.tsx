@@ -20,23 +20,13 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { NavLoadingLink } from '@/components/layout/nav-loading-link'
-import { StravaIcon } from '@/components/ui/brand-icons'
 import { ROLES, type Role } from '@/types/auth'
-
-/**
- * Strava's own glyph — the one the footer uses — in a lucide-shaped wrapper so
- * it sits in the same icon slot. `strokeWidth` is accepted and ignored: the
- * brand mark is a filled path.
- */
-function StravaNavIcon({ size, className }: { size?: number; strokeWidth?: number; className?: string }) {
-  return <StravaIcon size={size} className={className} />
-}
 
 type NavChild = { href: string; label: string }
 type NavItem = {
   href: string
   label: string
-  icon: LucideIcon | typeof StravaNavIcon
+  icon: LucideIcon
   exact?: boolean
   /** Pages inside this section, listed under it while the section is open. */
   children?: NavChild[]
@@ -69,7 +59,6 @@ const NAV_GROUPS: NavGroup[] = [
   { label: 'Members', items: [
     { href: '/admin/users',      label: 'Users',      icon: Users },
     { href: '/admin/graduation', label: 'Graduation', icon: GraduationCap },
-    { href: '/admin/strava',     label: 'Strava',     icon: StravaNavIcon },
   ] },
   { label: 'Shop', items: [
     { href: '/admin/products', label: 'Products', icon: ShoppingBag },
