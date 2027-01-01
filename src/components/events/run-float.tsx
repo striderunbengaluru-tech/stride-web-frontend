@@ -30,7 +30,12 @@ function canFloat(): boolean {
  * Phones only float videos, so the widget is drawn on a canvas and played as
  * one. An experiment: whether GPS keeps running behind it is up to the phone.
  */
-export function RunFloat({ card, className }: { card: FloatCard; className?: string }) {
+export function RunFloat({ card, className, ended = false }: {
+  card: FloatCard
+  className?: string
+  /** The run is over. The card stays up with the result until the runner comes back to the page. */
+  ended?: boolean
+}) {
   const [supported] = useState(canFloat)
   const [floating, setFloating] = useState(false)
   const [failed, setFailed] = useState<string | null>(null)
@@ -86,6 +91,19 @@ export function RunFloat({ card, className }: { card: FloatCard; className?: str
     }
   }, [])
 
+  // Back on the page after the finish, the runner has the full finish screen: the card has done its job.
+  useEffect(() => {
+    if (!ended || !floating) return
+    const close = () => {
+      if (document.visibilityState !== 'visible') return
+      if (document.pictureInPictureElement) void document.exitPictureInPicture().catch(() => undefined)
+      else video.current?.webkitSetPresentationMode?.('inline')
+    }
+    close()
+    document.addEventListener('visibilitychange', close)
+    return () => document.removeEventListener('visibilitychange', close)
+  }, [ended, floating])
+
   if (!supported) return null
 
   const toggle = () => {
@@ -119,7 +137,7 @@ export function RunFloat({ card, className }: { card: FloatCard; className?: str
 
   return (
     <>
-      <button
+      {!ended && <button
         type='button'
         onClick={toggle}
         aria-pressed={floating}
@@ -127,7 +145,7 @@ export function RunFloat({ card, className }: { card: FloatCard; className?: str
         className={clsx(className, floating && 'text-stride-yellow-accent')}
       >
         <PictureInPicture2 size={20} aria-hidden='true' />
-      </button>
+      </button>}
       {/* Must stay in the page and playing for the phone to float it. */}
       <video ref={video} muted playsInline aria-hidden='true' tabIndex={-1} className='pointer-events-none absolute left-0 top-0 size-px' />
       {failed && (

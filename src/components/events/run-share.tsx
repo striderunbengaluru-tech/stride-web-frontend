@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Download, Share2 } from 'lucide-react'
+import { Copy, Download, Share2 } from 'lucide-react'
 import clsx from 'clsx'
 import {
   drawShareCard, SHARE_LOGO_URL, SHARE_TEMPLATES, type ShareCardData, type ShareTemplate,
@@ -48,6 +48,7 @@ export function RunShare({ data, posterUrl = null }: { data: ShareCardData; post
   const [picked, setPicked] = useState<ShareTemplate>(templates[0].key)
   const [note, setNote] = useState<string | null>(null)
   // This component only ever renders in the browser, after a run.
+  const [canCopyImage] = useState(() => typeof navigator !== 'undefined' && !!navigator.clipboard?.write && typeof ClipboardItem !== 'undefined')
   const [canShareFiles] = useState(() => (
     typeof navigator !== 'undefined' && typeof navigator.canShare === 'function' &&
     navigator.canShare({ files: [new File([], FILE_NAME, { type: 'image/png' })] })
@@ -116,9 +117,24 @@ export function RunShare({ data, posterUrl = null }: { data: ShareCardData; post
     const file = await picture()
     if (!file) return
     try {
-      await navigator.share({ files: [file], title: data.eventName })
+      // The picture alone. With a title alongside, a phone's Copy takes the words and leaves the picture.
+      await navigator.share({ files: [file] })
     } catch {
       // The runner closed the share sheet: nothing to report.
+    }
+  }
+
+  /** Puts the picture itself on the clipboard, ready to paste into a chat or a story. */
+  const copy = async () => {
+    const canvas = canvases.current[current.key]
+    if (!canvas) return
+    try {
+      // Safari only allows this when the picture is promised inside the tap, not fetched first.
+      const image = toBlob(canvas).then(blob => blob ?? Promise.reject(new Error('No image')))
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': image })])
+      setNote('Image copied. Paste it anywhere.')
+    } catch {
+      setNote('This browser could not copy the image. Use Save.')
     }
   }
 
@@ -177,8 +193,13 @@ export function RunShare({ data, posterUrl = null }: { data: ShareCardData; post
             <Share2 size={16} aria-hidden='true' />Share
           </button>
         )}
-        <button type='button' onClick={download} className={clsx(ACTION, canShareFiles ? SECONDARY : PRIMARY)}>
-          <Download size={16} aria-hidden='true' />Save image
+        {canCopyImage && (
+          <button type='button' onClick={copy} className={clsx(ACTION, SECONDARY)}>
+            <Copy size={16} aria-hidden='true' />Copy
+          </button>
+        )}
+        <button type='button' onClick={download} className={clsx(ACTION, canShareFiles || canCopyImage ? SECONDARY : PRIMARY)}>
+          <Download size={16} aria-hidden='true' />Save
         </button>
       </div>
       {note && <p role='status' className='mt-1.5 text-center text-xs text-white/60'>{note}</p>}

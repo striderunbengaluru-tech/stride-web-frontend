@@ -21,6 +21,8 @@ export type FloatCard = {
   stats: FloatStat[]
   /** Off the route: drawn in red. */
   alert: boolean
+  /** The run is over: drawn in black, so it is plainly a different card. */
+  done?: boolean
 }
 
 export const FLOAT_CARD_WIDTH = 480
@@ -184,16 +186,16 @@ function roundedRect(ctx: Ctx, x: number, y: number, width: number, height: numb
 export function drawFloatCard(canvas: HTMLCanvasElement, card: FloatCard): void {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
-  const ink = card.alert ? WHITE : BLACK
+  const ink = card.done ? YELLOW : card.alert ? WHITE : BLACK
   const room = FLOAT_CARD_WIDTH - MARGIN * 2
 
   ctx.globalAlpha = 1
-  ctx.fillStyle = card.alert ? RED : YELLOW
+  ctx.fillStyle = card.done ? BLACK : card.alert ? RED : YELLOW
   ctx.fillRect(0, 0, FLOAT_CARD_WIDTH, FLOAT_CARD_HEIGHT)
 
   // The icon, on a darker tile.
   ctx.fillStyle = ink
-  ctx.globalAlpha = 0.12
+  ctx.globalAlpha = card.done ? 0.18 : 0.12
   roundedRect(ctx, MARGIN, MARGIN, ICON_BOX, ICON_BOX, 20)
   ctx.globalAlpha = 1
   ctx.strokeStyle = ink

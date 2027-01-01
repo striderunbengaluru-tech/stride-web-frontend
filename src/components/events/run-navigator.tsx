@@ -989,10 +989,21 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
     ...(hasLaps ? [{ label: 'Lap', value: `${lap}/${laps}` }] : []),
     ...(liveSummary.coins ? [{ label: 'Coins', value: liveSummary.coins }] : []),
   ]), [waiting, liveSummary, hasLaps, lap, laps])
-  const floatCard = useMemo<FloatCard>(() => ({
+  const liveCard = useMemo<FloatCard>(() => ({
     icon: floatIcon, angle: floatAngle, value: floatValue.value, unit: floatValue.unit, line: floatLine,
     progress: floatProgress, stats: floatStats, alert: offRoute && !waiting,
   }), [floatIcon, floatAngle, floatValue.value, floatValue.unit, floatLine, floatProgress, floatStats, offRoute, waiting])
+  // What a runner who is in another app sees when they cross the line.
+  const doneCard = useMemo<FloatCard>(() => ({
+    icon: 'flag', angle: 0, value: summary.distanceKm, unit: 'km', line: 'Route completed. Well done!',
+    progress: 1, alert: false, done: true,
+    stats: [
+      { label: 'Time', value: summary.time },
+      { label: 'Pace', value: summary.pace },
+      ...(summary.coins ? [{ label: 'Coins', value: summary.coins }] : []),
+    ],
+  }), [summary])
+  const floatCard = phase === 'finished' ? doneCard : liveCard
   const signal = gpsSignal(accuracy)
 
   return (
@@ -1026,7 +1037,7 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
             </span>
           </p>
         )}
-        {tracking && <RunFloat card={floatCard} className={HEADER_BUTTON} />}
+        {(tracking || phase === 'finished') && <RunFloat card={floatCard} className={HEADER_BUTTON} ended={phase === 'finished'} />}
         <button
           type='button'
           onClick={toggleMute}
