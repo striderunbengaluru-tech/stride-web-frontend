@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { AttributionControl, Map as MapLibreMap, Marker, type GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import '@/components/maps/map-worker'
+import { RunFloat } from '@/components/events/run-float'
 import {
   ArrowLeft, ArrowUpLeft, ArrowUpRight, CornerUpLeft, CornerUpRight, Flag, Gauge, LocateFixed, Navigation,
   Coins, Pause, Play, Repeat, Route, RotateCcw, Signal, SignalHigh, SignalLow, SignalMedium, SignalZero, Square, Timer, ArrowUp, Undo2, Volume2, VolumeX, X, type LucideIcon,
@@ -970,6 +971,15 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
   const toStart = splitDistance(awayFromStart ?? 0)
   const BannerIcon = nextTurn ? TURN_ICONS[nextTurn.kind] : lastLap ? CheckeredFlag : Repeat
   const MuteIcon = muted ? VolumeX : Volume2
+  const turnLine = nextTurn ? turnLabel(nextTurn.kind) : lastLap ? 'Straight on to the finish' : `Straight on to the end of lap ${lap}`
+  const offRoute = progress?.offRoute === true
+  const floatValue = offRoute ? away : ahead
+  const floatLine = offRoute ? `Off route. Go back ${COMPASS_POINTS[eighth(progress.backBearing)]}` : turnLine
+  const floatFoot = `${liveSummary.distance} · ${liveSummary.time}${hasLaps ? ` · Lap ${lap}/${laps}` : ''}`
+  const floatCard = useMemo(
+    () => ({ value: floatValue.value, unit: floatValue.unit, line: floatLine, foot: floatFoot, alert: offRoute }),
+    [floatValue.value, floatValue.unit, floatLine, floatFoot, offRoute],
+  )
   const signal = gpsSignal(accuracy)
 
   return (
@@ -1003,6 +1013,7 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
             </span>
           </p>
         )}
+        {phase === 'active' && <RunFloat card={floatCard} className={HEADER_BUTTON} />}
         <button
           type='button'
           onClick={toggleMute}
@@ -1054,7 +1065,7 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
             <p className='mt-1 line-clamp-2 text-base font-semibold leading-tight'>
               {progress?.offRoute
                 ? `Off the route. Go back ${COMPASS_POINTS[eighth(progress.backBearing)]} to the red marker`
-                : nextTurn ? turnLabel(nextTurn.kind) : lastLap ? 'Straight on to the finish' : `Straight on to the end of lap ${lap}`}
+                : turnLine}
             </p>
           </div>
         </div>
