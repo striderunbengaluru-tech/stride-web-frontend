@@ -973,12 +973,14 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
   const MuteIcon = muted ? VolumeX : Volume2
   const turnLine = nextTurn ? turnLabel(nextTurn.kind) : lastLap ? 'Straight on to the finish' : `Straight on to the end of lap ${lap}`
   const offRoute = progress?.offRoute === true
-  const floatValue = offRoute ? away : ahead
-  const floatLine = offRoute ? `Off route. Go back ${COMPASS_POINTS[eighth(progress.backBearing)]}` : turnLine
-  const floatFoot = `${liveSummary.distance} · ${liveSummary.time}${hasLaps ? ` · Lap ${lap}/${laps}` : ''}`
+  // Before the run begins the card counts down to the start point.
+  const waiting = phase !== 'active'
+  const floatValue = waiting ? toStart : offRoute ? away : ahead
+  const floatLine = phase === 'locating' ? 'Finding you' : waiting ? 'To the start point' : offRoute ? `Off route. Go back ${COMPASS_POINTS[eighth(progress.backBearing)]}` : turnLine
+  const floatFoot = waiting ? eventName : `${liveSummary.distance} · ${liveSummary.time}${hasLaps ? ` · Lap ${lap}/${laps}` : ''}`
   const floatCard = useMemo(
-    () => ({ value: floatValue.value, unit: floatValue.unit, line: floatLine, foot: floatFoot, alert: offRoute }),
-    [floatValue.value, floatValue.unit, floatLine, floatFoot, offRoute],
+    () => ({ value: floatValue.value, unit: floatValue.unit, line: floatLine, foot: floatFoot, alert: offRoute && !waiting }),
+    [floatValue.value, floatValue.unit, floatLine, floatFoot, offRoute, waiting],
   )
   const signal = gpsSignal(accuracy)
 
@@ -1013,7 +1015,7 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
             </span>
           </p>
         )}
-        {phase === 'active' && <RunFloat card={floatCard} className={HEADER_BUTTON} />}
+        {tracking && <RunFloat card={floatCard} className={HEADER_BUTTON} />}
         <button
           type='button'
           onClick={toggleMute}
