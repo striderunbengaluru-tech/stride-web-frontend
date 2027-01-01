@@ -39,6 +39,8 @@ const ICON_STROKE = 11
 const MAX_STATS = 5
 const FLAG_SQUARES = 3
 const SMALL_LINE_PX = 22
+/** Small enough that five figures sit apart with room between them. */
+const STAT_VALUE_PX = 26
 
 type Ctx = CanvasRenderingContext2D
 
@@ -86,23 +88,43 @@ function cornerArrow(ctx: Ctx, side: -1 | 1) {
   arrowHead(ctx, 28 * side, -16, (side * Math.PI) / 2, 18)
 }
 
-function uTurnArrow(ctx: Ctx) {
+/** A solid arrowhead with its base at (x, y), pointing along `heading`. Reads cleanly on a curve, where an open one tangles with the line. */
+function solidHead(ctx: Ctx, x: number, y: number, heading: number, size = 13) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(heading)
   ctx.beginPath()
-  ctx.moveTo(20, 32)
-  ctx.lineTo(20, -8)
-  ctx.arc(0, -8, 20, 0, Math.PI, true)
-  ctx.lineTo(-20, 26)
+  ctx.moveTo(-size, 0)
+  ctx.lineTo(size, 0)
+  ctx.lineTo(0, -size * 1.5)
+  ctx.closePath()
+  ctx.fill()
   ctx.stroke()
-  arrowHead(ctx, -20, 26, Math.PI, 16)
+  ctx.restore()
 }
 
-function lapArrow(ctx: Ctx) {
+/** Up the right side, over the top, and back down the left. */
+function uTurnArrow(ctx: Ctx) {
+  const half = 18
   ctx.beginPath()
-  // Clockwise from the top right, most of the way round, with the head on the leading end.
-  const tip = Math.PI * 1.2
-  ctx.arc(0, 0, 26, -Math.PI * 0.3, tip)
+  ctx.moveTo(half, 34)
+  ctx.lineTo(half, -10)
+  ctx.arc(0, -10, half, 0, Math.PI, true)
+  ctx.lineTo(-half, 10)
   ctx.stroke()
-  arrowHead(ctx, Math.cos(tip) * 26, Math.sin(tip) * 26, tip + Math.PI, 15)
+  ctx.lineWidth = 4
+  solidHead(ctx, -half, 12, Math.PI)
+}
+
+/** Most of a circle, clockwise, with the head on its leading end. */
+function lapArrow(ctx: Ctx) {
+  const radius = 24
+  const end = Math.PI * 1.25
+  ctx.beginPath()
+  ctx.arc(0, 0, radius, -Math.PI * 0.35, end)
+  ctx.stroke()
+  ctx.lineWidth = 4
+  solidHead(ctx, Math.cos(end) * radius, Math.sin(end) * radius, end + Math.PI)
 }
 
 function locateDot(ctx: Ctx) {
@@ -211,11 +233,11 @@ export function drawFloatCard(canvas: HTMLCanvasElement, card: FloatCard): void 
   stats.forEach((stat, index) => {
     const x = MARGIN + slot * index + slot / 2
     ctx.globalAlpha = 1
-    ctx.font = `800 ${stats.length > 4 ? 32 : 38}px ${MONO}`
-    ctx.fillText(clipped(ctx, stat.value, slot - 8), x, 214)
+    ctx.font = `700 ${STAT_VALUE_PX}px ${MONO}`
+    ctx.fillText(clipped(ctx, stat.value, slot - 12), x, 212)
     ctx.globalAlpha = 0.7
-    ctx.font = `700 19px ${FONT}`
-    ctx.fillText(stat.label.toUpperCase(), x, 244)
+    ctx.font = `600 16px ${FONT}`
+    ctx.fillText(stat.label.toUpperCase(), x, 238)
   })
   ctx.globalAlpha = 1
 }
