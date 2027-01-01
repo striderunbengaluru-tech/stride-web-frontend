@@ -948,6 +948,18 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
     }
   }, [phase, simulate, keptRun, finishedRunKey, liveSummary])
 
+  /** For an admin: the finish screen as a runner at easy pace would see it, without playing the whole run. */
+  const showSampleFinish = () => {
+    setKeptRun({
+      distance: formatDistance(wholeRun),
+      distanceKm: (wholeRun / 1000).toFixed(2),
+      time: formatElapsed((wholeRun / 1000) * EASY_PACE_SECONDS_PER_KM * 1000),
+      pace: formatPace(EASY_PACE_SECONDS_PER_KM),
+      coins: hasCoins ? `${coins.length}/${coins.length}` : null,
+    })
+    setPhase('finished')
+  }
+
   const runAgain = () => {
     try {
       window.sessionStorage.removeItem(finishedRunKey)
@@ -1261,6 +1273,15 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
             >
               <Navigation size={18} aria-hidden='true' />{simulate ? 'Play a test run' : 'Start navigation'}
             </button>
+            {simulate && (
+              <button
+                type='button'
+                onClick={showSampleFinish}
+                className='mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-white/20 text-sm font-semibold text-white transition-colors hover:bg-white/8'
+              >
+                <CheckeredFlag size={16} aria-hidden='true' />See a sample finish screen
+              </button>
+            )}
             {hasCoins && (
               <p className='mt-2 flex items-center justify-center gap-1.5 text-xs font-semibold text-amber-200'>
                 <Coins size={14} aria-hidden='true' />{coins.length} coins to collect along the way
