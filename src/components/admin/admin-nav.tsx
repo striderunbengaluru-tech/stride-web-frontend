@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import clsx from 'clsx'
 import {
-  LayoutDashboard,
   CalendarDays,
   ShoppingBag,
   Users,
@@ -22,12 +22,15 @@ import {
 import { NavLoadingLink } from '@/components/layout/nav-loading-link'
 import { ROLES, roleLabel, type Role } from '@/types/auth'
 import { RoleIcon } from '@/components/ui/role-icon'
+import { CLUB_BRAND } from '@/components/admin/club-brand'
 
 type NavChild = { href: string; label: string }
+type ClubLogo = { src: string; width: number; height: number }
 type NavItem = {
   href: string
   label: string
-  icon: LucideIcon
+  /** A lucide icon, or a club's logo drawn in the icon's place. */
+  icon: LucideIcon | ClubLogo
   exact?: boolean
   /** Pages inside this section, listed under it while the section is open. */
   children?: NavChild[]
@@ -36,7 +39,11 @@ type NavGroup = { label: string; items: NavItem[] }
 
 const CHECK_IN: NavItem = { href: '/admin/check-in', label: 'Check-in', icon: ScanLine }
 
-const DASHBOARD: NavItem = { href: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true }
+// One dashboard per club, each marked with that club's own logo.
+const DASHBOARDS: NavItem[] = [
+  { href: CLUB_BRAND.stride.href, label: 'Stride dashboard', icon: CLUB_BRAND.stride.mark, exact: true },
+  { href: CLUB_BRAND.slay.href, label: 'Slay dashboard', icon: CLUB_BRAND.slay.mark },
+]
 
 // Grouped by what an admin is doing rather than by table: running events,
 // deciding who gets in, looking after members, and the shop. Check-in and the
@@ -91,6 +98,14 @@ const ROW = 'flex items-center rounded-md px-2 min-h-11 md:min-h-8 text-sm md:te
 const ROW_ACTIVE = 'bg-white/8 text-white font-medium'
 const ROW_IDLE = 'text-white/60 hover:bg-white/4 hover:text-white'
 
+function isClubLogo(icon: NavItem['icon']): icon is ClubLogo {
+  return typeof icon === 'object' && 'src' in icon
+}
+
+function NavIcon({ icon: Icon, active }: { icon: LucideIcon; active: boolean }) {
+  return <Icon size={15} strokeWidth={1.75} className={clsx('shrink-0', active ? 'text-white' : 'text-white/45')} />
+}
+
 /** Active item stays a plain Link with aria-current; inactive ones show a spinner while loading. */
 function NavItemLink({ item, active, current, onNavigate }: {
   item: NavItem
@@ -100,11 +115,18 @@ function NavItemLink({ item, active, current, onNavigate }: {
   current: boolean
   onNavigate?: () => void
 }) {
-  const { href, label, icon: Icon } = item
+  const { href, label, icon } = item
   const className = clsx(ROW, active ? ROW_ACTIVE : ROW_IDLE)
   const inner = (
     <span className='flex min-w-0 items-center gap-2'>
-      <Icon size={15} strokeWidth={1.75} className={clsx('shrink-0', active ? 'text-white' : 'text-white/45')} />
+      {isClubLogo(icon) ? (
+        // Fixed box so a wide wordmark and a tall mark take the same room.
+        <span className={clsx('flex h-5 w-10 shrink-0 items-center justify-center', !active && 'opacity-70')}>
+          <Image src={icon.src} alt='' width={icon.width} height={icon.height} className='max-h-5 w-auto max-w-full object-contain' />
+        </span>
+      ) : (
+        <NavIcon icon={icon} active={active} />
+      )}
       <span className='line-clamp-1'>{label}</span>
     </span>
   )
@@ -232,7 +254,7 @@ export function AdminNav({ role, name }: { role: Role; name: string }) {
         .map(g => ({ ...g, items: g.items.filter(i => leadLinks.includes(i.href)) }))
         .filter(g => g.items.length > 0)
     : NAV_GROUPS
-  const top = isLead ? [] : [DASHBOARD]
+  const top = isLead ? [] : DASHBOARDS
 
   const checkInActive = isActive(pathname, CHECK_IN)
   const current = checkInActive

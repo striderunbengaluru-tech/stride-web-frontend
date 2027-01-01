@@ -3,219 +3,181 @@
 import {
   BarChart,
   Bar,
+  CartesianGrid,
   LineChart,
   Line,
   XAxis,
   YAxis,
   Tooltip,
   ResponsiveContainer,
-  Cell,
 } from 'recharts'
-import { TrendingUp, UsersRound, Cake, UserPlus } from 'lucide-react'
+import type { ClubDashboardData } from '@/lib/admin/club-dashboard'
 
-type WeeklyData = { week: string; registrations: number }
-type WeeklyMembers = { week: string; members: number }
-type GenderSlice = { label: string; key: 'MALE' | 'FEMALE' | 'OTHER' | 'PREFER_NOT_TO_SAY'; value: number }
-type AgeSlice = { bucket: '18-24' | '25-34' | '35-44' | '45+'; count: number }
+type Props = Pick<ClubDashboardData, 'trend' | 'weeklyRegistrations' | 'genderDistribution' | 'ageDistribution'>
 
-type Props = {
-  weeklyRegistrations: WeeklyData[]
-  weeklyNewMembers: WeeklyMembers[]
-  genderDistribution: GenderSlice[]
-  ageDistribution: AgeSlice[]
+// Chart libraries take colour values, not class names, so the two series
+// colours are the brand tokens' values spelled out once here.
+const ACCENT = '#E1D03F'
+const SECOND_SERIES = '#7dd3fc' // sky-300
+const AXIS = 'rgba(255,255,255,0.35)'
+const GRID = 'rgba(255,255,255,0.07)'
+const HOVER = 'rgba(255,255,255,0.06)'
+
+const GENDER_BAR: Record<Props['genderDistribution'][number]['key'], string> = {
+  MALE: 'bg-sky-400',
+  FEMALE: 'bg-pink-400',
+  OTHER: 'bg-purple-400',
+  PREFER_NOT_TO_SAY: 'bg-white/30',
 }
 
-const YELLOW = '#E1D03F'
-const PURPLE = '#4B2862'
-const GREEN = '#4ade80'
-const WHITE_30 = 'rgba(255,255,255,0.3)'
-const WHITE_10 = 'rgba(255,255,255,0.1)'
+const AXIS_TICK = { fill: AXIS, fontSize: 11 }
 
-const GENDER_COLORS: Record<GenderSlice['key'], string> = {
-  MALE:              '#38bdf8', // sky-400
-  FEMALE:            '#f472b6', // pink-400
-  OTHER:             '#c084fc', // purple-400
-  PREFER_NOT_TO_SAY: 'rgba(255,255,255,0.30)',
-}
+// Charts are drawn at once (isAnimationActive={false}): the entrance animation
+// stalls when the tab is in the background and leaves the lines undrawn.
 
-function ChartCard({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
+/** A flat panel: a title row over a hairline, then the chart. */
+function Panel({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
-    <div className='bg-white/5 border border-white/10 rounded-2xl p-5'>
-      <div className='flex items-center gap-2 mb-4'>
-        <span className='inline-flex w-7 h-7 rounded-lg bg-stride-yellow-accent/15 text-stride-yellow-accent items-center justify-center'>
-          {icon}
-        </span>
-        <p className='text-white/65 text-sm font-medium'>{title}</p>
-      </div>
-      {children}
-    </div>
+    <section className='rounded-lg border border-white/10 bg-white/3'>
+      <header className='flex items-baseline justify-between gap-3 border-b border-white/10 px-4 py-3'>
+        <h2 className='font-figtree text-sm font-medium text-white'>{title}</h2>
+        {note && <p className='line-clamp-1 text-xs text-white/45'>{note}</p>}
+      </header>
+      <div className='p-4'>{children}</div>
+    </section>
   )
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function CustomTooltip({ active, payload, label }: any) {
+function Empty({ children }: { children: React.ReactNode }) {
+  return <p className='flex h-44 items-center justify-center text-sm text-white/30'>{children}</p>
+}
+
+type TooltipEntry = { name: string; value: number | null; color: string }
+
+function ChartTooltip({ active, payload, label, unit = '' }: {
+  active?: boolean
+  payload?: TooltipEntry[]
+  label?: string
+  unit?: string
+}) {
   if (!active || !payload?.length) return null
   return (
-    <div className='bg-[#2a1540] border border-white/20 rounded-xl px-3 py-2 text-xs shadow-xl'>
-      {label && <p className='text-white/50 mb-1'>{label}</p>}
-      {/* justification: recharts payload type is untyped */}
-      {(payload as Array<{ name: string; value: number; color: string }>).map((p, i) => (
-        <p key={i} style={{ color: p.color }} className='font-semibold'>
-          {p.name}: {p.value}
+    <div className='rounded-md border border-white/15 bg-stride-purple-primary px-3 py-2 text-xs shadow-xl'>
+      {label && <p className='mb-1 text-white/50'>{label}</p>}
+      {payload.map(entry => (
+        <p key={entry.name} className='flex items-center gap-2 text-white/80'>
+          <span className='size-2 shrink-0 rounded-full' style={{ backgroundColor: entry.color }} aria-hidden='true' />
+          {entry.name}
+          <span className='ml-auto pl-3 font-mono font-semibold tabular-nums text-white'>
+            {entry.value === null ? 'n/a' : `${entry.value}${unit}`}
+          </span>
         </p>
       ))}
     </div>
   )
 }
 
-export function DashboardCharts({ weeklyRegistrations, weeklyNewMembers, genderDistribution, ageDistribution }: Props) {
-  const genderTotal = genderDistribution.reduce((s, g) => s + g.value, 0)
-  const ageTotal    = ageDistribution.reduce((s, a) => s + a.count, 0)
+function Legend({ items }: { items: { label: string; color: string }[] }) {
+  return (
+    <ul className='mb-3 flex flex-wrap gap-x-4 gap-y-1'>
+      {items.map(item => (
+        <li key={item.label} className='flex items-center gap-1.5 text-xs text-white/60'>
+          <span className='size-2 rounded-full' style={{ backgroundColor: item.color }} aria-hidden='true' />
+          {item.label}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function DashboardCharts({ trend, weeklyRegistrations, genderDistribution, ageDistribution }: Props) {
+  const genderTotal = genderDistribution.reduce((sum, g) => sum + g.value, 0)
+  const ageTotal = ageDistribution.reduce((sum, a) => sum + a.count, 0)
+  const hasTrend = trend.some(t => t.participation !== null || t.returnRate !== null)
 
   return (
-    <div className='grid grid-cols-1 md:grid-cols-2 gap-4 mt-8'>
+    <div className='mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2'>
+      <div className='lg:col-span-2'>
+        <Panel title='Participation and return rate' note='Per half-month, last 6 finished periods'>
+          {!hasTrend ? (
+            <Empty>No finished runs in these periods yet</Empty>
+          ) : (
+            <>
+              <Legend items={[{ label: 'Participation rate', color: ACCENT }, { label: 'Return rate', color: SECOND_SERIES }]} />
+              <ResponsiveContainer width='100%' height={220}>
+                <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                  <CartesianGrid stroke={GRID} vertical={false} />
+                  <XAxis dataKey='period' tick={AXIS_TICK} axisLine={false} tickLine={false} interval='preserveStartEnd' />
+                  <YAxis tick={AXIS_TICK} axisLine={false} tickLine={false} width={40} domain={[0, 100]} tickFormatter={(v: number) => `${v}%`} />
+                  <Tooltip content={<ChartTooltip unit='%' />} cursor={{ stroke: GRID }} />
+                  <Line isAnimationActive={false} type='monotone' dataKey='participation' name='Participation rate' stroke={ACCENT} strokeWidth={2} dot={{ r: 3, fill: ACCENT, strokeWidth: 0 }} activeDot={{ r: 5 }} connectNulls />
+                  <Line isAnimationActive={false} type='monotone' dataKey='returnRate' name='Return rate' stroke={SECOND_SERIES} strokeWidth={2} dot={{ r: 3, fill: SECOND_SERIES, strokeWidth: 0 }} activeDot={{ r: 5 }} connectNulls />
+                </LineChart>
+              </ResponsiveContainer>
+            </>
+          )}
+        </Panel>
+      </div>
 
-      {/* 1. Weekly registrations */}
-      <ChartCard title='Registrations — last 8 weeks' icon={<TrendingUp size={14} />}>
+      <Panel title='Registrations' note='Confirmed, last 8 weeks'>
         {weeklyRegistrations.every(w => w.registrations === 0) ? (
-          <div className='h-40 flex items-center justify-center'>
-            <p className='text-white/20 text-sm'>No registrations yet</p>
-          </div>
+          <Empty>No registrations in the last 8 weeks</Empty>
         ) : (
-          <ResponsiveContainer width='100%' height={180}>
-            <BarChart data={weeklyRegistrations} barSize={20}>
-              <XAxis
-                dataKey='week'
-                tick={{ fill: WHITE_30, fontSize: 11 }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                tick={{ fill: WHITE_30, fontSize: 11 }}
-                axisLine={false}
-                tickLine={false}
-                allowDecimals={false}
-                width={28}
-              />
-              <Tooltip content={<CustomTooltip />} cursor={{ fill: WHITE_10 }} />
-              <Bar dataKey='registrations' fill={YELLOW} radius={[4, 4, 0, 0]} name='Registrations' />
+          <ResponsiveContainer width='100%' height={200}>
+            <BarChart data={weeklyRegistrations} barSize={18} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
+              <CartesianGrid stroke={GRID} vertical={false} />
+              <XAxis dataKey='week' tick={AXIS_TICK} axisLine={false} tickLine={false} />
+              <YAxis tick={AXIS_TICK} axisLine={false} tickLine={false} allowDecimals={false} width={32} />
+              <Tooltip content={<ChartTooltip />} cursor={{ fill: HOVER }} />
+              <Bar isAnimationActive={false} dataKey='registrations' name='Registrations' fill={ACCENT} radius={[3, 3, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         )}
-      </ChartCard>
+      </Panel>
 
-      {/* 2. New members — a line beside the registrations bars, so a growth
-          push and its effect on sign-ups read side by side */}
-      <ChartCard title='New members — last 8 weeks' icon={<UserPlus size={14} />}>
-        {weeklyNewMembers.every(w => w.members === 0) ? (
-          <div className='h-40 flex items-center justify-center'>
-            <p className='text-white/20 text-sm'>No new members in the last 8 weeks</p>
-          </div>
+      <Panel title='Runners by age group' note={ageTotal > 0 ? `${ageTotal.toLocaleString('en-IN')} with a date of birth` : undefined}>
+        {ageTotal === 0 ? (
+          <Empty>No age data yet</Empty>
         ) : (
-          <ResponsiveContainer width='100%' height={180}>
-            <LineChart data={weeklyNewMembers} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <XAxis
-                dataKey='week'
-                tick={{ fill: WHITE_30, fontSize: 11 }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                tick={{ fill: WHITE_30, fontSize: 11 }}
-                axisLine={false}
-                tickLine={false}
-                allowDecimals={false}
-                width={28}
-              />
-              <Tooltip content={<CustomTooltip />} cursor={{ stroke: WHITE_10 }} />
-              <Line
-                type='monotone'
-                dataKey='members'
-                stroke={GREEN}
-                strokeWidth={2}
-                dot={{ r: 3, fill: GREEN, strokeWidth: 0 }}
-                activeDot={{ r: 5 }}
-                name='New members'
-              />
-            </LineChart>
+          <ResponsiveContainer width='100%' height={200}>
+            <BarChart data={ageDistribution} barSize={30} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
+              <CartesianGrid stroke={GRID} vertical={false} />
+              <XAxis dataKey='bucket' tick={AXIS_TICK} axisLine={false} tickLine={false} />
+              <YAxis tick={AXIS_TICK} axisLine={false} tickLine={false} allowDecimals={false} width={32} />
+              <Tooltip content={<ChartTooltip />} cursor={{ fill: HOVER }} />
+              <Bar isAnimationActive={false} dataKey='count' name='Runners' fill={ACCENT} radius={[3, 3, 0, 0]} />
+            </BarChart>
           </ResponsiveContainer>
         )}
-      </ChartCard>
+      </Panel>
 
-      {/* 3. Gender distribution of check-ins */}
-      <ChartCard title='Check-ins by gender' icon={<UsersRound size={14} />}>
-        {genderTotal === 0 ? (
-          <div className='h-40 flex items-center justify-center'>
-            <p className='text-white/20 text-sm'>No check-ins yet</p>
-          </div>
-        ) : (
-          <div className='space-y-3'>
-            {genderDistribution.map(slice => {
-              const pct = genderTotal > 0 ? Math.round((slice.value / genderTotal) * 100) : 0
-              const color = GENDER_COLORS[slice.key]
-              return (
-                <div key={slice.key}>
-                  <div className='flex items-center justify-between text-xs mb-1.5'>
-                    <span className='text-white/70'>{slice.label}</span>
-                    <span className='text-white/45 tabular-nums font-mono'>
-                      <span className='text-white font-semibold'>{slice.value}</span>
-                      {' '}<span className='text-white/35'>· {pct}%</span>
-                    </span>
-                  </div>
-                  <div className='h-2 bg-white/8 rounded-full overflow-hidden'>
-                    <div
-                      className='h-full rounded-full transition-all duration-700'
-                      style={{ width: `${pct}%`, backgroundColor: color }}
-                    />
-                  </div>
-                </div>
-              )
-            })}
-            <p className='text-white/30 text-[10px] pt-1'>
-              Counted per check-in · {genderTotal} total
-            </p>
-          </div>
-        )}
-      </ChartCard>
-
-      {/* 4. Age group distribution */}
-      <ChartCard title='Runners by age group' icon={<Cake size={14} />}>
-        {ageTotal === 0 ? (
-          <div className='h-40 flex items-center justify-center'>
-            <p className='text-white/20 text-sm'>No age data yet</p>
-          </div>
-        ) : (
-          <>
-            <ResponsiveContainer width='100%' height={180}>
-              <BarChart data={ageDistribution} barSize={32}>
-                <XAxis
-                  dataKey='bucket'
-                  tick={{ fill: WHITE_30, fontSize: 11 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  tick={{ fill: WHITE_30, fontSize: 11 }}
-                  axisLine={false}
-                  tickLine={false}
-                  allowDecimals={false}
-                  width={28}
-                />
-                <Tooltip content={<CustomTooltip />} cursor={{ fill: WHITE_10 }} />
-                <Bar dataKey='count' radius={[4, 4, 0, 0]} name='Runners'>
-                  {ageDistribution.map((_, i) => (
-                    <Cell key={i} fill={YELLOW} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-            <p className='text-white/30 text-[10px] mt-1'>
-              {ageTotal} runner{ageTotal !== 1 ? 's' : ''} with a date of birth on file
-            </p>
-          </>
-        )}
-      </ChartCard>
-
+      <div className='lg:col-span-2'>
+        <Panel title='Check-ins by gender' note={genderTotal > 0 ? `${genderTotal.toLocaleString('en-IN')} check-ins` : undefined}>
+          {genderTotal === 0 ? (
+            <Empty>No check-ins yet</Empty>
+          ) : (
+            <ul className='grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2'>
+              {genderDistribution.map(slice => {
+                const share = Math.round((slice.value / genderTotal) * 100)
+                return (
+                  <li key={slice.key}>
+                    <div className='mb-1.5 flex items-center justify-between text-xs'>
+                      <span className='text-white/70'>{slice.label}</span>
+                      <span className='font-mono tabular-nums text-white/45'>
+                        <span className='font-semibold text-white'>{slice.value.toLocaleString('en-IN')}</span> · {share}%
+                      </span>
+                    </div>
+                    <div className='h-1.5 overflow-hidden rounded-full bg-white/8'>
+                      {/* A data-driven width has no utility class to stand in for it. */}
+                      <div className={`h-full rounded-full ${GENDER_BAR[slice.key]}`} style={{ width: `${share}%` }} />
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </Panel>
+      </div>
     </div>
   )
 }

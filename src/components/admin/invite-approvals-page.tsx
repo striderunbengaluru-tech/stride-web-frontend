@@ -113,8 +113,8 @@ export async function InviteApprovalsPage({
 
   if (error && MIGRATION_PENDING_CODES.includes(error.code)) {
     return (
-      <div className='mx-auto max-w-2xl rounded-2xl border border-white/10 bg-white/5 p-6 text-white'>
-        <h1 className='text-2xl font-bold'>{title}</h1>
+      <div className='mx-auto max-w-2xl rounded-lg border border-white/10 bg-white/3 p-6 text-white'>
+        <h1 className='font-figtree text-xl font-semibold'>{title}</h1>
         <p className='mt-3 text-white/70'>
           The applications table isn&apos;t set up yet. Run{' '}
           <code className='font-mono text-stride-yellow-accent'>{config.migrationFile}</code>{' '}
@@ -132,11 +132,11 @@ export async function InviteApprovalsPage({
   return (
     <div className='mx-auto max-w-6xl'>
       <div className='mb-6'>
-        <h1 className='text-3xl font-bold text-white'>{title}</h1>
-        <p className='mt-1 text-sm text-white/40'>{description}</p>
+        <h1 className='font-figtree text-xl font-semibold leading-tight text-white'>{title}</h1>
+        <p className='mt-1 text-sm text-white/45'>{description}</p>
       </div>
 
-      <div className='mb-6 grid grid-cols-3 gap-3'>
+      <div className='mb-6 grid grid-cols-3 overflow-hidden rounded-lg border-l border-t border-white/10 bg-white/3'>
         {INVITE_STATUSES.map((s, i) => {
           const { icon: Icon, className: iconClass } = STATUS_ICONS[s]
           return (
@@ -145,15 +145,16 @@ export async function InviteApprovalsPage({
               href={href(s)}
               aria-current={s === status ? 'page' : undefined}
               className={clsx(
-                'min-h-11 rounded-2xl border p-4 transition-colors',
-                s === status ? 'border-stride-yellow-accent/60 bg-white/10' : 'border-white/10 bg-white/5 hover:border-stride-yellow-accent/50',
+                'relative min-h-11 border-b border-r border-white/10 p-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stride-yellow-accent/40',
+                // The open status is marked by a yellow rule under its cell.
+                s === status ? 'bg-white/6 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-stride-yellow-accent' : 'hover:bg-white/4',
               )}
             >
-              <p className='flex items-center gap-1.5 text-xs text-white/40'>
+              <p className='flex items-center gap-1.5 text-xs text-white/50'>
                 <Icon className={clsx('size-4 shrink-0', iconClass)} aria-hidden />
                 {STATUS_LABELS[s]}
               </p>
-              <p className='mt-1 text-2xl font-bold text-stride-yellow-accent'>{counts[i]}</p>
+              <p className='mt-2 font-mono text-2xl font-semibold leading-none tracking-tight tabular-nums text-white'>{counts[i].toLocaleString('en-IN')}</p>
             </Link>
           )
         })}
@@ -168,13 +169,13 @@ export async function InviteApprovalsPage({
       />
 
       {totalPages > 1 && (
-        <nav aria-label='Pages' className='mt-6 flex items-center justify-between text-sm text-white/60'>
+        <nav aria-label='Pages' className='mt-4 flex items-center justify-between text-sm text-white/60'>
           {page > 1 ? (
-            <Link href={href(status, page - 1)} className='inline-flex min-h-11 items-center hover:text-stride-yellow-accent'>← Previous</Link>
+            <Link href={href(status, page - 1)} className='inline-flex min-h-11 items-center rounded-md border border-white/15 px-3.5 text-white/80 transition-colors hover:bg-white/6 hover:text-white md:min-h-9'>← Previous</Link>
           ) : <span />}
-          <span>Page {page} of {totalPages}</span>
+          <span className='font-mono text-xs tabular-nums'>Page {page} of {totalPages}</span>
           {page < totalPages ? (
-            <Link href={href(status, page + 1)} className='inline-flex min-h-11 items-center hover:text-stride-yellow-accent'>Next →</Link>
+            <Link href={href(status, page + 1)} className='inline-flex min-h-11 items-center rounded-md border border-white/15 px-3.5 text-white/80 transition-colors hover:bg-white/6 hover:text-white md:min-h-9'>Next →</Link>
           ) : <span />}
         </nav>
       )}

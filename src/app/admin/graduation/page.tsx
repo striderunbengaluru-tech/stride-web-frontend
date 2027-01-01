@@ -138,9 +138,9 @@ export default async function AdminGraduationPage(){
 
   return (
     <div>
-      <h1 className='text-3xl font-bold text-white mb-2'>Graduation</h1>
-      <p className='text-white/40 text-sm mb-8'>
-        Runners about to cross into their next milestone tier — so nobody gets felicitated late.
+      <h1 className='font-figtree text-xl font-semibold leading-tight text-white'>Graduation</h1>
+      <p className='mt-1 mb-6 text-sm text-white/45'>
+        Runners about to cross into their next milestone tier, so nobody gets felicitated late.
       </p>
 
       <GraduationClient events={events} runners={runners} />

@@ -56,11 +56,11 @@ function ApplicationCard({
   }
 
   return (
-    <li className='rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-md transition-colors hover:border-stride-yellow-accent/50'>
+    <li className='p-4 transition-colors hover:bg-white/2 sm:p-5'>
       <div className='flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between'>
         <div className='min-w-0 flex-1'>
           <div className='flex flex-wrap items-center gap-2'>
-            <h2 className='text-lg font-semibold text-white'>{row.fullName}</h2>
+            <h2 className='font-figtree text-sm font-semibold text-white'>{row.fullName}</h2>
             {row.status === 'APPROVED' && (
               <span className='inline-flex items-center gap-1 rounded-md border border-emerald-300/30 bg-emerald-300/10 px-2 py-0.5 text-xs font-medium text-emerald-300'>
                 <CircleCheck className='size-3.5' aria-hidden />Approved
@@ -72,7 +72,7 @@ function ApplicationCard({
               </span>
             )}
           </div>
-          <dl className='mt-2 grid gap-x-6 gap-y-1 text-sm text-white/70 sm:grid-cols-3'>
+          <dl className='mt-1.5 grid gap-x-6 gap-y-1 text-sm text-white/60 sm:grid-cols-3'>
             <div className='min-w-0'>
               <dt className='sr-only'>Email</dt>
               <dd className='truncate'>
@@ -103,7 +103,7 @@ function ApplicationCard({
               </dd>
             </div>
           </dl>
-          <p className='mt-3 whitespace-pre-line text-sm leading-relaxed text-white/85'>{row.answer}</p>
+          <p className='mt-3 whitespace-pre-line border-l border-white/15 pl-3 text-sm leading-relaxed text-white/85'>{row.answer}</p>
           <p className='mt-3 text-xs text-white/40'>
             Applied {formatDateTimeIST(row.createdAt)}
             {row.reviewedAt && ` · ${row.status === 'APPROVED' ? 'Approved' : 'Rejected'} ${formatDateTimeIST(row.reviewedAt)}${row.reviewedBy ? ` by ${row.reviewedBy}` : ''}`}
@@ -112,12 +112,12 @@ function ApplicationCard({
         </div>
 
         {row.status === 'PENDING' && (
-          <div className='flex shrink-0 gap-2'>
+          <div className='flex shrink-0 flex-wrap gap-2'>
             <button
               type='button'
               disabled={pending}
               onClick={() => decide('approve')}
-              className='inline-flex min-h-11 items-center gap-1.5 rounded-md bg-stride-yellow-accent px-4 text-sm font-semibold text-copy-black transition-colors hover:bg-stride-yellow-accent/90 disabled:cursor-wait disabled:opacity-60'
+              className='inline-flex min-h-11 items-center gap-1.5 rounded-md bg-stride-yellow-accent px-3.5 text-sm font-semibold text-copy-black transition-colors hover:bg-stride-yellow-accent/90 disabled:cursor-wait disabled:opacity-60 md:min-h-9'
             >
               <Check className='size-4' aria-hidden />
               {busy === 'approve' ? approveLabel.busy : approveLabel.idle}
@@ -126,7 +126,7 @@ function ApplicationCard({
               type='button'
               disabled={pending}
               onClick={() => decide('reject')}
-              className='inline-flex min-h-11 items-center gap-1.5 rounded-md border border-white/20 px-4 text-sm font-semibold text-white transition-colors hover:border-red-300 hover:text-red-300 disabled:cursor-wait disabled:opacity-60'
+              className='inline-flex min-h-11 items-center gap-1.5 rounded-md border border-white/15 px-3.5 text-sm font-medium text-white/80 transition-colors hover:border-red-300/60 hover:text-red-300 disabled:cursor-wait disabled:opacity-60 md:min-h-9'
             >
               <X className='size-4' aria-hidden />
               {busy === 'reject' ? 'Rejecting…' : 'Reject'}
@@ -149,10 +149,10 @@ type InviteApprovalsClientProps = ReviewActions & { rows: InviteRow[]; status: I
 /** The review queue shared by the Slay, Stride and Stride Select tabs; each passes its own server actions. */
 export function InviteApprovalsClient({ rows, status, approveAction, rejectAction, approveLabel }: InviteApprovalsClientProps) {
   if (rows.length === 0) {
-    return <p className='rounded-2xl border border-white/10 bg-white/5 p-6 text-center text-white/60'>{EMPTY_COPY[status]}</p>
+    return <p className='rounded-lg border border-white/10 bg-white/3 p-10 text-center text-sm text-white/50'>{EMPTY_COPY[status]}</p>
   }
   return (
-    <ul className='flex flex-col gap-3'>
+    <ul className='divide-y divide-white/10 overflow-hidden rounded-lg border border-white/10 bg-white/3'>
       {rows.map((row) => <ApplicationCard key={row.id} row={row} approveAction={approveAction} rejectAction={rejectAction} approveLabel={approveLabel} />)}
     </ul>
   )

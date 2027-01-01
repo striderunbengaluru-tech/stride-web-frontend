@@ -158,7 +158,7 @@ function TargetTierPicker({
         onClick={() => setOpen(o => !o)}
         aria-haspopup='listbox'
         aria-expanded={open}
-        className='inline-flex items-center gap-2 min-h-11 px-4 rounded-xl bg-white/8 border border-white/20 text-white text-sm hover:border-white/35 focus:outline-none focus:border-stride-yellow-accent/60 transition-colors'
+        className='inline-flex items-center gap-2 min-h-11 px-4 rounded-md bg-white/3 border border-white/15 text-white text-sm hover:border-white/35 focus:outline-none focus:border-stride-yellow-accent/60 transition-colors'
       >
         {selected ? <TierBadge tier={selected} size='xs' /> : null}
         <span className='line-clamp-1'>{selected ? selected.label : 'All tiers'}</span>
@@ -170,7 +170,7 @@ function TargetTierPicker({
           type='button'
           onClick={() => onChange(null)}
           aria-label='Clear tier filter'
-          className='p-2 min-h-11 rounded-xl text-white/35 hover:text-white hover:bg-white/8 transition-colors'
+          className='p-2 min-h-11 rounded-md text-white/35 hover:text-white hover:bg-white/8 transition-colors'
         >
           <X size={15} />
         </button>
@@ -180,7 +180,7 @@ function TargetTierPicker({
         <ul
           role='listbox'
           aria-label='Tier being graduated into'
-          className='absolute left-0 sm:right-0 sm:left-auto top-full mt-1 z-30 w-64 max-h-80 overflow-y-auto rounded-xl bg-stride-purple-primary border border-white/15 shadow-2xl py-1'
+          className='absolute left-0 sm:right-0 sm:left-auto top-full mt-1 z-30 w-64 max-h-80 overflow-y-auto rounded-md bg-stride-purple-primary border border-white/15 shadow-2xl py-1'
         >
           {TARGET_TIERS.map(tier => (
             <li key={tier.key}>
@@ -355,19 +355,19 @@ export function GraduationClient({ events, runners }: Props) {
       {/* Stat strip — how many promotions each tier is about to receive across
           every upcoming run. Zero-count tiers are kept so the ladder reads in
           order and an empty tier is visibly empty, not missing. */}
-      <div className='grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6'>
+      <div className='mb-6 grid grid-cols-2 overflow-hidden rounded-lg border-l border-t border-white/10 bg-white/3 sm:grid-cols-4'>
         {TARGET_TIERS.map(tier => {
           const count = events.reduce(
             (sum, e) => sum + e.runners.filter(r => getMilestone(r.runs_after).key === tier.key).length,
             0
           )
           return (
-            <div key={tier.key} className='bg-white/5 border border-white/10 rounded-2xl p-4'>
+            <div key={tier.key} className='border-b border-r border-white/10 p-4'>
               <div className='flex items-center gap-2'>
                 <TierBadge tier={tier} size='sm' />
-                <p className='text-white/40 text-xs line-clamp-1'>Entering {tier.label}</p>
+                <p className='text-white/50 text-xs line-clamp-1'>Entering {tier.label}</p>
               </div>
-              <p className='text-2xl font-bold text-stride-yellow-accent tabular-nums mt-1'>{count}</p>
+              <p className='mt-2 font-mono text-2xl font-semibold leading-none tracking-tight tabular-nums text-white'>{count}</p>
             </div>
           )
         })}
@@ -375,11 +375,11 @@ export function GraduationClient({ events, runners }: Props) {
 
       {/* Tabs + filters */}
       <div className='flex flex-col sm:flex-row gap-3 mb-6'>
-        <div className='flex gap-1 bg-white/5 border border-white/10 rounded-xl p-1 shrink-0'>
+        <div className='flex gap-0.5 bg-white/3 border border-white/10 rounded-md p-0.5 shrink-0'>
           <button
             onClick={() => setTab('events')}
-            className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap ${
-              tab === 'events' ? 'bg-stride-yellow-accent text-copy-black shadow-sm' : 'text-white/60 hover:text-white'
+            className={`flex-1 min-h-11 md:min-h-9 px-3.5 rounded text-sm font-medium transition-colors whitespace-nowrap ${
+              tab === 'events' ? 'bg-white/10 text-white' : 'text-white/55 hover:text-white'
             }`}
           >
             By upcoming run
@@ -387,8 +387,8 @@ export function GraduationClient({ events, runners }: Props) {
           </button>
           <button
             onClick={() => setTab('close')}
-            className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap ${
-              tab === 'close' ? 'bg-stride-yellow-accent text-copy-black shadow-sm' : 'text-white/60 hover:text-white'
+            className={`flex-1 min-h-11 md:min-h-9 px-3.5 rounded text-sm font-medium transition-colors whitespace-nowrap ${
+              tab === 'close' ? 'bg-white/10 text-white' : 'text-white/55 hover:text-white'
             }`}
           >
             Close to next tier
@@ -405,7 +405,7 @@ export function GraduationClient({ events, runners }: Props) {
             placeholder={tab === 'events' ? 'Search runner, tag, or run name…' : 'Search name, tag, email…'}
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className='w-full bg-white/8 border border-white/20 rounded-xl pl-10 pr-4 py-2.5 text-white text-sm placeholder:text-white/25 focus:outline-none focus:border-stride-yellow-accent/60 transition-colors'
+            className='w-full bg-white/3 border border-white/15 rounded-md pl-10 pr-4 py-2.5 text-white text-sm placeholder:text-white/25 focus:outline-none focus:border-stride-yellow-accent/60 transition-colors'
           />
         </div>
 
@@ -418,7 +418,7 @@ export function GraduationClient({ events, runners }: Props) {
               id='proximity-filter'
               value={proximity}
               onChange={e => setProximity(Number(e.target.value))}
-              className='w-full sm:w-auto appearance-none bg-white/8 border border-white/20 rounded-xl pl-4 pr-9 py-2.5 text-white text-sm cursor-pointer focus:outline-none focus:border-stride-yellow-accent/60 transition-colors'
+              className='w-full sm:w-auto appearance-none bg-white/3 border border-white/15 rounded-md pl-4 pr-9 py-2.5 text-white text-sm cursor-pointer focus:outline-none focus:border-stride-yellow-accent/60 transition-colors'
             >
               {PROXIMITY_OPTIONS.map(n => (
                 <option key={n} value={n} className='bg-stride-purple-primary'>
@@ -434,7 +434,7 @@ export function GraduationClient({ events, runners }: Props) {
       {/* ── Tab A: By upcoming run ── */}
       {tab === 'events' && (
         filteredEvents.length === 0 ? (
-          <div className='bg-white/5 border border-white/10 rounded-2xl p-12 text-center'>
+          <div className='bg-white/3 border border-white/10 rounded-lg p-12 text-center'>
             <p className='text-white/40 text-sm'>
               {query || targetTier
                 ? 'No graduations match these filters.'
@@ -446,7 +446,7 @@ export function GraduationClient({ events, runners }: Props) {
             {filteredEvents.map(event => {
               const isExpanded = expandedEventId === event.event_id
               return (
-                <div key={event.event_id} className='bg-white/5 border border-white/10 rounded-2xl overflow-hidden hover:border-white/20 transition-colors'>
+                <div key={event.event_id} className='bg-white/3 border border-white/10 rounded-lg overflow-hidden hover:border-white/20 transition-colors'>
                   <button
                     onClick={() => setExpandedEventId(isExpanded ? null : event.event_id)}
                     className='w-full text-left'
@@ -476,7 +476,7 @@ export function GraduationClient({ events, runners }: Props) {
                         <button
                           type='button'
                           onClick={() => copyRunnerTags(event.runners)}
-                          className='inline-flex items-center gap-2 min-h-11 px-3.5 rounded-md bg-white/8 border border-white/20 text-white/75 text-xs font-semibold hover:bg-white/12 hover:text-white transition-colors'
+                          className='inline-flex items-center gap-2 min-h-11 px-3.5 rounded-md bg-white/3 border border-white/15 text-white/75 text-xs font-semibold hover:bg-white/12 hover:text-white transition-colors'
                         >
                           <Copy size={14} aria-hidden='true' />
                           Copy tags
@@ -527,7 +527,7 @@ export function GraduationClient({ events, runners }: Props) {
             <button
               type='button'
               onClick={() => copyRunnerTags(closeRunners.map(r => r.runner))}
-              className='inline-flex items-center gap-2 min-h-11 px-3.5 rounded-md bg-white/8 border border-white/20 text-white/75 text-xs font-semibold hover:bg-white/12 hover:text-white transition-colors'
+              className='inline-flex items-center gap-2 min-h-11 px-3.5 rounded-md bg-white/3 border border-white/15 text-white/75 text-xs font-semibold hover:bg-white/12 hover:text-white transition-colors'
             >
               <Copy size={14} aria-hidden='true' />
               Copy tags
@@ -546,11 +546,11 @@ export function GraduationClient({ events, runners }: Props) {
           </div>
 
           {closeRunners.length === 0 ? (
-            <div className='bg-white/5 border border-white/10 rounded-2xl p-12 text-center'>
+            <div className='bg-white/3 border border-white/10 rounded-lg p-12 text-center'>
               <p className='text-white/40 text-sm'>No runners are this close to their next tier.</p>
             </div>
           ) : (
-            <div className='bg-white/5 border border-white/10 rounded-2xl divide-y divide-white/4 overflow-hidden'>
+            <div className='bg-white/3 border border-white/10 rounded-lg divide-y divide-white/4 overflow-hidden'>
               {closeRunners.map(({ runner, current, next, toNext }) => {
                 // Progress through the current tier's band. The top tier is
                 // filtered out above, so `nextAt` is always a number here.

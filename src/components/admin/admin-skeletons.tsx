@@ -25,18 +25,18 @@ export function AdminDashboardSkeleton() {
   return (
     <div>
       <AdminHeaderSkeleton />
-      <div className='grid grid-cols-2 sm:grid-cols-4 gap-4'>
+      <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 overflow-hidden rounded-lg border border-white/10 bg-white/3'>
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className='bg-white/5 border border-white/10 rounded-2xl p-5 space-y-3'>
-            <div className='w-9 h-9 rounded-xl bg-white/8 animate-pulse' />
-            <Bar className='h-9 w-16' />
-            <Bar className='h-3 w-20 bg-white/5' />
+          <div key={i} className='p-5 space-y-3'>
+            <Bar className='h-3 w-24 bg-white/5' />
+            <Bar className='h-8 w-20' />
+            <Bar className='h-3 w-32 bg-white/5' />
           </div>
         ))}
       </div>
       <div className='grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4'>
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className='bg-white/5 border border-white/10 rounded-2xl p-5 h-64'>
+          <div key={i} className='bg-white/3 border border-white/10 rounded-lg p-5 h-64'>
             <Bar className='h-4 w-40 mb-4' />
             <Bar className='h-[calc(100%-2rem)] w-full bg-white/5' />
           </div>
