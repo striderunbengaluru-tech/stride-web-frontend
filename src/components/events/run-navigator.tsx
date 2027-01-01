@@ -210,6 +210,10 @@ export type RunNavigatorProps = {
   eventName: string
   /** Where "back" and "done" lead. */
   eventHref: string
+  /** What the back arrow is called, when it does not lead to an event. */
+  backLabel?: string
+  /** Where a finished run is kept for this tab, when `eventHref` is not particular to the route. */
+  runKey?: string
   path: LngLat[]
   /** Given when the screen is an overlay (the admin preview): back and done close it instead of navigating. */
   onClose?: () => void
@@ -279,7 +283,7 @@ function RollingClock({ seconds }: { seconds: number | null }) {
 const HEADER_BUTTON = 'inline-flex size-11 shrink-0 items-center justify-center rounded-md text-white/70 transition-colors hover:bg-white/8 hover:text-white'
 const DONE_BUTTON = 'mt-1 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md text-sm font-semibold text-white/70 transition-colors hover:text-white'
 
-export function RunNavigator({ eventName, eventHref, path, onClose, simulate = false, coins = NO_COINS, startsAt = null, posterUrl = null, laps = 1 }: RunNavigatorProps) {
+export function RunNavigator({ eventName, eventHref, path, onClose, simulate = false, coins = NO_COINS, startsAt = null, posterUrl = null, laps = 1, backLabel = 'Back to the event', runKey }: RunNavigatorProps) {
   const container = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const cheerTimer = useRef<number | null>(null)
@@ -318,7 +322,7 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
   // else by the clock now.
   const [theme] = useState(() => themeAt(startsAt ? new Date(startsAt) : new Date()))
 
-  const finishedRunKey = `${FINISHED_RUN_KEY}${eventHref}`
+  const finishedRunKey = `${FINISHED_RUN_KEY}${runKey ?? eventHref}`
   // This screen only ever renders in the browser. A test run in the editor is never kept.
   const [keptRun, setKeptRun] = useState<RunSummary | null>(() => (simulate ? null : readFinishedRun(finishedRunKey)))
   const [phase, setPhase] = useState<Phase>(() => (keptRun ? 'finished' : 'preview'))
@@ -1026,7 +1030,7 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
             <ArrowLeft size={20} aria-hidden='true' />
           </button>
         ) : (
-          <Link href={eventHref} aria-label='Back to the event' className={HEADER_BUTTON}>
+          <Link href={eventHref} aria-label={backLabel} className={HEADER_BUTTON}>
             <ArrowLeft size={20} aria-hidden='true' />
           </Link>
         )}

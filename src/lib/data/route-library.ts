@@ -48,13 +48,17 @@ export async function listSavedRoutes(): Promise<SavedRouteList> {
   }
 }
 
-export type NamedSavedRoute = { name: string; route: EventRoute }
+export type NamedSavedRoute = { name: string; turnCount: number; route: EventRoute }
 
-/** One saved route with its name, or null when it is gone. Same access rule as the list. */
+/**
+ * One saved route with its name, or null when it is gone. Also read, without a
+ * sign-in, by the shared route page: it returns the name and the line only,
+ * never who made the route, so keep it that way.
+ */
 export async function readNamedSavedRoute(id: string): Promise<NamedSavedRoute | null> {
   const query = (columns: string) => adminClient.from('saved_routes').select(columns).eq('id', id).maybeSingle()
-  let { data, error } = await query('name, waypoints, path, distance_m, coins, laps')
-  for (const columns of routeColumnFallbacks('name, waypoints, path, distance_m').slice(1)) {
+  let { data, error } = await query('name, turn_count, waypoints, path, distance_m, coins, laps')
+  for (const columns of routeColumnFallbacks('name, turn_count, waypoints, path, distance_m').slice(1)) {
     if (!coinsColumnMissing(error)) break
     ({ data, error } = await query(columns))
   }
@@ -62,10 +66,11 @@ export async function readNamedSavedRoute(id: string): Promise<NamedSavedRoute |
     console.error('[route-library] read failed:', error.message)
     return null
   }
-  const parsed = geometrySchema.extend({ name: z.string() }).safeParse(data)
+  const parsed = geometrySchema.extend({ name: z.string(), turn_count: z.number() }).safeParse(data)
   if (!parsed.success) return null
   return {
     name: parsed.data.name,
+    turnCount: parsed.data.turn_count,
     route: { waypoints: parsed.data.waypoints, path: parsed.data.path, coins: parsed.data.coins ?? [], laps: parsed.data.laps ?? 1, distanceM: parsed.data.distance_m },
   }
 }

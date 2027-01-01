@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import clsx from 'clsx'
-import { ChevronDown, Coins, Copy, CornerUpRight, Loader2, MoreVertical, Pencil, Repeat, Route, Timer, Trash2, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { ChevronDown, Coins, Copy, CornerUpRight, Loader2, MoreVertical, Pencil, Repeat, Route, Share2, Timer, Trash2, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FIELD_LABEL } from '@/components/admin/admin-ui'
 import { deleteSavedRouteAction, duplicateSavedRouteAction } from '@/lib/actions/route-library'
@@ -116,6 +116,16 @@ function RoutePreview({ points }: { points: string }) {
   )
 }
 
+/** Copies the route's public link, the one that opens it for anyone. */
+async function copyRouteLink(id: string) {
+  try {
+    await navigator.clipboard.writeText(`${window.location.origin}/routes/${id}`)
+    toast.success('Link copied')
+  } catch {
+    toast.error('This browser could not copy the link.')
+  }
+}
+
 function RouteMenu({ route, pending, onDuplicate, onDelete }: {
   route: SavedRouteSummary
   pending: boolean
@@ -157,6 +167,9 @@ function RouteMenu({ route, pending, onDuplicate, onDelete }: {
           <Link href={`/admin/routes/${route.id}`} role='menuitem' className={MENU_ITEM}>
             <Pencil size={15} className='shrink-0 text-white/50' aria-hidden='true' />Edit
           </Link>
+          <button type='button' role='menuitem' onClick={() => { setOpen(false); void copyRouteLink(route.id) }} className={`${MENU_ITEM} border-t border-white/10`}>
+            <Share2 size={15} className='shrink-0 text-white/50' aria-hidden='true' />Share
+          </button>
           <button type='button' role='menuitem' disabled={pending} onClick={() => { setOpen(false); onDuplicate() }} className={`${MENU_ITEM} border-t border-white/10`}>
             <Copy size={15} className='shrink-0 text-white/50' aria-hidden='true' />Duplicate
           </button>
