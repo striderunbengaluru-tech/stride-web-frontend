@@ -7,6 +7,7 @@ import { AttributionControl, Map as MapLibreMap, Marker, type GeoJSONSource } fr
 import 'maplibre-gl/dist/maplibre-gl.css'
 import '@/components/maps/map-worker'
 import { RunFloat } from '@/components/events/run-float'
+import type { FloatCard, FloatIcon, FloatStat } from '@/lib/route/float-card'
 import {
   ArrowLeft, ArrowUpLeft, ArrowUpRight, CornerUpLeft, CornerUpRight, Flag, Gauge, LocateFixed, Navigation,
   Coins, Pause, Play, Repeat, Route, RotateCcw, Signal, SignalHigh, SignalLow, SignalMedium, SignalZero, Square, Timer, ArrowUp, Undo2, Volume2, VolumeX, X, type LucideIcon,
@@ -977,11 +978,21 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
   const waiting = phase !== 'active'
   const floatValue = waiting ? toStart : offRoute ? away : ahead
   const floatLine = phase === 'locating' ? 'Finding you' : waiting ? 'To the start point' : offRoute ? `Off route. Go back ${COMPASS_POINTS[eighth(progress.backBearing)]}` : turnLine
-  const floatFoot = waiting ? eventName : `${liveSummary.distance} · ${liveSummary.time}${hasLaps ? ` · Lap ${lap}/${laps}` : ''}`
-  const floatCard = useMemo(
-    () => ({ value: floatValue.value, unit: floatValue.unit, line: floatLine, foot: floatFoot, alert: offRoute && !waiting }),
-    [floatValue.value, floatValue.unit, floatLine, floatFoot, offRoute, waiting],
-  )
+  const floatIcon: FloatIcon = waiting ? 'locate' : offRoute ? 'back' : nextTurn ? nextTurn.kind : lastLap ? 'flag' : 'lap'
+  // Rounded so the card is only redrawn when the arrow visibly moves.
+  const floatAngle = offRoute ? Math.round(progress.backOnScreen / 15) * 15 : 0
+  const floatProgress = waiting || wholeRun <= 0 ? null : Math.round((covered / wholeRun) * 100) / 100
+  const floatStats = useMemo<FloatStat[]>(() => (waiting ? [] : [
+    { label: 'km', value: liveSummary.distanceKm },
+    { label: 'Time', value: liveSummary.time },
+    { label: 'Pace', value: liveSummary.pace },
+    ...(hasLaps ? [{ label: 'Lap', value: `${lap}/${laps}` }] : []),
+    ...(liveSummary.coins ? [{ label: 'Coins', value: liveSummary.coins }] : []),
+  ]), [waiting, liveSummary, hasLaps, lap, laps])
+  const floatCard = useMemo<FloatCard>(() => ({
+    icon: floatIcon, angle: floatAngle, value: floatValue.value, unit: floatValue.unit, line: floatLine,
+    progress: floatProgress, stats: floatStats, alert: offRoute && !waiting,
+  }), [floatIcon, floatAngle, floatValue.value, floatValue.unit, floatLine, floatProgress, floatStats, offRoute, waiting])
   const signal = gpsSignal(accuracy)
 
   return (
