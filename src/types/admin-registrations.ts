@@ -83,6 +83,10 @@ export type Attendee = {
   paid_events: number
   /** Every confirmed registration, paid or free. */
   confirmed_events: number
+  /** Most recent check-in at any non-test event (ISO), or null if they have never run. */
+  last_run_at: string | null
+  /** Whole IST days since that check-in, worked out on the server. Null = never ran. */
+  days_since_run: number | null
 }
 
 export type EventWithAttendees = EventSummary & {

@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect, useRef, useTransition } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
-import { ChevronDown, ChevronUp, Phone, AlertCircle, MapPin, Cake, UserRound, CalendarPlus, Activity, ArrowUpNarrowWide, ArrowDownWideNarrow, X, Gauge, Banknote, TicketCheck, MoreVertical, ShieldCheck, Ban, Undo2 } from 'lucide-react'
+import { ChevronDown, ChevronUp, Phone, AlertCircle, MapPin, Cake, UserRound, CalendarPlus, Activity, ArrowUpNarrowWide, ArrowDownWideNarrow, X, Gauge, Banknote, TicketCheck, MoreVertical, ShieldCheck, Ban, Undo2, Smile } from 'lucide-react'
 import { updateUserRoleAction, setUserBlacklistAction } from '@/lib/actions/admin'
 import { BlacklistBadge } from '@/components/admin/blacklist-badge'
 import { RoleIcon } from '@/components/ui/role-icon'
@@ -14,14 +14,14 @@ import { TierBadge } from '@/components/ui/tier-badge'
 import { Avatar, Fact, GENDER_LABEL, telHref } from '@/components/admin/user-facts'
 import { ageFromDob } from '@/lib/utils/age'
 import { formatDateNumericIST } from '@/lib/utils/ist'
-import { PaidBadge, ShowUpBadge } from '@/components/admin/user-signals'
+import { PaidBadge, RunRecencyBadge, ShowUpBadge } from '@/components/admin/user-signals'
 import {
   AdminSelect, Pager, CONTROL_HEIGHT, CONTROL_SURFACE, EmptyState, FIELD_LABEL, ICON_BUTTON, LIST_SURFACE, ROW_HOVER,
   SearchField, Segmented, type SegmentOption,
 } from '@/components/admin/admin-ui'
 import {
-  PAID_FILTER, SHOW_UP_BUCKETS, SHOW_UP_NA, SHOW_UP_NA_LABEL,
-  compareShowUp, matchesPaidFilter, showUpBucket, showUpPercent, type PaidFilter,
+  PAID_FILTER, RUN_RECENCY, SHOW_UP_BUCKETS, SHOW_UP_NA, SHOW_UP_NA_LABEL,
+  compareShowUp, matchesPaidFilter, runRecency, showUpBucket, showUpPercent, type PaidFilter,
 } from '@/lib/admin/user-stats'
 
 type Run = { eventName: string; eventDate: string | null; checkedInAt: string }
@@ -57,6 +57,10 @@ export type UserRow = {
   paid_events: number
   /** Every confirmed registration, paid or free. */
   confirmed_events: number
+  /** Most recent check-in at any non-test event (ISO), or null if they have never run. */
+  last_run_at: string | null
+  /** Whole IST days since that check-in, worked out on the server. Null = never ran. */
+  days_since_run: number | null
 }
 
 const showUpStats = (u: UserRow) => ({ signups: u.signups, checkIns: u.check_ins })
@@ -129,6 +133,8 @@ export function UsersClient({ users }: { users: UserRow[] }) {
   // '' = any. Otherwise a SHOW_UP_BUCKETS key or SHOW_UP_NA.
   const [showUpFilter, setShowUpFilter] = useState<string>('')
   const [paidFilter, setPaidFilter] = useState<PaidFilter>('')
+  // '' = any. Otherwise a RUN_RECENCY key.
+  const [recencyFilter, setRecencyFilter] = useState<string>('')
   const [sortKey, setSortKey] = useState<SortKey>('joined')
   const [sortDir, setSortDir] = useState<SortDir>('desc')
   const [expandedId, setExpandedId] = useState<string | null>(null)
@@ -188,8 +194,11 @@ export function UsersClient({ users }: { users: UserRow[] }) {
   // Counts are over every user, so they stay put while other filters change.
   const signalOptions = useMemo(() => {
     const perBucket = new Map<string, number>()
+    const perRecency = new Map<string, number>()
     let paid = 0
     for (const u of users) {
+      const recency = runRecency(u.days_since_run).key
+      perRecency.set(recency, (perRecency.get(recency) ?? 0) + 1)
       const key = showUpBucket(showUpStats(u))
       perBucket.set(key, (perBucket.get(key) ?? 0) + 1)
       if (u.paid_user) paid += 1
@@ -200,6 +209,7 @@ export function UsersClient({ users }: { users: UserRow[] }) {
         ...SHOW_UP_BUCKETS.map(b => ({ value: b.key as string, label: withCount(b.label, perBucket.get(b.key)) })),
         { value: SHOW_UP_NA, label: withCount(SHOW_UP_NA_LABEL, perBucket.get(SHOW_UP_NA)) },
       ],
+      recency: RUN_RECENCY.map(band => ({ value: band.key as string, label: withCount(`${band.emoji} ${band.short}`, perRecency.get(band.key)) })),
       paid: [
         { value: PAID_FILTER.PAID, label: withCount('Paid users', paid) },
         { value: PAID_FILTER.NEVER, label: withCount('Never paid', users.length - paid) },
@@ -240,6 +250,7 @@ export function UsersClient({ users }: { users: UserRow[] }) {
     if (tierFilter) result = result.filter(u => getMilestone(u.runs_completed).key === tierFilter)
     if (showUpFilter) result = result.filter(u => showUpBucket(showUpStats(u)) === showUpFilter)
     if (paidFilter) result = result.filter(u => matchesPaidFilter(u.paid_user, paidFilter))
+    if (recencyFilter) result = result.filter(u => runRecency(u.days_since_run).key === recencyFilter)
     const q = search.trim().toLowerCase()
     if (q) result = result.filter(u =>
       u.full_name?.toLowerCase().includes(q) ||
@@ -264,7 +275,7 @@ export function UsersClient({ users }: { users: UserRow[] }) {
       return dir * (a.runs_completed - b.runs_completed)
     })
     return sorted
-  }, [users, search, roleFilter, tierFilter, showUpFilter, paidFilter, sortKey, sortDir])
+  }, [users, search, roleFilter, tierFilter, showUpFilter, paidFilter, recencyFilter, sortKey, sortDir])
 
   // Clamped rather than reset, so a filter that shrinks the list past the current
   // page lands on the last real page instead of rendering nothing.
@@ -273,7 +284,7 @@ export function UsersClient({ users }: { users: UserRow[] }) {
   const sliceStart = (currentPage - 1) * PAGE_SIZE
   const visible = filtered.slice(sliceStart, sliceStart + PAGE_SIZE)
 
-  const hasFilters = Boolean(search.trim()) || roleFilter !== 'ALL' || Boolean(tierFilter) || Boolean(showUpFilter) || Boolean(paidFilter)
+  const hasFilters = Boolean(search.trim()) || roleFilter !== 'ALL' || Boolean(tierFilter) || Boolean(showUpFilter) || Boolean(paidFilter) || Boolean(recencyFilter)
 
   function clearFilters() {
     setSearch('')
@@ -281,6 +292,7 @@ export function UsersClient({ users }: { users: UserRow[] }) {
     setTierFilter('')
     setShowUpFilter('')
     setPaidFilter('')
+    setRecencyFilter('')
     setPage(1)
   }
 
@@ -532,6 +544,17 @@ export function UsersClient({ users }: { users: UserRow[] }) {
           className='w-full sm:w-52'
         />
         <AdminSelect
+          id='admin-users-recency'
+          label='Filter by last run'
+          hideLabel
+          value={recencyFilter}
+          allLabel='Any last run'
+          options={signalOptions.recency}
+          onChange={value => { setRecencyFilter(value); setPage(1) }}
+          icon={<Smile size={14} />}
+          className='w-full sm:w-52'
+        />
+        <AdminSelect
           id='admin-users-paid'
           label='Filter by paid users'
           hideLabel
@@ -649,6 +672,7 @@ export function UsersClient({ users }: { users: UserRow[] }) {
                       {u.runner_tag && <RunnerTagBadge tag={u.runner_tag} size='xs' />}
                       <PaidBadge paidEvents={u.paid_events} confirmedEvents={u.confirmed_events} />
                       <ShowUpBadge stats={showUpStats(u)} />
+                      <RunRecencyBadge daysSinceRun={u.days_since_run} lastRunAt={u.last_run_at} />
                       {u.is_blacklisted && <BlacklistBadge />}
                     </div>
                     <p className='text-white/45 text-xs truncate mt-0.5'>{u.email}</p>

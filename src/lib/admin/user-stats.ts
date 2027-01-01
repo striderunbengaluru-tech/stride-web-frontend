@@ -1,8 +1,10 @@
-// Two per-runner signals for the admin panel, derived from registrations:
+// Three per-runner signals for the admin panel, derived from registrations:
 //
 //   Show-up rate — check-ins ÷ sign-ups, so an admin choosing who to let into
 //                  an invite-only run can favour runners who actually turn up.
 //   Paid user    — has paid for at least one event, ever.
+//   Run recency  — how long ago the runner last checked in to a run, as one
+//                  of four bands, so a lapsed regular is visible at a glance.
 //
 // Pure functions, no I/O: the Events and Users pages already read every
 // registration, so they pass their rows in rather than paying for another scan.
@@ -26,9 +28,11 @@ export type UserStats = {
   paidEvents: number
   /** Every confirmed registration, paid or free, upcoming or finished (test events excluded). */
   confirmedEvents: number
+  /** Their most recent check-in at a non-test event (ISO), or null if they have never run. */
+  lastRunAt: string | null
 }
 
-export const NO_STATS: UserStats = { signups: 0, checkIns: 0, paid: false, paidEvents: 0, confirmedEvents: 0 }
+export const NO_STATS: UserStats = { signups: 0, checkIns: 0, paid: false, paidEvents: 0, confirmedEvents: 0, lastRunAt: null }
 
 export type StatsRegistration = {
   user_id: string
@@ -86,6 +90,10 @@ export function computeUserStats(
     }
 
     const checkedIn = Boolean(reg.checked_in_at)
+    // ISO timestamps from one column compare correctly as strings.
+    if (reg.checked_in_at && (entry.lastRunAt === null || reg.checked_in_at > entry.lastRunAt)) {
+      entry.lastRunAt = reg.checked_in_at
+    }
     if (event.status !== 'CANCELLED' && (checkedIn || isOver(event, now))) {
       entry.signups += 1
       if (checkedIn) entry.checkIns += 1
@@ -153,4 +161,49 @@ export type PaidFilter = '' | (typeof PAID_FILTER)[keyof typeof PAID_FILTER]
 
 export function matchesPaidFilter(paid: boolean, filter: PaidFilter): boolean {
   return !filter || (filter === PAID_FILTER.PAID) === paid
+}
+
+// ── Run recency ──────────────────────────────────────────────────────────────
+
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** The IST calendar day a moment falls on, as a day count. */
+function istDay(ms: number): number {
+  return Math.floor((ms + IST_OFFSET_MS) / DAY_MS)
+}
+
+/**
+ * Whole IST calendar days since the runner last checked in: 0 = today,
+ * 1 = yesterday. Null when they have never run. Calendar days, not 24-hour
+ * blocks, so a Sunday-morning run reads as "7 days ago" all of next Sunday.
+ */
+export function daysSinceRun(lastRunAt: string | null, now: number = Date.now()): number | null {
+  if (!lastRunAt) return null
+  const ran = Date.parse(lastRunAt)
+  if (!Number.isFinite(ran)) return null
+  return Math.max(0, istDay(now) - istDay(ran))
+}
+
+/**
+ * The four bands, most recent first. `maxDays` is the last day still inside
+ * the band: 13 days ago is "active", 14 is "cooling", 60 is "cooling", 61 is
+ * "lapsed". Someone with no check-in at all is "never".
+ */
+export const RUN_RECENCY = [
+  { key: 'active', emoji: '😁', label: 'Ran in the last 13 days', short: 'Last 13 days', maxDays: 13 },
+  { key: 'cooling', emoji: '🙂', label: 'Ran 14 to 60 days ago', short: '14 to 60 days ago', maxDays: 60 },
+  { key: 'lapsed', emoji: '☹️', label: 'Last ran 61 or more days ago', short: '61+ days ago', maxDays: Infinity },
+  { key: 'never', emoji: '😜', label: 'Has not come for a run yet', short: 'No runs yet', maxDays: null },
+] as const
+
+export type RunRecency = (typeof RUN_RECENCY)[number]
+export type RunRecencyKey = RunRecency['key']
+
+const NEVER_RAN = RUN_RECENCY[3]
+
+/** The band for a day count from `daysSinceRun` (null = never ran). */
+export function runRecency(days: number | null): RunRecency {
+  if (days === null) return NEVER_RAN
+  return RUN_RECENCY.find(band => band.maxDays !== null && days <= band.maxDays) ?? NEVER_RAN
 }

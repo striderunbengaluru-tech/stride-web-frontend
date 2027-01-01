@@ -7,7 +7,7 @@ import type { AdditionalField } from '@/types/event'
 import type { Attendee } from '@/types/admin-registrations'
 import { GENDER_LABEL } from '@/components/admin/user-facts'
 import { AdminSelect, SearchField, CONTROL_HEIGHT, ICON_BUTTON, type SelectOption } from '@/components/admin/admin-ui'
-import { PAID_FILTER, SHOW_UP_BUCKETS, SHOW_UP_NA, SHOW_UP_NA_LABEL, showUpBucket, showUpBucketLabel, type PaidFilter } from '@/lib/admin/user-stats'
+import { PAID_FILTER, RUN_RECENCY, runRecency, SHOW_UP_BUCKETS, SHOW_UP_NA, SHOW_UP_NA_LABEL, showUpBucket, showUpBucketLabel, type PaidFilter } from '@/lib/admin/user-stats'
 import {
   ANY_COUPON, NO_COUPON, UNANSWERED, EMPTY_FILTERS,
   answerText, countActiveFilters, countBy, couponKey, filterableFields, showUpStats,
@@ -64,6 +64,12 @@ function useFilterOptions(attendees: Attendee[], fields: AdditionalField[]) {
       { value: PAID_FILTER.PAID, label: withCount('Paid users', paidCount) },
       { value: PAID_FILTER.NEVER, label: withCount('Never paid', attendees.length - paidCount) },
     ]
+    // Every band is listed, even an empty one, like the show-up scale above.
+    const recencyCounts = countBy(attendees, a => runRecency(a.days_since_run).key)
+    const recency: Option[] = RUN_RECENCY.map(band => ({
+      value: band.key as string,
+      label: withCount(`${band.emoji} ${band.short}`, recencyCounts.get(band.key)),
+    }))
     const packages = new Map<string, number>()
     for (const a of attendees) for (const { name } of a.packages) packages.set(name, (packages.get(name) ?? 0) + 1)
 
@@ -80,7 +86,7 @@ function useFilterOptions(attendees: Attendee[], fields: AdditionalField[]) {
       return { field, options }
     })
 
-    return { status, gender, coupon, checkIn, showUp, paid, packages, questions }
+    return { status, gender, coupon, checkIn, showUp, paid, recency, packages, questions }
   }, [attendees, fields])
 }
 
@@ -135,6 +141,7 @@ export function AttendeeFilterBar({ eventId, attendees, fields, packageNames, fi
     filters.checkIn && { key: 'checkin', label: optionLabel(options.checkIn, filters.checkIn), clear: () => set({ checkIn: '' }) },
     filters.showUp && { key: 'showup', label: `Show-up: ${showUpBucketLabel(filters.showUp)}`, clear: () => set({ showUp: '' }) },
     filters.paid && { key: 'paid', label: optionLabel(options.paid, filters.paid), clear: () => set({ paid: '' }) },
+    filters.recency && { key: 'recency', label: `Last run: ${optionLabel(options.recency, filters.recency)}`, clear: () => set({ recency: '' }) },
     filters.packageName && { key: 'package', label: `Package: ${filters.packageName}`, clear: () => set({ packageName: '' }) },
     ...options.questions
       .filter(({ field }) => filters.answers[field.id])
@@ -212,6 +219,7 @@ export function AttendeeFilterBar({ eventId, attendees, fields, packageNames, fi
           </div>
           <div className='grid grid-cols-1 gap-x-3 gap-y-3.5 p-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'>
             <AdminSelect id={`attendee-showup-${eventId}`} label='Show-up rate' value={filters.showUp} allLabel='Any show-up rate' options={options.showUp} onChange={v => set({ showUp: v })} />
+            <AdminSelect id={`attendee-recency-${eventId}`} label='Last run' value={filters.recency} allLabel='Any last run' options={options.recency} onChange={v => set({ recency: v })} />
             <AdminSelect id={`attendee-paid-${eventId}`} label='Paid user' value={filters.paid} allLabel='Paid and unpaid' options={options.paid} onChange={v => set({ paid: v as PaidFilter })} />
             {options.questions.map(({ field, options: opts }) => (
               <AdminSelect

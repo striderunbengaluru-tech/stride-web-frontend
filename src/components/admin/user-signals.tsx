@@ -4,11 +4,12 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import { createPortal } from 'react-dom'
 import { Banknote } from 'lucide-react'
 import clsx from 'clsx'
-import { MIN_SIGNUPS_FOR_RATE, showUpBucket, showUpPercent, type ShowUpBucketKey, type UserStats } from '@/lib/admin/user-stats'
+import { MIN_SIGNUPS_FOR_RATE, runRecency, showUpBucket, showUpPercent, type RunRecencyKey, type ShowUpBucketKey, type UserStats } from '@/lib/admin/user-stats'
+import { formatDateNumericIST } from '@/lib/utils/ist'
 
-// The two per-runner signals shown beside a name on every admin list: show-up
-// rate and the paid-user mark. Each is a real button that opens a small card
-// with a donut of the numbers behind it — on hover or keyboard focus with a
+// The per-runner signals shown beside a name on every admin list: run recency,
+// show-up rate and the paid-user mark. Each is a real button that opens a small
+// card with the numbers behind it — on hover or keyboard focus with a
 // mouse and keyboard, and on tap (tap again to hide) on a phone.
 
 const VIEWPORT_MARGIN = 8
@@ -277,6 +278,57 @@ export function ShowUpBadge({ stats }: { stats: Pick<UserStats, 'signups' | 'che
       }
     >
       {percent === null ? 'NA' : `${percent}%`}
+    </SignalBadge>
+  )
+}
+
+// ── Run recency ──────────────────────────────────────────────────────────────
+
+const RECENCY_TONE: Record<RunRecencyKey, string> = {
+  active: 'border-emerald-400/30 bg-emerald-400/10',
+  cooling: 'border-lime-400/30 bg-lime-400/10',
+  lapsed: 'border-orange-400/30 bg-orange-400/10',
+  never: 'border-white/15 bg-white/5',
+}
+
+function daysAgoText(days: number): string {
+  if (days === 0) return 'today'
+  return days === 1 ? '1 day ago' : `${days} days ago`
+}
+
+/**
+ * A smiley for how recently the runner last checked in to a run. Takes the day
+ * count from the server rather than reading the clock here, so the badge and
+ * the filter beside it can never disagree about which band a runner is in.
+ */
+export function RunRecencyBadge({ daysSinceRun, lastRunAt }: { daysSinceRun: number | null; lastRunAt: string | null }) {
+  const band = runRecency(daysSinceRun)
+  const headline = daysSinceRun === null ? 'No runs yet' : `Last ran ${daysAgoText(daysSinceRun)}`
+  const detail = lastRunAt && daysSinceRun !== null
+    ? `Last check-in on ${formatDateNumericIST(lastRunAt)}.`
+    : 'Has never checked in to a run.'
+
+  return (
+    <SignalBadge
+      label={`${band.label}. ${detail}`}
+      className={RECENCY_TONE[band.key]}
+      card={
+        <>
+          <p className='text-[11px] font-medium text-white/50'>Last run</p>
+          <div className='mt-2 flex items-center gap-3'>
+            <span className='flex size-12 shrink-0 items-center justify-center rounded-full bg-white/8 text-2xl leading-none' aria-hidden='true'>
+              {band.emoji}
+            </span>
+            <div className='min-w-0 flex-1'>
+              <p className='text-sm font-semibold text-white'>{headline}</p>
+              <p className='mt-0.5 text-xs text-white/60'>{band.label}</p>
+            </div>
+          </div>
+          <p className='mt-2.5 border-t border-white/10 pt-2 text-[11px] leading-snug text-white/55'>{detail}</p>
+        </>
+      }
+    >
+      <span className='font-sans text-xs leading-none' aria-hidden='true'>{band.emoji}</span>
     </SignalBadge>
   )
 }

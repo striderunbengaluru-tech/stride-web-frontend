@@ -1,6 +1,6 @@
 import { isChoiceFieldType, type AdditionalField } from '@/types/event'
 import type { Attendee } from '@/types/admin-registrations'
-import { compareShowUp, matchesPaidFilter, showUpBucket, type PaidFilter, type UserStats } from '@/lib/admin/user-stats'
+import { compareShowUp, matchesPaidFilter, runRecency, showUpBucket, type PaidFilter, type UserStats } from '@/lib/admin/user-stats'
 
 // Filtering and sorting for one event's participant list in the admin panel.
 // Pure functions over data the page already holds, so the panel, the "select
@@ -22,12 +22,14 @@ export type AttendeeFilters = {
   /** Show-up band key from SHOW_UP_BUCKETS, or SHOW_UP_NA ('' = any). */
   showUp: string
   paid: PaidFilter
+  /** Run-recency band key from RUN_RECENCY ('' = any). */
+  recency: string
   /** Custom choice question id → the option to match ('' = any). */
   answers: Record<string, string>
 }
 
 export const EMPTY_FILTERS: AttendeeFilters = {
-  search: '', status: '', gender: '', coupon: '', checkIn: '', packageName: '', showUp: '', paid: '', answers: {},
+  search: '', status: '', gender: '', coupon: '', checkIn: '', packageName: '', showUp: '', paid: '', recency: '', answers: {},
 }
 
 export type SortKey =
@@ -65,7 +67,7 @@ export function filterableFields(fields: AdditionalField[]): AdditionalField[] {
 }
 
 export function countActiveFilters(filters: AttendeeFilters): number {
-  const base = [filters.status, filters.gender, filters.coupon, filters.checkIn, filters.packageName, filters.showUp, filters.paid]
+  const base = [filters.status, filters.gender, filters.coupon, filters.checkIn, filters.packageName, filters.showUp, filters.paid, filters.recency]
     .filter(Boolean).length
   return base + Object.values(filters.answers).filter(Boolean).length
 }
@@ -108,6 +110,7 @@ export function filterAttendees(
     (!filters.packageName || a.packages.some(p => p.name === filters.packageName)) &&
     (!filters.showUp || showUpBucket(showUpStats(a)) === filters.showUp) &&
     matchesPaidFilter(a.paid_user, filters.paid) &&
+    (!filters.recency || runRecency(a.days_since_run).key === filters.recency) &&
     Object.entries(filters.answers).every(([id, wanted]) => {
       const field = byId.get(id)
       return !field || matchesAnswer(a, field, wanted)

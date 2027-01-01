@@ -3,13 +3,13 @@ import { UsersClient, type UserRow } from '@/components/admin/users-client'
 import { requireFullAdmin } from '@/lib/auth/admin-access'
 import { fetchAllRows } from '@/lib/supabase/fetch-all-rows'
 import { AdminPageHeader, StatStrip } from '@/components/admin/admin-ui'
-import { NO_STATS, computeUserStats, showUpPercent, type StatsEvent } from '@/lib/admin/user-stats'
+import { NO_STATS, computeUserStats, daysSinceRun, showUpPercent, type StatsEvent } from '@/lib/admin/user-stats'
 
 export const metadata = { title: 'Users — Admin' }
 
 // Shapes of the two selects below. Declared here rather than inferred so the
 // paged reads stay type-checked against the column lists.
-type UserRecord = Omit<UserRow, 'confirmed_count' | 'last_active_at' | 'runs' | 'signups' | 'check_ins' | 'paid_user' | 'paid_events' | 'confirmed_events'>
+type UserRecord = Omit<UserRow, 'confirmed_count' | 'last_active_at' | 'runs' | 'signups' | 'check_ins' | 'paid_user' | 'paid_events' | 'confirmed_events' | 'last_run_at' | 'days_since_run'>
 
 type RegistrationRecord = {
   user_id: string
@@ -118,6 +118,8 @@ export default async function AdminUsersPage(){
       paid_user: stats.paid,
       paid_events: stats.paidEvents,
       confirmed_events: stats.confirmedEvents,
+      last_run_at: stats.lastRunAt,
+      days_since_run: daysSinceRun(stats.lastRunAt),
     }
   })
 

@@ -4,7 +4,7 @@ import { eventRowPriceLabel, priceLabel, FREE_LABEL } from '@/lib/utils/money'
 import { ageFromDob } from '@/lib/utils/age'
 import type { SelectedPackage, AdditionalField, CustomResponses } from '@/types/event'
 import type { EventSummary, Attendee, EventWithAttendees } from '@/types/admin-registrations'
-import { NO_STATS, type UserStats } from '@/lib/admin/user-stats'
+import { daysSinceRun, NO_STATS, type UserStats } from '@/lib/admin/user-stats'
 
 type FlatRow = {
   registration_id: string
@@ -252,6 +252,8 @@ export async function loadEventRegistrations(
       paid_user: stats.paid,
       paid_events: stats.paidEvents,
       confirmed_events: stats.confirmedEvents,
+      last_run_at: stats.lastRunAt,
+      days_since_run: daysSinceRun(stats.lastRunAt),
     })
   }
 
