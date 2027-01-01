@@ -1,13 +1,14 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Copy, Download, Share2 } from 'lucide-react'
+import { Check, Copy, Download, Share2 } from 'lucide-react'
 import clsx from 'clsx'
 import {
   drawShareCard, SHARE_LOGO_URL, SHARE_TEMPLATES, type ShareCardData, type ShareTemplate,
 } from '@/lib/route/share-card'
 
 const FILE_NAME = 'stride-run.png'
+const COPIED_SHOWN_MS = 2000
 const ACTION = 'inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold transition-colors'
 const PRIMARY = 'bg-stride-yellow-accent text-copy-black hover:bg-stride-yellow-accent/90'
 const SECONDARY = 'border border-white/20 text-white hover:bg-white/8'
@@ -48,6 +49,7 @@ export function RunShare({ data, posterUrl = null }: { data: ShareCardData; post
   const [picked, setPicked] = useState<ShareTemplate>(templates[0].key)
   const [note, setNote] = useState<string | null>(null)
   // This component only ever renders in the browser, after a run.
+  const [copied, setCopied] = useState(false)
   const [canCopyImage] = useState(() => typeof navigator !== 'undefined' && !!navigator.clipboard?.write && typeof ClipboardItem !== 'undefined')
   const [canShareFiles] = useState(() => (
     typeof navigator !== 'undefined' && typeof navigator.canShare === 'function' &&
@@ -132,7 +134,9 @@ export function RunShare({ data, posterUrl = null }: { data: ShareCardData; post
       // Safari only allows this when the picture is promised inside the tap, not fetched first.
       const image = toBlob(canvas).then(blob => blob ?? Promise.reject(new Error('No image')))
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': image })])
-      setNote('Image copied. Paste it anywhere.')
+      setNote(null)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), COPIED_SHOWN_MS)
     } catch {
       setNote('This browser could not copy the image. Use Save.')
     }
@@ -195,7 +199,8 @@ export function RunShare({ data, posterUrl = null }: { data: ShareCardData; post
         )}
         {canCopyImage && (
           <button type='button' onClick={copy} className={clsx(ACTION, SECONDARY)}>
-            <Copy size={16} aria-hidden='true' />Copy
+            {copied ? <Check size={16} aria-hidden='true' /> : <Copy size={16} aria-hidden='true' />}
+            <span aria-live='polite'>{copied ? 'Copied' : 'Copy'}</span>
           </button>
         )}
         <button type='button' onClick={download} className={clsx(ACTION, canShareFiles || canCopyImage ? SECONDARY : PRIMARY)}>
