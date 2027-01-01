@@ -1,11 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { ParticipantDetailsModal } from '@/components/events/participant-details-modal'
 import { ParticipantDetailsSteppedModal } from '@/components/events/participant-details-stepped-modal'
 import { PayApprovedModal } from '@/components/events/pay-approved-modal'
 import { formatRupees } from '@/lib/utils/money'
+import { REGISTRATION_BLOCKED_COPY } from '@/lib/events/registration-blocked'
 import type { ViewerState } from '@/components/events/registration-cta'
 import type { AdditionalField, EventPackage } from '@/types/event'
 
@@ -58,6 +59,8 @@ type Props = {
   registrationId?: string | null
   /** Locked at approval. Set only when viewerState is 'awaiting_payment'. */
   amountDuePaise?: number | null
+  /** New sign-ups are switched off for this account — see the register route. */
+  registrationBlocked?: boolean
   isPast: boolean
   isLoggedIn: boolean
   initial: {
@@ -94,6 +97,7 @@ export function RegisterButton({
   inviteOnly = false,
   registrationId,
   amountDuePaise,
+  registrationBlocked = false,
   isPast,
   isLoggedIn,
   initial,
@@ -122,9 +126,10 @@ export function RegisterButton({
   const [payOpen, setPayOpen] = useState(false)
   const registerButton = useRef<HTMLButtonElement>(null)
   const payButton = useRef<HTMLButtonElement>(null)
+  const blockedNoteId = useId()
 
   useOpenOnArrival(
-    wantsRegister && isLoggedIn && !settled && !isFull && !isPast,
+    wantsRegister && isLoggedIn && !settled && !isFull && !isPast && !registrationBlocked,
     registerButton,
     REGISTER_PARAM,
     useCallback(() => setModalOpen(true), []),
@@ -267,6 +272,26 @@ export function RegisterButton({
       >
         {inviteOnly ? 'Join the Waitlist' : 'Join the experience'}
       </a>
+    )
+  }
+
+  // Reached only by a signed-in runner who could otherwise register. Anyone
+  // already holding a ticket or an application returned above and is unaffected.
+  if (registrationBlocked) {
+    return (
+      <>
+        <button
+          type='button'
+          disabled
+          aria-describedby={blockedNoteId}
+          className='w-full py-3.5 rounded-md bg-white/10 text-white/50 font-semibold text-sm cursor-not-allowed min-h-11'
+        >
+          {inviteOnly ? 'Join the Waitlist' : 'Join here'}
+        </button>
+        <p id={blockedNoteId} className='mt-2 text-center text-xs leading-snug text-white/70 line-clamp-3'>
+          {REGISTRATION_BLOCKED_COPY}
+        </p>
+      </>
     )
   }
 

@@ -20,6 +20,7 @@ import { priceLabel as priceOf } from '@/lib/utils/money'
 import { toCsv, downloadCsv, safeFilenamePart, csvTimestamp, CSV_EMPTY } from '@/lib/utils/csv'
 import { AttendeeFilterBar } from '@/components/admin/attendee-filter-bar'
 import { PaidBadge, ShowUpBadge } from '@/components/admin/user-signals'
+import { BlacklistBadge } from '@/components/admin/blacklist-badge'
 import { ICON_BUTTON, ROW_HOVER } from '@/components/admin/admin-ui'
 import { showUpPercent } from '@/lib/admin/user-stats'
 import {
@@ -669,6 +670,7 @@ export function EventRegistrationsPanel({ event }: { event: EventWithAttendees }
                             {a.runner_tag && <RunnerTagBadge tag={a.runner_tag} size='xs' />}
                             <PaidBadge paidEvents={a.paid_events} confirmedEvents={a.confirmed_events} />
                             <ShowUpBadge stats={showUpStats(a)} />
+                            {a.is_blacklisted && <BlacklistBadge />}
                           </div>
                           <p className='text-white/40 text-xs truncate'>{a.email ?? '—'}</p>
                           {contactHref ? (

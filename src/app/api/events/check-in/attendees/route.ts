@@ -54,7 +54,7 @@ export async function GET(request: Request) {
 
   const query = adminClient
     .from('event_registrations')
-    .select('id, status, checked_in_at, users(id, full_name, email, avatar_url, runner_tag)')
+    .select('id, status, checked_in_at, users(id, full_name, email, avatar_url, runner_tag, is_blacklisted)')
     .eq('event_id', eventId)
     .eq('status', 'CONFIRMED')
     .order('checked_in_at', { ascending: false, nullsFirst: true })
@@ -72,7 +72,7 @@ export async function GET(request: Request) {
     id: string
     status: string
     checked_in_at: string | null
-    users: { id: string; full_name: string | null; email: string | null; avatar_url: string | null; runner_tag: string | null } | null
+    users: { id: string; full_name: string | null; email: string | null; avatar_url: string | null; runner_tag: string | null; is_blacklisted: boolean | null } | null
   }
 
   const attendees = (data as unknown as Row[]).map(r => ({
@@ -82,6 +82,7 @@ export async function GET(request: Request) {
     email: r.users?.email ?? null,
     avatarUrl: r.users?.avatar_url ?? null,
     runnerTag: r.users?.runner_tag ?? null,
+    isBlacklisted: r.users?.is_blacklisted === true,
     checkedInAt: r.checked_in_at,
   }))
 

@@ -3,8 +3,9 @@
 import { useState, useMemo, useEffect, useRef, useTransition } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
-import { ChevronDown, ChevronUp, Phone, AlertCircle, MapPin, Cake, UserRound, CalendarPlus, Activity, ArrowUpNarrowWide, ArrowDownWideNarrow, X, Gauge, Banknote, TicketCheck } from 'lucide-react'
-import { updateUserRoleAction } from '@/lib/actions/admin'
+import { ChevronDown, ChevronUp, Phone, AlertCircle, MapPin, Cake, UserRound, CalendarPlus, Activity, ArrowUpNarrowWide, ArrowDownWideNarrow, X, Gauge, Banknote, TicketCheck, MoreVertical, ShieldCheck, Ban, Undo2 } from 'lucide-react'
+import { updateUserRoleAction, setUserBlacklistAction } from '@/lib/actions/admin'
+import { BlacklistBadge } from '@/components/admin/blacklist-badge'
 import { RunnerTagBadge } from '@/components/ui/runner-tag-badge'
 import { MILESTONE_TIERS, getMilestone } from '@/lib/milestones'
 import { TierBadge } from '@/components/ui/tier-badge'
@@ -39,6 +40,8 @@ export type UserRow = {
   emergency_contact_number: string | null
   location: string | null
   bio: string | null
+  /** Barred from new event sign-ups. Existing registrations are unaffected. */
+  is_blacklisted: boolean
   confirmed_count: number
   last_active_at: string | null
   runs: Run[]
@@ -137,6 +140,36 @@ export function UsersClient({ users }: { users: UserRow[] }) {
     setPendingRole(user.role)
     setRoleTarget(user)
   }
+
+  // Which row's three-dot menu is open, and the blacklist change awaiting a yes.
+  const [menuUserId, setMenuUserId] = useState<string | null>(null)
+  const [blacklistTarget, setBlacklistTarget] = useState<UserRow | null>(null)
+  const [blacklistError, setBlacklistError] = useState<string | null>(null)
+  const [blacklistPending, startBlacklistTransition] = useTransition()
+
+  function openBlacklistModal(user: UserRow) {
+    setBlacklistError(null)
+    setBlacklistTarget(user)
+  }
+
+  // Tap-away and Escape close the open row menu.
+  useEffect(() => {
+    if (!menuUserId) return
+    function onDown(e: MouseEvent | TouchEvent) {
+      if (!(e.target as Element).closest('[data-user-menu]')) setMenuUserId(null)
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setMenuUserId(null)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('touchstart', onDown, { passive: true })
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('touchstart', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [menuUserId])
 
   const roleOptions = useMemo<SegmentOption<RoleFilter>[]>(() =>
     (['ALL', 'ADMIN', 'LEAD', 'GUEST'] as const).map(key => ({
@@ -327,9 +360,68 @@ export function UsersClient({ users }: { users: UserRow[] }) {
     document.body
   ) : null
 
+  // ── Blacklist confirmation ──
+  const lifting = blacklistTarget?.is_blacklisted === true
+  const blacklistName = blacklistTarget?.full_name ?? blacklistTarget?.email ?? blacklistTarget?.username ?? 'this user'
+  const blacklistModal = blacklistTarget ? createPortal(
+    <div className='fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4' onClick={() => { if (!blacklistPending) setBlacklistTarget(null) }}>
+      <div role='alertdialog' aria-modal='true' aria-labelledby='blacklist-title' aria-describedby='blacklist-body' className='bg-stride-purple-primary border border-white/15 rounded-lg p-5 w-full max-w-md shadow-2xl' onClick={e => e.stopPropagation()}>
+        <h2 id='blacklist-title' className='text-white font-semibold text-base mb-1.5'>
+          {lifting ? 'Remove from blacklist' : 'Blacklist user'}
+        </h2>
+        <p id='blacklist-body' className='text-white/60 text-sm mb-5 leading-relaxed'>
+          {lifting ? 'You are removing ' : 'You are blacklisting '}
+          <span className='text-white font-medium'>{blacklistName}</span>
+          {lifting
+            ? ' from the blacklist. They will be able to sign up for events again. Do you want to proceed?'
+            : '. They will not be able to sign up for any event. Registrations they already hold are kept. Do you want to proceed?'}
+        </p>
+
+        {blacklistError && (
+          <div role='alert' className='bg-red-500/10 border border-red-500/30 rounded-md px-3 py-2.5 text-red-400 text-xs mb-4'>
+            {blacklistError}
+          </div>
+        )}
+        <div className='flex gap-2'>
+          <button
+            type='button'
+            autoFocus
+            onClick={() => setBlacklistTarget(null)}
+            disabled={blacklistPending}
+            className='flex-1 min-h-11 sm:min-h-9 rounded-md border border-white/15 text-white/70 text-sm hover:border-white/30 hover:text-white transition-colors disabled:opacity-60'
+          >
+            No
+          </button>
+          <button
+            type='button'
+            disabled={blacklistPending}
+            onClick={() => {
+              const target = blacklistTarget
+              startBlacklistTransition(async () => {
+                const result = await setUserBlacklistAction(target.id, !target.is_blacklisted)
+                if (result?.error) setBlacklistError(result.error)
+                else setBlacklistTarget(null)
+              })
+            }}
+            className={clsx(
+              'flex-1 min-h-11 sm:min-h-9 rounded-md font-semibold text-sm transition-colors disabled:opacity-40',
+              lifting
+                ? 'bg-stride-yellow-accent text-copy-black hover:bg-stride-yellow-accent/90'
+                : 'bg-red-600 text-white hover:bg-red-500',
+            )}
+          >
+            {blacklistPending ? 'Updating…' : lifting ? 'Yes, remove' : 'Yes, blacklist'}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body
+  ) : null
+
   return (
     <div className='space-y-3'>
       {modal}
+      {blacklistModal}
 
       {/* Search, then every filter on one wrapping row */}
       <SearchField
@@ -508,7 +600,7 @@ export function UsersClient({ users }: { users: UserRow[] }) {
             <span className='w-36'>Milestone</span>
             <span className='w-12 text-right'>Runs</span>
             <span className='w-16 text-center'>Role</span>
-            <span className='w-30' aria-hidden='true' />
+            <span className='w-20' aria-hidden='true' />
           </div>
 
           {visible.map(u => {
@@ -517,6 +609,7 @@ export function UsersClient({ users }: { users: UserRow[] }) {
             const displayName = u.full_name ?? '—'
             const tier = getMilestone(u.runs_completed)
             const percent = showUpPercent(showUpStats(u))
+            const menuOpen = menuUserId === u.id
 
             return (
               <div key={u.id} className='first:rounded-t-lg last:rounded-b-lg'>
@@ -548,6 +641,7 @@ export function UsersClient({ users }: { users: UserRow[] }) {
                       {u.runner_tag && <RunnerTagBadge tag={u.runner_tag} size='xs' />}
                       <PaidBadge paidEvents={u.paid_events} confirmedEvents={u.confirmed_events} />
                       <ShowUpBadge stats={showUpStats(u)} />
+                      {u.is_blacklisted && <BlacklistBadge />}
                     </div>
                     <p className='text-white/45 text-xs truncate mt-0.5'>{u.email}</p>
                     <p className='text-white/30 text-xs truncate'>
@@ -557,7 +651,7 @@ export function UsersClient({ users }: { users: UserRow[] }) {
                     </p>
                   </div>
 
-                  {/* Tier, runs, role and the role action sit in the row once it
+                  {/* Tier, runs and role sit in the row once it
                       is wide enough (from md the sidebar takes 240px, so that is
                       lg). Below that they drop to the strip under the name. */}
                   <div className='hidden lg:flex items-center gap-1.5 w-36 shrink-0'>
@@ -575,14 +669,51 @@ export function UsersClient({ users }: { users: UserRow[] }) {
                     <span className={clsx(ROLE_TAG, ROLE_STYLES[u.role] ?? ROLE_STYLES.GUEST)}>{u.role}</span>
                   </div>
 
-                  <div className='flex lg:w-30 shrink-0 items-center justify-end gap-1'>
-                    <button
-                      type='button'
-                      onClick={() => openRoleModal(u)}
-                      className='hidden lg:inline-flex min-h-8 items-center rounded-md px-2 text-xs text-white/45 hover:bg-white/8 hover:text-white transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-stride-yellow-accent/40'
-                    >
-                      Change role
-                    </button>
+                  <div className='flex lg:w-20 shrink-0 items-center justify-end gap-1'>
+                    {/* Row actions */}
+                    <div data-user-menu className='relative'>
+                      <button
+                        type='button'
+                        onClick={() => setMenuUserId(menuOpen ? null : u.id)}
+                        aria-haspopup='menu'
+                        aria-expanded={menuOpen}
+                        aria-label={`Actions for ${displayName}`}
+                        className={ICON_BUTTON}
+                      >
+                        <MoreVertical size={15} aria-hidden='true' />
+                      </button>
+                      {menuOpen && (
+                        <div
+                          role='menu'
+                          aria-label={`Actions for ${displayName}`}
+                          className='absolute right-0 top-full z-30 mt-1 w-56 overflow-hidden rounded-md border border-white/15 bg-stride-purple-primary shadow-2xl'
+                        >
+                          <button
+                            type='button'
+                            role='menuitem'
+                            onClick={() => { setMenuUserId(null); openRoleModal(u) }}
+                            className='flex w-full min-h-11 items-center gap-2.5 border-b border-white/10 px-3 py-2 text-left text-sm text-white/80 transition-colors hover:bg-white/5 hover:text-white'
+                          >
+                            <ShieldCheck size={15} className='shrink-0 text-white/50' aria-hidden='true' />
+                            Change role
+                          </button>
+                          <button
+                            type='button'
+                            role='menuitem'
+                            onClick={() => { setMenuUserId(null); openBlacklistModal(u) }}
+                            className={clsx(
+                              'flex w-full min-h-11 items-center gap-2.5 px-3 py-2 text-left text-sm transition-colors hover:bg-white/5',
+                              u.is_blacklisted ? 'text-white/80 hover:text-white' : 'text-red-300 hover:text-red-200',
+                            )}
+                          >
+                            {u.is_blacklisted
+                              ? <Undo2 size={15} className='shrink-0 text-white/50' aria-hidden='true' />
+                              : <Ban size={15} className='shrink-0' aria-hidden='true' />}
+                            {u.is_blacklisted ? 'Remove from blacklist' : 'Blacklist'}
+                          </button>
+                        </div>
+                      )}
+                    </div>
                     {/* Always available so admins can drill into any user */}
                     <button
                       type='button'
@@ -596,22 +727,15 @@ export function UsersClient({ users }: { users: UserRow[] }) {
                   </div>
                 </div>
 
-                {/* Narrow: tier, runs, role + admin action. The tier badge stays
+                {/* Narrow: tier, runs and role. The tier badge stays
                     visible here — with a tier filter on, a filtered list has to
                     show the tier it was filtered by. */}
-                <div className='lg:hidden flex items-center gap-2 pl-3 pr-1 pb-1 sm:pl-4 sm:pr-2'>
+                <div className='lg:hidden flex items-center gap-2 px-3 pb-2.5 sm:px-4'>
                   <TierBadge tier={tier} size='sm' decorative={false} />
                   <span className='text-xs text-white/60'>
                     <span className='font-mono tabular-nums text-white'>{u.runs_completed}</span> runs
                   </span>
                   <span className={clsx(ROLE_TAG, ROLE_STYLES[u.role] ?? ROLE_STYLES.GUEST)}>{u.role}</span>
-                  <button
-                    type='button'
-                    onClick={() => openRoleModal(u)}
-                    className='ml-auto min-h-11 sm:min-h-8 rounded-md px-2 text-xs text-white/55 hover:bg-white/8 hover:text-white transition-colors'
-                  >
-                    Change role
-                  </button>
                 </div>
 
                 {/* Expanded details — profile facts + run history */}

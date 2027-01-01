@@ -46,6 +46,7 @@ type ProfileRow = {
   gender: string | null
   date_of_birth: string | null
   location: string | null
+  is_blacklisted: boolean | null
 }
 
 /** Ids per profile request: enough to keep the request line well under URL limits. */
@@ -65,7 +66,7 @@ async function loadProfiles(userIds: string[]): Promise<ProfileRow[]> {
   const results = await Promise.all(batches.map(async ids => {
     const { data, error } = await adminClient
       .from('users')
-      .select('id, avatar_url, contact_number, emergency_contact_number, gender, date_of_birth, location')
+      .select('id, avatar_url, contact_number, emergency_contact_number, gender, date_of_birth, location, is_blacklisted')
       .in('id', ids)
     if (error) {
       console.error('loadProfiles failed:', error.message)
@@ -243,6 +244,7 @@ export async function loadEventRegistrations(
       gender: profile?.gender ?? null,
       age: ageFromDob(profile?.date_of_birth ?? null),
       location: profile?.location ?? null,
+      is_blacklisted: profile?.is_blacklisted === true,
       runs_completed: row.runs_completed,
       role: row.role,
       signups: stats.signups,

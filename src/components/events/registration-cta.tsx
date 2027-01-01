@@ -23,6 +23,8 @@ type ViewerPayload = {
   registrationId: string | null
   /** Locked at approval. Set only for `awaiting_payment`. */
   amountDuePaise: number | null
+  /** New sign-ups are switched off for this account. */
+  registrationBlocked: boolean
   initial: {
     fullName: string | null
     dateOfBirth: string | null
@@ -38,6 +40,7 @@ const ANONYMOUS: ViewerPayload = {
   viewerState: 'none',
   registrationId: null,
   amountDuePaise: null,
+  registrationBlocked: false,
   initial: {
     fullName: null,
     dateOfBirth: null,
@@ -203,6 +206,7 @@ export function RegistrationCtaDesktop(props: SharedProps & DesktopExtras) {
         viewerState={viewer.viewerState}
         registrationId={viewer.registrationId}
         amountDuePaise={viewer.amountDuePaise}
+        registrationBlocked={viewer.registrationBlocked}
         isPast={props.isPast}
         isLoggedIn={viewer.isLoggedIn}
         initial={viewer.initial}
@@ -267,6 +271,7 @@ export function RegistrationCtaMobile(props: SharedProps & MobileExtras) {
       viewerState={viewer.viewerState}
       registrationId={viewer.registrationId}
       amountDuePaise={viewer.amountDuePaise}
+      registrationBlocked={viewer.registrationBlocked}
       isPast={props.isPast}
       isLoggedIn={viewer.isLoggedIn}
       initial={viewer.initial}

@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback, useDeferredValue } from 'react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
+import { BlacklistBadge } from '@/components/admin/blacklist-badge'
 import {
   CheckCircle, XCircle, ChevronDown, RotateCcw, Users, Clock, Calendar,
   Search, Hash, UserRound, CheckCircle2, Undo2,
@@ -26,6 +27,8 @@ type Attendee = {
   email: string | null
   avatarUrl: string | null
   runnerTag: string | null
+  /** Optional: absent on rows cached before this field existed. */
+  isBlacklisted?: boolean
   checkedInAt: string | null
 }
 
@@ -742,6 +745,7 @@ export function RunnerTagCheckIn() {
                             {a.runnerTag}
                           </span>
                         )}
+                        {a.isBlacklisted && <BlacklistBadge />}
                       </div>
                       <p className='text-white/40 text-xs truncate'>{a.email}</p>
                     </div>

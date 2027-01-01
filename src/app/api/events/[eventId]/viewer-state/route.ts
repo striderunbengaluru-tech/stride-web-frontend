@@ -53,7 +53,7 @@ export async function GET(
   // are signed out, and the panel renders a "sign in to register" state.
   if (!user) {
     return NextResponse.json(
-      { isLoggedIn: false, viewerState: 'none', registrationId: null, amountDuePaise: null, initial: EMPTY_INITIAL },
+      { isLoggedIn: false, viewerState: 'none', registrationId: null, amountDuePaise: null, registrationBlocked: false, initial: EMPTY_INITIAL },
       { status: 200, headers: PRIVATE_HEADERS },
     )
   }
@@ -67,7 +67,7 @@ export async function GET(
       .maybeSingle(),
     adminClient
       .from('users')
-      .select('full_name, date_of_birth, gender, contact_number, emergency_contact_number, marketing_opt_in')
+      .select('full_name, date_of_birth, gender, contact_number, emergency_contact_number, marketing_opt_in, is_blacklisted')
       .eq('id', user.id)
       .maybeSingle(),
   ])
@@ -111,6 +111,9 @@ export async function GET(
       viewerState,
       registrationId: exposesId ? reg!.id : null,
       amountDuePaise: viewerState === 'awaiting_payment' ? (reg!.amount_due_paise ?? null) : null,
+      // Only ever the caller's own standing. Drives a disabled button; the
+      // register route is what actually refuses.
+      registrationBlocked: profile?.is_blacklisted === true,
       initial,
     },
     { status: 200, headers: PRIVATE_HEADERS },

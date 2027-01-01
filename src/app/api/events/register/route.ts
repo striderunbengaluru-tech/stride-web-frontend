@@ -12,6 +12,7 @@ import { sendConfirmationEmailOnce } from '@/lib/email/send-hooks'
 import { CLEARABLE_REGISTRATION_STATUSES } from '@/lib/events/invite-only'
 import { findActiveCoupon } from '@/lib/events/coupon-lookup'
 import { applyCoupon } from '@/lib/events/coupons'
+import { REGISTRATION_BLOCKED_COPY } from '@/lib/events/registration-blocked'
 import {
   isChoiceFieldType, sumPackageAmountPaise, selectableTierIds,
   type AdditionalField, type EventPackage, type SelectedPackage,
@@ -21,6 +22,24 @@ export async function POST(request: Request) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  // A blacklisted account cannot start a registration or an application. Read
+  // fresh on every attempt and before anything is written, so an admin's
+  // change applies at once. Fails closed: if the flag can't be read, nobody is
+  // waved through. The copy matches the disabled button on the event page.
+  const { data: account, error: accountError } = await adminClient
+    .from('users')
+    .select('is_blacklisted')
+    .eq('id', user.id)
+    .maybeSingle()
+
+  if (accountError) {
+    console.error('[Register] Failed to read account standing', accountError)
+    return NextResponse.json({ error: 'Could not start your registration. Please try again.' }, { status: 500 })
+  }
+  if (account?.is_blacklisted === true) {
+    return NextResponse.json({ error: REGISTRATION_BLOCKED_COPY }, { status: 403 })
+  }
 
   const body = await request.json()
   const parsed = registerEventSchema.safeParse(body)

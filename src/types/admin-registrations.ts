@@ -66,6 +66,8 @@ export type Attendee = {
    */
   age: number | null
   location: string | null
+  /** Barred from new sign-ups. This registration itself is unaffected. */
+  is_blacklisted: boolean
   runs_completed: number
   role: string
   // ── Signals across ALL of this runner's registrations (lib/admin/user-stats) ──

@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation'
 import { after } from 'next/server'
 import { revalidatePath, updateTag } from 'next/cache'
+import { z } from 'zod'
 import { nanoid } from 'nanoid'
 import { sendConfirmationEmailOnce, sendPaymentDueEmailOnce, sendPendingRejectionEmails } from '@/lib/email/send-hooks'
 import { adminClient } from '@/lib/supabase/admin'
@@ -750,6 +751,39 @@ export async function updateUserRoleAction(userId: string, role: string): Promis
   }).eq('id', userId)
 
   redirect('/admin/users')
+}
+
+const blacklistInputSchema = z.object({
+  userId: z.string().min(1).max(128),
+  blacklisted: z.boolean(),
+})
+
+/**
+ * Blacklists a user, or lifts it. A blacklisted user keeps every registration
+ * they already hold and cannot start a new one — POST /api/events/register
+ * reads the flag fresh on each attempt, so this takes effect at once and
+ * lifting it needs nothing else undone.
+ */
+export async function setUserBlacklistAction(userId: string, blacklisted: boolean): Promise<{ error: string } | void> {
+  await requireAdmin()
+
+  const parsed = blacklistInputSchema.safeParse({ userId, blacklisted })
+  if (!parsed.success) return { error: 'Could not update this user. Refresh and try again.' }
+
+  const { data, error } = await adminClient
+    .from('users')
+    .update({ is_blacklisted: parsed.data.blacklisted, updated_at: new Date().toISOString() })
+    .eq('id', parsed.data.userId)
+    .select('id')
+    .maybeSingle()
+
+  if (error) {
+    console.error('[setUserBlacklistAction] update failed:', error.message)
+    return { error: 'Could not update this user. Please try again.' }
+  }
+  if (!data) return { error: 'This user no longer exists. Refresh the page.' }
+
+  revalidatePath('/admin/users')
 }
 
 // ── Event coupons ────────────────────────────────────────────────────────────

@@ -34,7 +34,7 @@ export default async function AdminUsersPage(){
     fetchAllRows<UserRecord>('users', (from, to) =>
       adminClient
         .from('users')
-        .select('id, full_name, email, username, role, created_at, avatar_url, runner_tag, runs_completed, gender, date_of_birth, contact_number, emergency_contact_number, location, bio')
+        .select('id, full_name, email, username, role, created_at, avatar_url, runner_tag, runs_completed, gender, date_of_birth, contact_number, emergency_contact_number, location, bio, is_blacklisted')
         .order('created_at', { ascending: false })
         .order('id', { ascending: true })
         .range(from, to)
@@ -109,6 +109,7 @@ export default async function AdminUsersPage(){
       emergency_contact_number: u.emergency_contact_number,
       location: u.location,
       bio: u.bio,
+      is_blacklisted: u.is_blacklisted === true,
       confirmed_count: confirmedByUser.get(u.id) ?? 0,
       last_active_at: mostRecentByUser.get(u.id) ?? u.created_at,
       runs: runsByUser.get(u.id) ?? [],
