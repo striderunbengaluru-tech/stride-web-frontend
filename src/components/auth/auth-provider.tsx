@@ -21,7 +21,7 @@ export type NavProfile = {
   firstName: string
   avatarUrl: string | null
   isAdmin: boolean
-  /** Full role, so the menu can route a LEAD to check-in rather than /admin. */
+  /** Full role, so the menu can route a lead to check-in rather than /admin. */
   role: Role
   email: string | null
 }

@@ -13,7 +13,7 @@ type Props = { searchParams: Promise<{ reg?: string }> }
 // route, but a page-load mutation is an admin entry point of its own, so the
 // role is re-verified here independently (fresh DB read, never JWT claims).
 async function scanCheckIn(registrationId: string): Promise<CheckInResult | null> {
-  // ADMIN or LEAD, read fresh from the database. Returns null rather than
+  // ADMIN or a lead role, read fresh from the database. Returns null rather than
   // redirecting so an unauthorised scan simply does not check anyone in — the
   // page still renders, it just performs no mutation.
   const actor = await getCheckInActor()

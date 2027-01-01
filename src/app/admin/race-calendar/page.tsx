@@ -63,7 +63,7 @@ async function fetchAdminRaces(): Promise<{ rows: AdminRaceRow[]; todayKey: stri
 }
 
 export default async function AdminRaceCalendarPage() {
-  // ADMIN only. A LEAD reaching this route is redirected to check-in.
+  // ADMIN only. A lead reaching this route is redirected to check-in.
   await requireFullAdmin()
 
   const { rows, todayKey } = await fetchAdminRaces()

@@ -81,7 +81,7 @@ async function loadProfiles(userIds: string[]): Promise<ProfileRow[]> {
 /**
  * Events with their full attendee lists, for the admin Events tab. Keyed by
  * event id, and limited to `allowedEventIds` — the events the viewer may
- * manage — so a LEAD's page never receives an admin event's participants.
+ * manage — so a lead's page never receives an admin event's participants.
  *
  * The caller passes only the events on the page being viewed, and every
  * registration read below is filtered to them in the query. Reading the whole

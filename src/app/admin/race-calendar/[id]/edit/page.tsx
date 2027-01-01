@@ -17,7 +17,7 @@ const TIME_START = 11
 const TIME_END = 16
 
 export default async function EditRacePage({ params }: Props) {
-  // ADMIN only. A LEAD reaching this route is redirected to check-in.
+  // ADMIN only. A lead reaching this route is redirected to check-in.
   await requireFullAdmin()
 
   const { id } = await params

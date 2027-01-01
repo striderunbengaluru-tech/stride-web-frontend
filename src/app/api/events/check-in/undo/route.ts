@@ -5,7 +5,7 @@ import { isPortalRole } from '@/types/auth'
 
 // Reverses a check-in made by mistake (wrong runner tapped, duplicate tag, a
 // runner who never actually turned up). Mirrors the check-in route exactly:
-// ADMIN or LEAD, same 24h window, and it gives back the run it credited.
+// ADMIN or a lead role, same 24h window, and it gives back the run it credited.
 // A lead who can check someone in has to be able to undo it — the mistake is
 // made at the same moment, by the same person, on the same screen.
 export async function POST(request: Request) {

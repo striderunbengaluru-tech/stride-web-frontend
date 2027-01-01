@@ -4,7 +4,7 @@ import { AdminSaveToast } from '@/components/admin/admin-save-toast'
 import { requirePortalAccess } from '@/lib/auth/admin-access'
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  // ADMIN or LEAD. This gate decides who may see the portal shell — it cannot
+  // ADMIN or a lead role. This gate decides who may see the portal shell — it cannot
   // decide what they may do inside it, because a layout has no idea which route
   // rendered beneath it. Every page therefore states its own requirement:
   // requireFullAdmin() on all of them except check-in.

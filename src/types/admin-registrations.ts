@@ -71,7 +71,7 @@ export type Attendee = {
   runs_completed: number
   role: string
   // ── Signals across ALL of this runner's registrations (lib/admin/user-stats) ──
-  // Aggregates only: a LEAD sees these numbers without learning which events
+  // Aggregates only: a lead sees these numbers without learning which events
   // they came from.
   /** Finished confirmed sign-ups — the show-up rate's denominator. */
   signups: number

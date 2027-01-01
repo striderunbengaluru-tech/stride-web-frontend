@@ -8,7 +8,7 @@ type PageProps = { searchParams: Promise<{ status?: string; page?: string }> }
 
 /** Applications from /join-whatsapp-community. Approving one emails the Stride WhatsApp community link. */
 export default async function AdminStrideApprovalsPage({ searchParams }: PageProps) {
-  // ADMIN only. A LEAD reaching this route is redirected to check-in.
+  // ADMIN only. A lead reaching this route is redirected to check-in.
   await requireFullAdmin()
 
   return (

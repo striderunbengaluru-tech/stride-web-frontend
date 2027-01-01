@@ -13,7 +13,7 @@ const STATUS_STYLES: Record<string, string> = {
 }
 
 export default async function AdminProductsPage(){
-  // ADMIN only. A LEAD reaching this route is redirected to check-in.
+  // ADMIN only. A lead reaching this route is redirected to check-in.
   await requireFullAdmin()
 
   const { data: allProducts } = await adminClient

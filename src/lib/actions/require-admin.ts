@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { adminClient } from '@/lib/supabase/admin'
-import { ROLES, type Role } from '@/types/auth'
+import { isEventRole, type Role } from '@/types/auth'
 
 /**
  * Gate every admin write. Returns the acting admin plus a display-name snapshot
@@ -38,9 +38,9 @@ export async function requireAdmin() {
 
 /**
  * Gate every event write (create, update, delete, approve/reject, coupons).
- * Admits ADMIN and LEAD; every caller except create must then confirm the
- * specific event with canManageEventId(role, eventId), because a LEAD may only
- * touch lead-created events. Role is read fresh from the DB, as above.
+ * Admits ADMIN and STRIDE_LEAD — never a CHECKIN_LEAD. Every caller except
+ * create must then confirm the specific event with canManageEventId(role,
+ * eventId), because a stride lead may only touch stride-lead-created events. Role is read fresh from the DB, as above.
  */
 export async function requireEventManager(): Promise<{ actorName: string; role: Role }> {
   const supabase = await createClient()
@@ -54,7 +54,7 @@ export async function requireEventManager(): Promise<{ actorName: string; role: 
     .single()
 
   const role = row?.role as Role | undefined
-  if (role !== ROLES.ADMIN && role !== ROLES.LEAD) redirect('/')
+  if (!isEventRole(role)) redirect('/')
 
   const actorName: string =
     (row?.full_name as string | null)?.trim() ||

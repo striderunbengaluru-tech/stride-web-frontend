@@ -4,11 +4,12 @@ import { useCallback, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
-  LogOut, User, LayoutDashboard, ChevronDown, ShieldCheck, Footprints, ScanLine,
+  LogOut, User, LayoutDashboard, ChevronDown, Footprints, ScanLine,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useDismiss } from '@/hooks/use-dismiss'
-import { ROLES, LEAD_HOME, isPortalRole, type Role } from '@/types/auth'
+import { ROLES, LEAD_HOME, isPortalRole, roleLabel, type Role } from '@/types/auth'
+import { RoleIcon } from '@/components/ui/role-icon'
 import { SITE_LINKS } from './site-links'
 
 type Props = {
@@ -21,8 +22,9 @@ type Props = {
 
 export default function UserMenu({ username, firstName, avatarUrl, role, email }: Props) {
   // Display only — every route behind these links enforces its own access.
-  const isLead = role === ROLES.LEAD
   const isStaff = isPortalRole(role)
+  const isLead = isStaff && role !== ROLES.ADMIN
+  const staffTitle = `You are a verified ${roleLabel(role)}`
 
   const [open, setOpen] = useState(false)
   const [imgFailed, setImgFailed] = useState(false)
@@ -106,11 +108,11 @@ export default function UserMenu({ username, firstName, avatarUrl, role, email }
               </div>
               {isStaff && (
                 <span
-                  title={isLead ? 'You are a verified run lead' : 'You are a verified admin'}
-                  aria-label={isLead ? 'You are a verified run lead' : 'You are a verified admin'}
+                  title={staffTitle}
+                  aria-label={staffTitle}
                   className='shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md bg-stride-yellow-accent/15 border border-stride-yellow-accent/30 text-stride-yellow-accent'
                 >
-                  <ShieldCheck size={13} />
+                  <RoleIcon role={role} size={13} />
                 </span>
               )}
             </div>
@@ -153,8 +155,8 @@ export default function UserMenu({ username, firstName, avatarUrl, role, email }
                       : <LayoutDashboard size={15} className='shrink-0' aria-hidden='true' />}
                     {isLead ? 'Event check-in' : 'Admin dashboard'}
                   </span>
-                  <span className='text-[9px] font-bold font-mono uppercase tracking-widest bg-stride-yellow-accent/15 border border-stride-yellow-accent/30 rounded px-1.5 py-0.5'>
-                    {isLead ? 'Lead' : 'Admin'}
+                  <span className='shrink-0 whitespace-nowrap text-[9px] font-bold font-mono uppercase tracking-widest bg-stride-yellow-accent/15 border border-stride-yellow-accent/30 rounded px-1.5 py-0.5'>
+                    {roleLabel(role)}
                   </span>
                 </Link>
               )}

@@ -25,7 +25,7 @@ type RegistrationRecord = {
 const CONSISTENT_PERCENT = 80
 
 export default async function AdminUsersPage(){
-  // ADMIN only. A LEAD reaching this route is redirected to check-in.
+  // ADMIN only. A lead reaching this route is redirected to check-in.
   await requireFullAdmin()
 
   // Both tables are read in full: the role counts and per-user aggregates below

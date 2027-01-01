@@ -5,7 +5,7 @@ import { requireFullAdmin } from '@/lib/auth/admin-access'
 export const metadata = { title: 'New Product — Admin' }
 
 export default async function NewProductPage(){
-  // ADMIN only. A LEAD reaching this route is redirected to check-in.
+  // ADMIN only. A lead reaching this route is redirected to check-in.
   await requireFullAdmin()
 
   return (

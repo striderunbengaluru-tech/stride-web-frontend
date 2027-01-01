@@ -6,7 +6,7 @@ import { requireFullAdmin } from '@/lib/auth/admin-access'
 export const metadata = { title: 'New Race — Admin' }
 
 export default async function NewRacePage() {
-  // ADMIN only. A LEAD reaching this route is redirected to check-in.
+  // ADMIN only. A lead reaching this route is redirected to check-in.
   await requireFullAdmin()
 
   return (

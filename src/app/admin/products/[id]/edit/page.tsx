@@ -9,7 +9,7 @@ type Props = { params: Promise<{ id: string }> }
 export const metadata = { title: 'Edit Product — Admin' }
 
 export default async function EditProductPage({ params }: Props){
-  // ADMIN only. A LEAD reaching this route is redirected to check-in.
+  // ADMIN only. A lead reaching this route is redirected to check-in.
   await requireFullAdmin()
 
   const { id } = await params

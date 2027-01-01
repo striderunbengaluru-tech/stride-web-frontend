@@ -18,7 +18,7 @@ export const metadata = { title: 'Events — Admin' }
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> }
 
 export default async function AdminEventsPage({ searchParams }: PageProps) {
-  // ADMIN sees every event; a LEAD only lead-created ones. The filter is in the
+  // ADMIN sees every event; a lead only lead-created ones. The filter is in the
   // query, and everything below — counts, registrations — is scoped to the
   // events it returns, so nothing about an admin event reaches a lead's page.
   const { role } = await requireEventsAccess()
@@ -35,7 +35,7 @@ export default async function AdminEventsPage({ searchParams }: PageProps) {
     eventsQuery,
     // Every event, not just the visible ones: a runner's show-up rate is over
     // their whole history. Only the resulting per-runner totals leave this
-    // function, so a LEAD still learns nothing about any single admin event.
+    // function, so a lead still learns nothing about any single admin event.
     adminClient
       .from('events')
       .select('id, status, event_date, end_date, is_test_event'),
@@ -137,7 +137,7 @@ export default async function AdminEventsPage({ searchParams }: PageProps) {
 
   // Participants are loaded for the events on the page being viewed only. The
   // ids come from `rows`, which is already scoped to what this viewer may
-  // manage, so a LEAD still cannot reach an admin event by editing the URL.
+  // manage, so a lead still cannot reach an admin event by editing the URL.
   const pageEvents = pageOf(filterEventList(rows, listQuery), listQuery.page, ADMIN_EVENTS_PAGE_SIZE)
   const registrations = await loadEventRegistrations(new Set(pageEvents.items.map(e => e.id)), statsByUser)
 

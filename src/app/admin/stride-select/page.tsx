@@ -8,7 +8,7 @@ type PageProps = { searchParams: Promise<{ status?: string; page?: string }> }
 
 /** Applications from the /stride-select waitlist form. Approving one sends no email. */
 export default async function AdminStrideSelectPage({ searchParams }: PageProps) {
-  // ADMIN only. A LEAD reaching this route is redirected to check-in.
+  // ADMIN only. A lead reaching this route is redirected to check-in.
   await requireFullAdmin()
 
   return (

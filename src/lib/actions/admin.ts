@@ -22,6 +22,7 @@ import { normaliseCouponCode } from '@/lib/events/coupons'
 import { slugify } from '@/lib/utils/slug'
 import { istLocalToUtcIso } from '@/lib/utils/ist'
 import { isLastAdmin } from '@/lib/account/hard-delete'
+import { ROLES, type Role } from '@/types/auth'
 
 // Validates the JSON-encoded additional fields string from the form.
 // Returns a canonical JSON string ('[]' on any error) — never blocks the save.
@@ -193,8 +194,8 @@ async function validateCapacityReduction(
 
 // ── Events ───────────────────────────────────────────────────────────────────
 
-// Event writes admit ADMIN and LEAD (requireEventManager); a LEAD may only touch
-// lead-created events, so every write but create re-checks the specific event
+// Event writes admit ADMIN and STRIDE_LEAD (requireEventManager); a stride lead
+// may only touch stride-lead-created events, so every write but create re-checks the specific event
 // with canManageEventId before reading or changing anything. Same message
 // whether the event is missing or merely not theirs — a lead learns nothing
 // about admin events from it.
@@ -267,8 +268,8 @@ export async function createEventAction(_prev: EventActionResult, formData: Form
     // by a hand-posted field of the same name.
     created_by: actorName,
     updated_by: actorName,
-    // Ownership, stamped once and never updated. A LEAD's event is one every
-    // lead may manage; an ADMIN's is invisible to leads.
+    // Ownership, stamped once and never updated. A stride lead's event is one
+    // every stride lead may manage; an ADMIN's is invisible to leads.
     owner_role: role,
   })
 
@@ -731,15 +732,17 @@ export async function deleteProductAction(id: string): Promise<void> {
 
 // ── Users ─────────────────────────────────────────────────────────────────────
 
+const ASSIGNABLE_ROLES: readonly Role[] = [ROLES.GUEST, ROLES.MEMBER, ROLES.CHECKIN_LEAD, ROLES.STRIDE_LEAD, ROLES.ADMIN]
+
 // Returns { error } instead of throwing — Next.js masks thrown server-action
 // error messages in production, and the last-admin refusal must be readable.
 export async function updateUserRoleAction(userId: string, role: string): Promise<{ error: string } | void> {
   await requireAdmin()
 
-  if (!['GUEST', 'MEMBER', 'LEAD', 'ADMIN'].includes(role)) return
+  if (!ASSIGNABLE_ROLES.includes(role as Role)) return
 
-  // The club must always keep at least one administrator. LEAD does not satisfy
-  // this — a lead cannot reach the users page to promote anyone, so demoting
+  // The club must always keep at least one administrator. A lead role does not
+  // satisfy this — a lead cannot reach the users page to promote anyone, so demoting
   // the last admin to lead would lock the club out of its own portal.
   if (role !== 'ADMIN' && await isLastAdmin(userId)) {
     return { error: 'This is the only admin account. Promote another member to admin before removing this one.' }

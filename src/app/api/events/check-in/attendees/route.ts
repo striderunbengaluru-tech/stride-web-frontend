@@ -6,10 +6,10 @@ import { isPortalRole } from '@/types/auth'
 // Returns the CONFIRMED attendees of an event so the check-in screen can
 // search/select by name.
 //
-// ADMIN or LEAD, mirroring ../route.ts and ../undo/route.ts: the attendee list
+// ADMIN or a lead role, mirroring ../route.ts and ../undo/route.ts: the attendee list
 // IS the check-in screen — without it a lead sees an empty roster and cannot
 // check anyone in. That is why this lives under /api/events/check-in/ and not
-// /api/admin/: nothing under /api/admin/* may ever admit a LEAD (see
+// /api/admin/: nothing under /api/admin/* may ever admit a CHECKIN_LEAD (see
 // types/auth.ts), and this route is a check-in dependency, not an admin one.
 // Gated identically to its siblings: session + fresh DB role lookup.
 //

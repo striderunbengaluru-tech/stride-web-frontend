@@ -20,7 +20,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { NavLoadingLink } from '@/components/layout/nav-loading-link'
-import { ROLES, type Role } from '@/types/auth'
+import { ROLES, roleLabel, type Role } from '@/types/auth'
+import { RoleIcon } from '@/components/ui/role-icon'
 
 type NavChild = { href: string; label: string }
 type NavItem = {
@@ -65,8 +66,14 @@ const NAV_GROUPS: NavGroup[] = [
   ] },
 ]
 
-/** The pages a LEAD may reach besides check-in. Kept in step with lib/auth/admin-access. */
-const LEAD_LINKS = ['/admin/events']
+/**
+ * The pages each lead role may reach besides check-in. Kept in step with
+ * lib/auth/admin-access. A CHECKIN_LEAD has none: check-in is their whole portal.
+ */
+const LEAD_LINKS: Partial<Record<Role, readonly string[]>> = {
+  [ROLES.STRIDE_LEAD]: ['/admin/events'],
+  [ROLES.CHECKIN_LEAD]: [],
+}
 
 function isActive(pathname: string, { href, exact }: NavItem) {
   return exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`)
@@ -193,10 +200,11 @@ function NavGroups({ top, groups, pathname, onNavigate }: {
 }
 
 /** Outline, not a yellow fill: it labels the session, it is not something to press. */
-function RoleBadge({ isLead }: { isLead: boolean }) {
+function RoleBadge({ role }: { role: Role }) {
   return (
-    <span className='inline-flex shrink-0 items-center rounded border border-white/15 px-1.5 py-px text-[10px] font-medium uppercase tracking-wide text-white/70'>
-      {isLead ? 'Lead' : 'Admin'}
+    <span className='inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded border border-white/15 px-1.5 py-px text-[10px] font-medium uppercase tracking-wide text-white/70'>
+      <RoleIcon role={role} size={10} />
+      {roleLabel(role)}
     </span>
   )
 }
@@ -214,13 +222,14 @@ export function AdminNav({ role, name }: { role: Role; name: string }) {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
 
-  const isLead = role === ROLES.LEAD
+  const leadLinks = role === ROLES.ADMIN ? null : LEAD_LINKS[role] ?? []
+  const isLead = leadLinks !== null
   // Presentation only — hiding a link is a courtesy, not a control. Every route
-  // behind these links calls requireFullAdmin() for itself, so a lead who types
-  // the URL still lands back on check-in.
-  const groups = isLead
+  // behind these links calls its own guard, so a lead who types the URL still
+  // lands back on check-in.
+  const groups = leadLinks
     ? NAV_GROUPS
-        .map(g => ({ ...g, items: g.items.filter(i => LEAD_LINKS.includes(i.href)) }))
+        .map(g => ({ ...g, items: g.items.filter(i => leadLinks.includes(i.href)) }))
         .filter(g => g.items.length > 0)
     : NAV_GROUPS
   const top = isLead ? [] : [DASHBOARD]
@@ -246,7 +255,7 @@ export function AdminNav({ role, name }: { role: Role; name: string }) {
         <nav aria-label='Admin' className='flex flex-col gap-4 p-3'>
           <div className='flex items-center justify-between gap-2 px-2 pt-1'>
             <p className='min-w-0 line-clamp-1 break-all text-[13px] font-semibold text-white'>{greeting(name)}</p>
-            <RoleBadge isLead={isLead} />
+            <RoleBadge role={role} />
           </div>
           <CheckInButton active={checkInActive} />
           <NavGroups top={top} groups={groups} pathname={pathname} />
@@ -256,7 +265,7 @@ export function AdminNav({ role, name }: { role: Role; name: string }) {
       {/* ── Mobile: current page + menu drawer ── */}
       <div className='md:hidden sticky top-28 z-40'>
         <div className='flex items-center gap-2 h-14 pl-4 pr-2 bg-stride-purple-primary/95 backdrop-blur-xl border-b border-white/10 shadow-lg shadow-black/20'>
-          <RoleBadge isLead={isLead} />
+          <RoleBadge role={role} />
           <p className='flex-1 min-w-0 text-[15px] font-semibold leading-none text-white truncate'>{current?.label ?? 'Admin'}</p>
           <button
             type='button'

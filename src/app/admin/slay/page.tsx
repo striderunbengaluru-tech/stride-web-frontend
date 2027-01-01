@@ -8,7 +8,7 @@ type PageProps = { searchParams: Promise<{ status?: string; page?: string }> }
 
 /** Applications from the /join-slay form. Approving one emails the Slay WhatsApp community link. */
 export default async function AdminSlayApprovalsPage({ searchParams }: PageProps) {
-  // ADMIN only. A LEAD reaching this route is redirected to check-in.
+  // ADMIN only. A lead reaching this route is redirected to check-in.
   await requireFullAdmin()
 
   return (

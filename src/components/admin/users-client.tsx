@@ -6,6 +6,8 @@ import clsx from 'clsx'
 import { ChevronDown, ChevronUp, Phone, AlertCircle, MapPin, Cake, UserRound, CalendarPlus, Activity, ArrowUpNarrowWide, ArrowDownWideNarrow, X, Gauge, Banknote, TicketCheck, MoreVertical, ShieldCheck, Ban, Undo2 } from 'lucide-react'
 import { updateUserRoleAction, setUserBlacklistAction } from '@/lib/actions/admin'
 import { BlacklistBadge } from '@/components/admin/blacklist-badge'
+import { RoleIcon } from '@/components/ui/role-icon'
+import { ROLES, roleLabel } from '@/types/auth'
 import { RunnerTagBadge } from '@/components/ui/runner-tag-badge'
 import { MILESTONE_TIERS, getMilestone } from '@/lib/milestones'
 import { TierBadge } from '@/components/ui/tier-badge'
@@ -59,7 +61,10 @@ export type UserRow = {
 
 const showUpStats = (u: UserRow) => ({ signups: u.signups, checkIns: u.check_ins })
 
-type RoleFilter = 'ALL' | 'ADMIN' | 'LEAD' | 'GUEST'
+type RoleFilter = 'ALL' | 'ADMIN' | 'STRIDE_LEAD' | 'CHECKIN_LEAD' | 'GUEST'
+
+/** Highest access first, the order the filter and the picker both use. */
+const ROLE_FILTERS = ['ALL', ROLES.ADMIN, ROLES.STRIDE_LEAD, ROLES.CHECKIN_LEAD, ROLES.GUEST] as const satisfies readonly RoleFilter[]
 
 type SortKey = 'joined' | 'runs' | 'tier' | 'showup'
 type SortDir = 'asc' | 'desc'
@@ -74,7 +79,6 @@ const SORT_LABEL: Record<SortKey, string> = {
 const SORT_OPTIONS: SegmentOption<SortKey>[] = (['joined', 'runs', 'tier', 'showup'] as const)
   .map(key => ({ value: key, label: SORT_LABEL[key] }))
 
-const ROLE_LABEL: Record<RoleFilter, string> = { ALL: 'All', ADMIN: 'Admin', LEAD: 'Lead', GUEST: 'Guest' }
 
 // Tier position from the run count. Milestone tiers are a function of
 // `runs_completed`, so this ordering matches the runs ordering — it only differs
@@ -86,23 +90,25 @@ function tierIndexOf(runs: number): number {
 /** Outline tags: staff roles carry the brand accent, a guest stays neutral. */
 const ROLE_STYLES: Record<string, string> = {
   ADMIN: 'border-stride-yellow-accent/40 text-stride-yellow-accent',
-  LEAD: 'border-stride-yellow-accent/25 text-stride-yellow-accent/80',
+  STRIDE_LEAD: 'border-stride-yellow-accent/25 text-stride-yellow-accent/80',
+  CHECKIN_LEAD: 'border-sky-400/30 text-sky-300',
   GUEST: 'border-white/15 text-white/50',
 }
 
-const ROLE_TAG = 'inline-flex rounded border px-1.5 py-px text-[10px] font-medium uppercase tracking-wide'
+const ROLE_TAG = 'inline-flex items-center gap-1 whitespace-nowrap rounded border px-1.5 py-px text-[10px] font-medium uppercase tracking-wide'
 
 /**
  * The roles an admin may assign, described by what they actually grant.
  *
- * LEAD is worded to head off the obvious misreading: it is not a junior admin.
- * It opens the check-in screen and nothing else, and an admin choosing it
- * should be able to see that without having to try it.
+ * The lead roles are worded to head off the obvious misreading: neither is a
+ * junior admin. An admin choosing one should be able to see what it opens
+ * without having to try it.
  */
 const ROLE_OPTIONS = [
-  { value: 'GUEST', label: 'Guest', blurb: 'Standard member. No access to the admin portal.' },
-  { value: 'LEAD',  label: 'Lead',  blurb: 'Run staff. Event check-in only — cannot see events, registrations, users or club data.' },
-  { value: 'ADMIN', label: 'Admin', blurb: 'Full access to the admin portal and everything in it.' },
+  { value: ROLES.ADMIN,        blurb: 'Full access to the admin portal and everything in it.' },
+  { value: ROLES.STRIDE_LEAD,  blurb: 'Run staff. Event check-in, plus creating and managing events made by Stride Leads. Cannot see admin-created events, users or club data.' },
+  { value: ROLES.CHECKIN_LEAD, blurb: 'Check-in staff. The event check-in screen only. Cannot see events, registrations, users or club data.' },
+  { value: ROLES.GUEST,        blurb: 'Standard member. No access to the admin portal.' },
 ] as const
 
 function fmtDate(d: string | null) {
@@ -172,9 +178,10 @@ export function UsersClient({ users }: { users: UserRow[] }) {
   }, [menuUserId])
 
   const roleOptions = useMemo<SegmentOption<RoleFilter>[]>(() =>
-    (['ALL', 'ADMIN', 'LEAD', 'GUEST'] as const).map(key => ({
+    ROLE_FILTERS.map(key => ({
       value: key,
-      label: ROLE_LABEL[key],
+      label: key === 'ALL' ? 'All' : roleLabel(key),
+      icon: key === 'ALL' ? undefined : <RoleIcon role={key} />,
       count: key === 'ALL' ? users.length : users.filter(u => u.role === key).length,
     })), [users])
 
@@ -285,9 +292,9 @@ export function UsersClient({ users }: { users: UserRow[] }) {
   }
 
   // ── Role picker ──
-  // Three roles means a choice, not a toggle. The blurb under each option is
-  // the point of the design: an admin granting LEAD needs to see that it buys
-  // check-in and nothing else before they grant it.
+  // Four roles means a choice, not a toggle. The blurb under each option is
+  // the point of the design: an admin granting a lead role needs to see exactly
+  // what it buys before they grant it.
   const roleUnchanged = pendingRole === roleTarget?.role
   const modal = roleTarget ? createPortal(
     <div className='fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4' onClick={() => setRoleTarget(null)}>
@@ -295,7 +302,7 @@ export function UsersClient({ users }: { users: UserRow[] }) {
         <h2 id='change-role-title' className='text-white font-semibold text-base mb-1.5'>Change role</h2>
         <p className='text-white/60 text-sm mb-5'>
           <span className='text-white font-medium'>{roleTarget.full_name ?? roleTarget.email ?? roleTarget.username ?? 'This user'}</span>
-          {' '}is currently <span className='text-white font-medium'>{roleTarget.role}</span>.
+          {' '}is currently <span className='text-white font-medium'>{roleLabel(roleTarget.role)}</span>.
         </p>
 
         <div role='radiogroup' aria-label='Role' className='flex flex-col gap-2 mb-5'>
@@ -315,8 +322,9 @@ export function UsersClient({ users }: { users: UserRow[] }) {
                     : 'border-white/10 bg-white/3 hover:border-white/25'
                 }`}
               >
-                <span className={`block text-sm font-semibold ${selected ? 'text-stride-yellow-accent' : 'text-white'}`}>
-                  {opt.label}
+                <span className={`flex items-center gap-1.5 text-sm font-semibold ${selected ? 'text-stride-yellow-accent' : 'text-white'}`}>
+                  <RoleIcon role={opt.value} size={14} />
+                  {roleLabel(opt.value)}
                 </span>
                 <span className='block text-white/50 text-xs mt-0.5 leading-relaxed'>{opt.blurb}</span>
               </button>
@@ -666,7 +674,7 @@ export function UsersClient({ users }: { users: UserRow[] }) {
 
                   {/* Role tag — fixed width */}
                   <div className='hidden lg:flex w-16 shrink-0 justify-center'>
-                    <span className={clsx(ROLE_TAG, ROLE_STYLES[u.role] ?? ROLE_STYLES.GUEST)}>{u.role}</span>
+                    <span className={clsx(ROLE_TAG, ROLE_STYLES[u.role] ?? ROLE_STYLES.GUEST)}><RoleIcon role={u.role} size={10} />{roleLabel(u.role)}</span>
                   </div>
 
                   <div className='flex lg:w-20 shrink-0 items-center justify-end gap-1'>
@@ -735,7 +743,7 @@ export function UsersClient({ users }: { users: UserRow[] }) {
                   <span className='text-xs text-white/60'>
                     <span className='font-mono tabular-nums text-white'>{u.runs_completed}</span> runs
                   </span>
-                  <span className={clsx(ROLE_TAG, ROLE_STYLES[u.role] ?? ROLE_STYLES.GUEST)}>{u.role}</span>
+                  <span className={clsx(ROLE_TAG, ROLE_STYLES[u.role] ?? ROLE_STYLES.GUEST)}><RoleIcon role={u.role} size={10} />{roleLabel(u.role)}</span>
                 </div>
 
                 {/* Expanded details — profile facts + run history */}

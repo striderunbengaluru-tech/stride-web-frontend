@@ -42,7 +42,7 @@ const AGE_BUCKETS: ('18-24' | '25-34' | '35-44' | '45+')[] = ['18-24', '25-34', 
 const GENDER_KEYS = ['MALE', 'FEMALE', 'OTHER', 'PREFER_NOT_TO_SAY'] as const
 
 export default async function AdminDashboardPage(){
-  // ADMIN only. A LEAD reaching this route is redirected to check-in.
+  // ADMIN only. A lead reaching this route is redirected to check-in.
   await requireFullAdmin()
 
   const eightWeeksAgo = new Date()

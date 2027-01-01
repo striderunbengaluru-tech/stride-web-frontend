@@ -26,7 +26,7 @@ export const ICON_BUTTON =
 /** Small caption above a value or a control. */
 export const FIELD_LABEL = 'text-[11px] font-medium text-white/45'
 
-export type SegmentOption<T extends string> = { value: T; label: string; count?: number }
+export type SegmentOption<T extends string> = { value: T; label: string; count?: number; icon?: React.ReactNode }
 
 /** A single-choice filter shown as adjoining segments. */
 export function Segmented<T extends string>({ label, options, value, onChange, className }: {
@@ -56,6 +56,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, c
               selected ? 'bg-white/12 text-white' : 'text-white/50 hover:text-white',
             )}
           >
+            {option.icon}
             {option.label}
             {option.count !== undefined && (
               <span className={clsx('font-mono tabular-nums', selected ? 'text-white/60' : 'text-white/30')}>

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { adminClient } from '@/lib/supabase/admin'
 import { storagePathFromPublicUrl, isAllowedImagePath, IMAGE_KINDS } from '@/lib/utils/storage-paths'
-import { ROLES } from '@/types/auth'
+import { ROLES, isEventRole } from '@/types/auth'
 
 export async function DELETE(request: Request) {
   const supabase = await createClient()
@@ -16,7 +16,7 @@ export async function DELETE(request: Request) {
     .single()
 
   const role = adminUser?.role
-  if (role !== ROLES.ADMIN && role !== ROLES.LEAD) {
+  if (!isEventRole(role)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
@@ -39,11 +39,11 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: 'Can only delete event or race images' }, { status: 400 })
   }
 
-  // A LEAD may remove event images only, and never one an admin-created event
+  // A STRIDE_LEAD may remove event images only, and never one an admin-created event
   // still uses — otherwise a hand-crafted call could strip an admin event's
   // poster. An image no event references yet (just uploaded in an open form)
   // or one on a lead-created event is fair game.
-  if (role === ROLES.LEAD) {
+  if (role === ROLES.STRIDE_LEAD) {
     if (!storagePath.startsWith(IMAGE_KINDS.event)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
@@ -74,12 +74,12 @@ async function usedByAdminEvent(storagePath: string, url: string): Promise<boole
     adminClient
       .from('events')
       .select('id', { count: 'exact', head: true })
-      .neq('owner_role', ROLES.LEAD)
+      .neq('owner_role', ROLES.STRIDE_LEAD)
       .like('banner_images', `%${storagePath}%`),
     adminClient
       .from('events')
       .select('id', { count: 'exact', head: true })
-      .neq('owner_role', ROLES.LEAD)
+      .neq('owner_role', ROLES.STRIDE_LEAD)
       .eq('cover_url', url),
   ])
   return (inBanners ?? 0) > 0 || (asCover ?? 0) > 0

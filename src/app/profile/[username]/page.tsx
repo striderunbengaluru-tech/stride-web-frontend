@@ -177,7 +177,7 @@ export default async function ProfilePage({ params }: Props) {
   // its owner and club admins — everyone else gets a 404, direct URL included,
   // indistinguishable from a profile that doesn't exist.
   if (!profile.profile_public && !isOwnProfile) {
-    // ADMIN or LEAD. A lead runs check-in against this roster and has to be
+    // ADMIN or a lead role. A lead runs check-in against this roster and has to be
     // able to confirm they are looking at the right athlete, which a private
     // profile would otherwise refuse them.
     let viewerIsStaff = false

@@ -14,7 +14,7 @@ type Props = { params: Promise<{ id: string }> }
 export const metadata = { title: 'Edit Event — Admin' }
 
 export default async function EditEventPage({ params }: Props){
-  // ADMIN, or a LEAD on a lead-created event. The ownership check runs before
+  // ADMIN, or a STRIDE_LEAD on a stride-lead-created event. The ownership check runs before
   // anything else is read, so a lead who types an admin event's URL gets a 404
   // and never receives its coupons, registrations or form data.
   const { role } = await requireEventsAccess()

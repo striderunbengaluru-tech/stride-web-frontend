@@ -30,7 +30,7 @@ type UserRow = {
  * which is what makes the projection below predictable.
  */
 export default async function AdminGraduationPage(){
-  // ADMIN only. A LEAD reaching this route is redirected to check-in.
+  // ADMIN only. A lead reaching this route is redirected to check-in.
   await requireFullAdmin()
 
   // Upcoming runs first: the registration read is scoped to them, so an old

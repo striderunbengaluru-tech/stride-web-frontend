@@ -6,7 +6,7 @@ import { requireEventsAccess } from '@/lib/auth/admin-access'
 export const metadata = { title: 'New Event — Admin' }
 
 export default async function NewEventPage(){
-  // ADMIN or LEAD. createEventAction stamps the creator's role as owner_role,
+  // ADMIN or STRIDE_LEAD. createEventAction stamps the creator's role as owner_role,
   // which is what makes a lead's event manageable by other leads.
   await requireEventsAccess()
 

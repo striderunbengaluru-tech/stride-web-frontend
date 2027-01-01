@@ -6,7 +6,7 @@ import { isPortalRole } from '@/types/auth'
 // DPDP data-retention limit: accounts with no activity for 3 consecutive
 // years are erased automatically. Activity = any of: signing in, updating the
 // profile (users.updated_at also bumps on check-ins via runs_completed), or
-// registering for an event. Portal staff — ADMIN and LEAD — are never
+// registering for an event. Portal staff — ADMIN and both lead roles — are never
 // auto-deleted: a lead may sign in only on run days and still be current staff.
 //
 // Triggered by Vercel Cron (vercel.json) on the 1st of every month, 03:00 IST.
