@@ -8,7 +8,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import '@/components/maps/map-worker'
 import {
   ArrowLeft, ArrowUpLeft, ArrowUpRight, CornerUpLeft, CornerUpRight, Flag, Gauge, LocateFixed, Navigation,
-  Coins, Repeat, Route, RotateCcw, Signal, SignalHigh, SignalLow, SignalMedium, SignalZero, Square, Timer, ArrowUp, Undo2, Volume2, VolumeX, X, type LucideIcon,
+  Coins, Pause, Play, Repeat, Route, RotateCcw, Signal, SignalHigh, SignalLow, SignalMedium, SignalZero, Square, Timer, ArrowUp, Undo2, Volume2, VolumeX, X, type LucideIcon,
 } from 'lucide-react'
 import clsx from 'clsx'
 import NumberFlow from '@number-flow/react'
@@ -44,6 +44,11 @@ const MAX_GPS_ALLOWANCE_M = 15
 /** Room left between the docked panel and what the camera centres on. */
 const PANEL_GAP_PX = 12
 const CHEER_SHOWN_MS = 7000
+/** With no movement for this long, navigation pauses itself so a forgotten run does not drain the battery. */
+const IDLE_PAUSE_MS = 10 * 60 * 1000
+/** Less than this is standing still: GPS wanders a little even when the phone does not. */
+const IDLE_MOVE_M = 25
+const IDLE_CHECK_MS = 30_000
 /** A finished run is kept under this key, plus the event's address, until the browser tab is closed. */
 const FINISHED_RUN_KEY = 'stride:finished-run:'
 const DUCKY_BASE = 'https://ienotcjldormdxrzukpk.supabase.co/storage/v1/object/public/stride-assets/images/web-assets'
@@ -65,14 +70,17 @@ const OFF_ROUTE_REMIND_MS = 20_000
 const COMPASS_POINTS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'] as const
 /** The way-back arrow, turned in eighths of a circle. */
 const ARROW_TURNS = ['rotate-0', 'rotate-45', 'rotate-90', 'rotate-135', 'rotate-180', '-rotate-135', '-rotate-90', '-rotate-45'] as const
+const COMPASS_LETTERS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const
 const eighth = (degrees: number) => Math.round((((degrees % 360) + 360) % 360) / 45) % 8
 
 /** A fix worse than this says nothing useful about which street the runner is on. */
 const MAX_USABLE_ACCURACY_M = 100
 /** Consecutive off-route fixes before the runner is told, so one GPS jump is not an alarm. */
 const OFF_ROUTE_FIXES = 2
-/** This close to the end of the line counts as finishing it. */
-const FINISH_M = 25
+/** The run is only complete this close to the finish point. */
+const FINISH_M = 5
+/** A lap line is counted from this far out, and the finish is watched for from here. */
+const LAP_LINE_M = 25
 /** Within this of the start, a first fix is placed at the start of the route, not its end. */
 const NEAR_START_M = 60
 /** A turn is called out once on approach and once at the bend. */
@@ -295,6 +303,12 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
   const mutedRef = useRef(false)
   const followingRef = useRef(true)
   const startedAtRef = useRef<number | null>(null)
+  /** Where and when the runner last really moved. */
+  const lastMove = useRef<{ point: LngLat; at: number } | null>(null)
+  const pausedAt = useRef<number | null>(null)
+  const headingLabel = useRef<HTMLSpanElement>(null)
+  /** The runner has come within sight of the finish on the last lap. */
+  const nearFinish = useRef(false)
   const mapCoins = useRef<MapCoin[]>([])
   const coinSound = useRef<HTMLAudioElement | null>(null)
   const [collected, setCollected] = useState(0)
@@ -317,6 +331,7 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
   const [muted, setMuted] = useState(false)
   const [following, setFollowing] = useState(true)
   const [startedAt, setStartedAt] = useState<number | null>(null)
+  const [paused, setPaused] = useState(false)
   const [now, setNow] = useState(0)
 
   const cum = useMemo(() => cumulativeDistances(path), [path])
@@ -378,6 +393,10 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
       new Marker({ element: scalingMarker(dot('size-4 rounded-full border-2 border-white bg-stride-yellow-accent shadow-md', 'Finish')) })
         .setLngLat(path[path.length - 1]).addTo(map)
     })
+    // The compass dial turns against the map, so its N always marks real north.
+    map.on('rotate', () => {
+      map.getContainer().parentElement?.style.setProperty('--map-bearing', String(map.getBearing()))
+    })
     // The runner moved the map by hand: stop pulling it back under them.
     map.on('dragstart', () => {
       followingRef.current = false
@@ -385,7 +404,7 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
     })
     // Made now, put on the map only as the runner comes near each one.
     mapCoins.current = coins.map((at, index) => {
-      const { element, face } = coinElement('md', `Coin ${index + 1}`)
+      const { element, face } = coinElement('xs', `Coin ${index + 1}`)
       return { at, face, marker: new Marker({ element }).setLngLat(at), shown: false, taken: false }
     })
     mapRef.current = map
@@ -456,18 +475,18 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
   const tracking = phase === 'locating' || phase === 'approach' || phase === 'active'
 
   useEffect(() => {
-    if (!tracking) return
+    if (!tracking || paused) return
     // The browser drops the wake lock whenever the page is hidden.
     const onVisible = () => { if (document.visibilityState === 'visible') void holdScreenOn() }
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [tracking, holdScreenOn])
+  }, [tracking, paused, holdScreenOn])
 
   useEffect(() => {
-    if (phase !== 'active') return
+    if (phase !== 'active' || paused) return
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
-  }, [phase])
+  }, [phase, paused])
 
   const stopTracking = useCallback(() => {
     if (watchId.current !== null) navigator.geolocation.clearWatch(watchId.current)
@@ -484,6 +503,8 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
   const showHeading = useCallback((heading: number) => {
     headingRef.current = heading
     runnerMarker.current?.setRotation(heading)
+    // Written straight to the page: the heading changes many times a second.
+    if (headingLabel.current) headingLabel.current.textContent = `${Math.round(((heading % 360) + 360) % 360)}° ${COMPASS_LETTERS[eighth(heading)]}`
     beamRef.current?.classList.remove('hidden')
   }, [])
 
@@ -556,6 +577,9 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
     setAccuracy(accuracy)
     if (accuracy > MAX_USABLE_ACCURACY_M) {
       return
+    }
+    if (!lastMove.current || haversineMeters(point, lastMove.current.point) >= IDLE_MOVE_M) {
+      lastMove.current = { point, at: Date.now() }
     }
 
     // Navigation begins at the start point, or anywhere on the route for a
@@ -638,7 +662,7 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
     const said: string[] = []
     let banner: Cheer | null = null
     // A lap line crossed with more laps to come: count it, and start the next from the top.
-    const lapDone = onRoute && !first && along >= total - FINISH_M && lapRef.current < laps
+    const lapDone = onRoute && !first && along >= total - LAP_LINE_M && lapRef.current < laps
     if (lapDone) {
       const done = lapRef.current
       const left = laps - done
@@ -703,7 +727,14 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
       }
     }
 
-    if (onRoute && !first && !lapDone && along >= total - FINISH_M) {
+    // On the final approach the finish is judged against the finish point itself.
+    // On a loop the start and the end are one spot, so a runner crossing the
+    // line can be placed back at the start of it: that counts as crossing too.
+    const lastLapNow = lapRef.current >= laps && !lapDone
+    if (lastLapNow && onRoute && !first && along >= total - LAP_LINE_M) nearFinish.current = true
+    const atFinish = along >= total - FINISH_M
+      || (nearFinish.current && (haversineMeters(point, path[path.length - 1]) <= FINISH_M || along < LAP_LINE_M))
+    if (lastLapNow && onRoute && !first && atFinish) {
       stopTracking()
       // The finish screen takes over from any message still showing.
       if (cheerTimer.current !== null) window.clearTimeout(cheerTimer.current)
@@ -743,6 +774,53 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
     setPhase('preview')
   }, [stopTracking, setLocationAccess])
 
+  const watchLocation = useCallback(() => {
+    watchId.current = navigator.geolocation.watchPosition(onPosition, onPositionError, {
+      enableHighAccuracy: true, maximumAge: 1000, timeout: 20_000,
+    })
+  }, [onPosition, onPositionError])
+
+  // ── Pausing a forgotten run ────────────────────────────────────────────────
+  // GPS and an always-on screen are what drain a battery. The run so far is
+  // kept, so the runner picks up where they were.
+  const pause = useCallback(() => {
+    stopTracking()
+    stopCompass()
+    window.speechSynthesis?.cancel()
+    pausedAt.current = Date.now()
+    setPaused(true)
+  }, [stopTracking, stopCompass])
+
+  const resume = () => {
+    // The clock does not count the time spent paused.
+    if (startedAtRef.current !== null && pausedAt.current !== null) {
+      startedAtRef.current += Date.now() - pausedAt.current
+      setStartedAt(startedAtRef.current)
+    }
+    pausedAt.current = null
+    lastMove.current = null
+    setNow(Date.now())
+    setPaused(false)
+    speak('Navigation resumed.')
+    void holdScreenOn()
+    startCompass()
+    watchLocation()
+  }
+
+  useEffect(() => {
+    if (!tracking || paused || simulate) return
+    const check = () => {
+      if (lastMove.current && Date.now() - lastMove.current.at >= IDLE_PAUSE_MS) pause()
+    }
+    // A hidden tab's timers can be held back, so it is checked again the moment the runner returns.
+    const timer = window.setInterval(check, IDLE_CHECK_MS)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [tracking, paused, simulate, pause])
+
   /** Navigation only begins once location is allowed; until then the runner is shown what to allow. */
   const start = () => {
     setError(null)
@@ -766,6 +844,7 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
     resetCoins()
     lapRef.current = 1
     setLap(1)
+    nearFinish.current = false
     if (coins.length > 0) {
       // Loaded inside this tap, which is what lets a phone play it later.
       coinSound.current ??= new Audio(COIN_SOUND_URL)
@@ -791,11 +870,11 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
       }, SIMULATED_TICK_MS)
       return
     }
+    // Standing at the start waiting counts from now.
+    lastMove.current = { point: path[0], at: Date.now() }
     void holdScreenOn()
     startCompass()
-    watchId.current = navigator.geolocation.watchPosition(onPosition, onPositionError, {
-      enableHighAccuracy: true, maximumAge: 1000, timeout: 20_000,
-    })
+    watchLocation()
   }
 
   const stop = () => {
@@ -806,6 +885,8 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
     awayRef.current = null
     setAwayFromStart(null)
     window.speechSynthesis?.cancel()
+    pausedAt.current = null
+    setPaused(false)
     setPhase('preview')
     mapRef.current?.fitBounds(boundsOf(path), { padding: 56, pitch: 0, bearing: 0 })
   }
@@ -982,6 +1063,22 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
       <div className='relative min-h-0 flex-1'>
       <div className='absolute inset-0'>
         <div ref={container} className='size-full' role='application' aria-label='Map of the run route' />
+        {/* Sits below where the black banners drop in, so the two never overlap. */}
+        {tracking && (
+          <div className='absolute left-3 top-24 flex w-16 flex-col items-center gap-1'>
+            <div role='img' aria-label='Compass. N marks north on the map.' className='size-16 rounded-full border border-white/20 bg-copy-black/75 shadow-lg backdrop-blur-sm'>
+              <div className='relative size-full text-[11px] font-bold leading-none text-white/60 transition-[rotate] duration-300 [rotate:calc(var(--map-bearing,0)*-1deg)]'>
+                <span className='absolute left-1/2 top-1 -translate-x-1/2 text-sm text-red-400'>N</span>
+                <span className='absolute right-1.5 top-1/2 -translate-y-1/2'>E</span>
+                <span className='absolute bottom-1 left-1/2 -translate-x-1/2'>S</span>
+                <span className='absolute left-1.5 top-1/2 -translate-y-1/2'>W</span>
+                <ArrowUp size={20} strokeWidth={3} className='absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-red-400' aria-hidden='true' />
+              </div>
+            </div>
+            {/* The way the runner is facing; empty until the phone's compass reports. */}
+            <span ref={headingLabel} aria-label='Your heading' className='rounded-md bg-copy-black/75 px-1.5 py-0.5 font-mono text-xs font-bold tabular-nums text-white backdrop-blur-sm empty:hidden' />
+          </div>
+        )}
         {phase === 'active' && !following && (
           <button
             type='button'
@@ -992,6 +1089,23 @@ export function RunNavigator({ eventName, eventHref, path, onClose, simulate = f
           </button>
         )}
       </div>
+
+      {paused && tracking && (
+        <div className='absolute inset-0 z-20 flex items-end justify-center bg-black/70 p-4 backdrop-blur-sm sm:items-center'>
+          <div role='alertdialog' aria-modal='true' aria-labelledby='nav-paused-title' aria-describedby='nav-paused-text' className={clsx('w-full max-w-sm rounded-lg border border-white/15 bg-stride-purple-primary p-5 shadow-2xl', RISE)}>
+            <h2 id='nav-paused-title' className='flex items-center gap-2 font-figtree text-lg font-bold'>
+              <Pause size={18} className='shrink-0 text-stride-yellow-accent' aria-hidden='true' />Navigation paused
+            </h2>
+            <p id='nav-paused-text' className='mt-1.5 text-sm text-white/70'>
+              You had not moved for 10 minutes, so we paused to save your battery. Your run so far is kept.
+            </p>
+            <button type='button' onClick={resume} autoFocus className='mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-stride-yellow-accent text-base font-bold text-copy-black transition-colors hover:bg-stride-yellow-accent/90'>
+              <Play size={18} aria-hidden='true' />Resume navigation
+            </button>
+            <button type='button' onClick={stop} className={DONE_BUTTON}>Stop navigation</button>
+          </div>
+        </div>
+      )}
 
       {cheer && (
         <div role='status' className={clsx('absolute inset-x-3 top-3 z-10 flex items-center gap-3 rounded-md bg-copy-black py-1.5 pl-3 pr-2 shadow-lg', DROP)}>

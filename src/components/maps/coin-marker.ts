@@ -10,7 +10,9 @@ export const COIN_IMAGE_URL = '/assets/images/ducky-coin.webp'
  * library, outside React. The map library positions the outer node, so the
  * coin itself is an inner node that is free to animate.
  */
-export function coinElement(size: 'sm' | 'md', label: string): { element: HTMLDivElement; face: HTMLImageElement } {
+const COIN_SIZES = { xs: 'size-6', sm: 'size-9' } as const
+
+export function coinElement(size: keyof typeof COIN_SIZES, label: string): { element: HTMLDivElement; face: HTMLImageElement } {
   const element = document.createElement('div')
   element.setAttribute('aria-label', label)
   const face = document.createElement('img')
@@ -18,7 +20,7 @@ export function coinElement(size: 'sm' | 'md', label: string): { element: HTMLDi
   // The marker itself carries the label.
   face.alt = ''
   face.draggable = false
-  face.className = `block select-none drop-shadow-md ${MARKER_SCALE_CLASS} ${size === 'md' ? 'size-10' : 'size-9'}`
+  face.className = `block select-none drop-shadow-md ${MARKER_SCALE_CLASS} ${COIN_SIZES[size]}`
   element.append(face)
   return { element, face }
 }
