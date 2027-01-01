@@ -4,6 +4,7 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import ReactMarkdown from 'react-markdown'
 import { getEventBySlug, getConfirmedCount, getPackageSpotsTaken, getPublishedEvents } from '@/lib/data/events'
+import { getEventRoute } from '@/lib/data/event-route'
 import {
   RegistrationCtaDesktop,
   RegistrationCtaMobile,
@@ -13,7 +14,7 @@ import {
 import { EventHero } from '@/components/events/event-hero'
 import { Reveal } from '@/components/ui/reveal'
 import { ShareButton } from '@/components/events/share-button'
-import { ArrowLeft, MapPin, Route, Users, ExternalLink, Gauge, Activity } from 'lucide-react'
+import { ArrowLeft, ArrowRight, MapPin, Navigation, Route, Users, ExternalLink, Gauge, Activity } from 'lucide-react'
 import { selectableTierIds, type AdditionalField, type EventPackage } from '@/types/event'
 import {
   formatDateLongIST, formatTimeIST, formatMonthIST, formatDayIST,
@@ -76,6 +77,8 @@ export async function generateStaticParams() {
 // At this many remaining spots (or fewer) the spots-left note turns into a
 // red pulsating "Hurry!" message.
 const SPOTS_URGENCY_THRESHOLD = 10
+/** An event with no end time set is taken to be over this long after it starts. */
+const ASSUMED_EVENT_LENGTH_MS = 6 * 60 * 60 * 1000
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
@@ -138,6 +141,8 @@ export default async function EventDetailPage({ params }: Props) {
 
   if (!event || event.status === 'DRAFT') notFound()
 
+  const hasRoute = (await getEventRoute(event.id)) !== null
+
   const confirmedCount = await getConfirmedCount(event.id)
 
   // Invite-only: applying is free and unlimited, and Stride picks who runs.
@@ -162,7 +167,11 @@ export default async function EventDetailPage({ params }: Props) {
   const isFull = registrationsClosed
     || (!inviteOnly && !!event.capacity && (confirmedCount ?? 0) >= event.capacity)
   // Past events (start date has elapsed). Falls back to false for events without a date.
-  const isPast = !!event.event_date && new Date(event.event_date).getTime() < Date.now()
+  const now = Date.now()
+  const isPast = !!event.event_date && new Date(event.event_date).getTime() < now
+  // Over: past its end time, or with none set, a few hours past its start. Navigation is only offered until then.
+  const endsAt = event.end_date ?? event.event_date
+  const isConcluded = !!endsAt && new Date(endsAt).getTime() + (event.end_date ? 0 : ASSUMED_EVENT_LENGTH_MS) < now
 
   // Spots-left indicator — admin-toggled per event; needs a capacity to mean
   // anything. At SPOTS_URGENCY_THRESHOLD or fewer it switches to a red
@@ -421,6 +430,27 @@ export default async function EventDetailPage({ params }: Props) {
                   </div>
                 )}
               </div>
+            </Reveal>
+          )}
+
+          {/* ── Live route navigation: only when the event has a mapped route and is not over.
+               Sits directly under When & Where, as the one filled button in
+               this column, on Stride and Slay pages alike. ── */}
+          {hasRoute && !isConcluded && (
+            <Reveal>
+              <Link
+                href={`/events/${slug}/navigate`}
+                className='mt-3 flex min-h-16 items-center gap-4 rounded-md bg-stride-yellow-accent px-5 py-3.5 text-copy-black shadow-lg shadow-stride-yellow-accent/20 transition-colors hover:bg-stride-yellow-accent/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-white'
+              >
+                <div className='flex size-11 shrink-0 items-center justify-center rounded-md bg-copy-black text-stride-yellow-accent'>
+                  <Navigation size={18} aria-hidden='true' />
+                </div>
+                <div className='min-w-0 flex-1'>
+                  <p className='text-lg font-bold leading-tight'>Start navigation</p>
+                  <p className='line-clamp-1 text-xs font-medium text-copy-black/70'>Live route map with turn-by-turn directions</p>
+                </div>
+                <ArrowRight size={20} className='shrink-0' aria-hidden='true' />
+              </Link>
             </Reveal>
           )}
 

@@ -15,6 +15,7 @@ import {
   MessageCircle,
   Zap,
   Gem,
+  Waypoints,
   Menu,
   X,
   type LucideIcon,
@@ -53,6 +54,10 @@ const NAV_GROUPS: NavGroup[] = [
     { href: '/admin/events', label: 'Events', icon: CalendarDays, children: [
       { href: '/admin/events',     label: 'All events' },
       { href: '/admin/events/new', label: 'New event' },
+    ] },
+    { href: '/admin/routes', label: 'Routes', icon: Waypoints, children: [
+      { href: '/admin/routes',     label: 'All routes' },
+      { href: '/admin/routes/new', label: 'New route' },
     ] },
     { href: '/admin/race-calendar', label: 'Race calendar', icon: Flag, children: [
       { href: '/admin/race-calendar',     label: 'All races' },

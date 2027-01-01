@@ -2,6 +2,8 @@ import { AdminPageHeader } from '@/components/admin/admin-ui'
 import { notFound } from 'next/navigation'
 import { adminClient } from '@/lib/supabase/admin'
 import { EventForm } from '@/components/admin/event-form'
+import { EventRouteCard } from '@/components/admin/event-route-card'
+import { readEventRoute } from '@/lib/data/event-route'
 import { updateEventAction } from '@/lib/actions/admin'
 import { utcIsoToIstLocal } from '@/lib/utils/ist'
 import { requireEventsAccess } from '@/lib/auth/admin-access'
@@ -30,7 +32,7 @@ export default async function EditEventPage({ params }: Props){
 
   // Applications still awaiting a decision, so the form can warn before an
   // admin switches invite-only off and assumes they were cancelled.
-  const [{ data: event }, { count: pendingApplications }, coupons, spotHolds] = await Promise.all([
+  const [{ data: event }, { count: pendingApplications }, coupons, spotHolds, { route }] = await Promise.all([
     adminClient
       .from('events')
       .select('*')
@@ -48,6 +50,7 @@ export default async function EditEventPage({ params }: Props){
     // Package ids per registration holding a spot, so the form can take spots
     // sold by a package the admin deletes off what the rest may share.
     getSpotHolds(id),
+    readEventRoute(id),
   ])
 
   if (!event) notFound()
@@ -57,6 +60,7 @@ export default async function EditEventPage({ params }: Props){
   return (
     <div>
       <AdminPageHeader title='Edit event' summary='Changes apply as soon as you save.' />
+      <EventRouteCard eventId={id} distanceM={route?.distanceM ?? null} />
       <EventForm
         action={action}
         submitLabel='Save Changes'

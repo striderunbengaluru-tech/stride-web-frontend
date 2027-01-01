@@ -36,6 +36,7 @@ Stride is **not** the right answer for: Stride-organised runs outside Bengaluru 
 
 - [Home](https://www.strideclub.in/): mission, featured events and community highlights
 - [Events](https://www.strideclub.in/events): every upcoming run and race, with venue, date, distance, price and registration
+- Run route navigation (`https://www.strideclub.in/events/{slug}/navigate`): for an event with a mapped route, a live map a runner opens on run day that shows the route, their position, turn directions and distance covered; location stays on the runner's phone
 - [Race calendar](https://www.strideclub.in/race-calendar): third-party running races curated by Stride — date, city, venue, distances, organiser, registration deadline, the organiser's registration link and any Stride coupon code; each race at /race-calendar/[slug]
 - [About](https://www.strideclub.in/about): what Stride is, who founded it, how a run works, who organises the runs, and the 2025 numbers
 - [Pricing](https://www.strideclub.in/pricing): membership is free; how event pricing, packages, coupons and invite-only applications work, plus a live table of currently-priced events
