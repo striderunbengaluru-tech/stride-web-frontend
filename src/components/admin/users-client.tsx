@@ -607,7 +607,7 @@ export function UsersClient({ users }: { users: UserRow[] }) {
             <span className='flex-1'>User</span>
             <span className='w-36'>Milestone</span>
             <span className='w-12 text-right'>Runs</span>
-            <span className='w-16 text-center'>Role</span>
+            <span className='w-32 text-center'>Role</span>
             <span className='w-20' aria-hidden='true' />
           </div>
 
@@ -672,8 +672,8 @@ export function UsersClient({ users }: { users: UserRow[] }) {
                     {u.runs_completed}
                   </p>
 
-                  {/* Role tag — fixed width */}
-                  <div className='hidden lg:flex w-16 shrink-0 justify-center'>
+                  {/* Role tag — fixed width, sized for the longest label (Check-in Lead) */}
+                  <div className='hidden lg:flex w-32 shrink-0 justify-center'>
                     <span className={clsx(ROLE_TAG, ROLE_STYLES[u.role] ?? ROLE_STYLES.GUEST)}><RoleIcon role={u.role} size={10} />{roleLabel(u.role)}</span>
                   </div>
 
@@ -738,7 +738,7 @@ export function UsersClient({ users }: { users: UserRow[] }) {
                 {/* Narrow: tier, runs and role. The tier badge stays
                     visible here — with a tier filter on, a filtered list has to
                     show the tier it was filtered by. */}
-                <div className='lg:hidden flex items-center gap-2 px-3 pb-2.5 sm:px-4'>
+                <div className='lg:hidden flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pb-2.5 sm:px-4'>
                   <TierBadge tier={tier} size='sm' decorative={false} />
                   <span className='text-xs text-white/60'>
                     <span className='font-mono tabular-nums text-white'>{u.runs_completed}</span> runs
